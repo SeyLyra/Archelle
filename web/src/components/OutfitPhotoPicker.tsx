@@ -1,0 +1,89 @@
+"use client";
+
+import { useId, useRef, useState } from "react";
+
+/** Resizes a photo in the browser to a JPEG data URL, longest side `max` px. */
+async function toJpeg(file: File, max = 1100): Promise<string> {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.86);
+}
+
+/** Lets her add a waist-up photo, so outfit pictures start from her real body and pose, not a face close-up. */
+export function OutfitPhotoPicker({ current, onPick }: { current?: string; onPick: (photo: string | undefined) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState("");
+  const id = useId();
+
+  async function choose(file?: File) {
+    if (!file) return;
+    setError("");
+    try {
+      onPick(await toJpeg(file));
+    } catch {
+      setError("That photo couldn't be opened. Please choose a JPEG or PNG photo.");
+    }
+  }
+
+  return (
+    <div className="mt-8 flex items-center gap-5 rounded-card border border-line p-5">
+      <div className="flex aspect-[3/4] w-20 shrink-0 items-center justify-center overflow-hidden rounded-chip bg-cream">
+        {current ? (
+          // eslint-disable-next-line @next/next/no-img-element -- her own photo, kept in her browser
+          <img src={current} alt="Your waist-up photo" className="size-full object-cover" />
+        ) : (
+          <svg viewBox="0 0 24 32" className="w-8 text-taupe" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
+            <circle cx="12" cy="8" r="4.5" />
+            <path d="M3 31c0-7 4-12 9-12s9 5 9 12" />
+          </svg>
+        )}
+      </div>
+      <div className="min-w-0">
+        <p className="font-medium">{current ? "Your outfit photo is ready" : "For the best outfit pictures, add a waist-up photo"}</p>
+        <p id={`${id}-hint`} className="mt-1 text-[15px] text-taupe">
+          Stand facing the camera in good light, from the waist up. Without it, we use your selfie.
+        </p>
+        <div className="mt-2 flex flex-wrap gap-x-5">
+          <button
+            type="button"
+            onClick={() => input.current?.click()}
+            className="inline-flex min-h-[44px] items-center text-[15px] font-medium underline decoration-gold underline-offset-4"
+          >
+            {current ? "Change photo" : "Add a waist-up photo"}
+          </button>
+          {current && (
+            <button
+              type="button"
+              onClick={() => onPick(undefined)}
+              className="inline-flex min-h-[44px] items-center text-[15px] underline decoration-line underline-offset-4"
+            >
+              Use my selfie instead
+            </button>
+          )}
+        </div>
+        {error && (
+          <p role="alert" className="mt-1 text-[15px]">
+            {error}
+          </p>
+        )}
+        <input
+          ref={input}
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          tabIndex={-1}
+          aria-describedby={`${id}-hint`}
+          onChange={(e) => {
+            choose(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+      </div>
+    </div>
+  );
+}

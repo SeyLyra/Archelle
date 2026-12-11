@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clearAiPhotos } from "@/lib/ai-photos";
+import { previewHeaders } from "@/lib/preview";
 import { PLANS, PLAN_KEYS, isPlan, type PlanKey } from "@/lib/plans";
 import { useEffect, useId, useRef, useState } from "react";
 import { RESULT_KEY } from "@/components/Quiz";
@@ -46,6 +47,7 @@ const ISSUE_TEXT: Record<string, string> = {
 
 const ERROR_TEXT: Record<string, string> = {
   not_configured: "Photo analysis isn't switched on yet. Please try again later.",
+  invite_only: "Reports are invite-only during our early preview. Please use the link you were sent.",
   busy: "We're a little busy right now. Please try again in a few minutes.",
   failed: "Something went wrong while reading your photos. Please try again.",
   network: "We couldn't reach Archelle. Check your connection and try again.",
@@ -193,7 +195,7 @@ export function CreateReport() {
     try {
       const res = await fetch("/api/analyze", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...previewHeaders() },
         body: JSON.stringify({ photos: photos.map((p) => p.data), answers }),
       });
       const body = (await res.json().catch(() => ({}))) as {
@@ -247,7 +249,7 @@ export function CreateReport() {
           </p>
           <ul className="mt-8 grid gap-3 text-[16px]">
             {[
-              "Your photos are read once to make your report, then discarded. We never store them on our servers.",
+              "Your photos are sent securely to our AI partner only to make your report. Archelle never stores them, and they are never used to train AI.",
               "Your report, with a small copy of your photo for your colour drape, is saved on this device only.",
               "Results are an estimate made by AI from your photos and answers. Lighting can change them.",
             ].map((t) => (

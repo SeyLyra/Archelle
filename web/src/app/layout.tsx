@@ -4,6 +4,7 @@ import "@fontsource/cormorant-garamond/500.css";
 import "@fontsource/cormorant-garamond/500-italic.css";
 import "@fontsource/cormorant-garamond/600.css";
 import "./globals.css";
+import { PreviewCode } from "@/components/PreviewCode";
 
 export const metadata: Metadata = {
   title: "Archelle · Discover your beauty archetype",
@@ -22,7 +23,10 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className="bg-ivory text-espresso">{children}</body>
+      <body className="bg-ivory text-espresso">
+        <PreviewCode />
+        {children}
+      </body>
     </html>
   );
 }

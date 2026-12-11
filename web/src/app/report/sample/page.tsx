@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { artFor } from "@/components/ArchetypeArt";
 import { ReportView } from "@/components/ReportView";
 import { Wordmark } from "@/components/Wordmark";
 import { SAMPLE_REPORT } from "@/lib/report";
@@ -29,7 +30,7 @@ export default function SampleReportPage() {
         <Wordmark />
       </header>
       <main>
-        <ReportView report={SAMPLE_REPORT} />
+        <ReportView report={SAMPLE_REPORT} art={artFor(SAMPLE_REPORT.archetypeSlug)} />
       </main>
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-6 py-8 text-[14px] text-taupe sm:flex-row sm:items-center sm:justify-between sm:px-12">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { previewHeaders } from "@/lib/preview";
 import { listAiPhotos, saveAiPhoto, type AiPhotoRecord } from "@/lib/ai-photos";
 
 export type AiPhotoKind = "glam" | "outfit";
@@ -29,6 +30,7 @@ type State =
   | { step: "error"; message: string };
 
 const MESSAGES: Record<string, string> = {
+  invite_only: "AI pictures are invite-only during our early preview.",
   busy: "Lots of pictures are being made right now. Please try again in a few minutes.",
   not_configured: "AI pictures aren't switched on yet. Please check back soon.",
   no_image: "This photo didn't work. Try making your report again with a clear, front-facing selfie.",
@@ -61,7 +63,7 @@ export function AiPhoto({ kind, photo, subject, eyebrow, title, body, payload, r
     try {
       const res = await fetch("/api/glam", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...previewHeaders() },
         body: JSON.stringify({ kind, photo, ...payload }),
       });
       const data = (await res.json().catch(() => ({}))) as { image?: string; error?: string };
@@ -170,8 +172,8 @@ export function AiPhoto({ kind, photo, subject, eyebrow, title, body, payload, r
           </p>
 
           <p className="mt-4 text-[14px] text-taupe">
-            Made by AI from your photo, so small details can change. Your photo is sent to our image partner only to make this
-            picture and is not kept by Archelle. It stays in this browser and goes into your PDF.
+            Made by AI from your photo, so small details can change. Your photo is sent to our image partner (Google) only to make this
+            picture. It is never used to train AI and Archelle doesn&apos;t keep it; Google may hold it briefly for safety checks. It stays in this browser and goes into your PDF.
           </p>
         </div>
       </div>

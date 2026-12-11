@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import { previewAllowed } from "@/lib/preview";
 import { OpenRouterError } from "@/lib/openrouter";
 import { AnalysisRefused, QuickAnswers, analysePhotos, fakeAnalysis } from "@/lib/analyze";
 
@@ -28,6 +29,7 @@ function tooMany(ip: string) {
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 
 export async function POST(request: Request) {
+  if (!previewAllowed(request)) return fail(403, "invite_only");
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
   if (tooMany(ip)) return fail(429, "busy");
 

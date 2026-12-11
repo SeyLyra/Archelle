@@ -12,6 +12,15 @@ export class OpenRouterError extends Error {
   }
 }
 
+/**
+ * Privacy for every call: only providers that don't train on the data (data_collection: deny)
+ * and only Zero Data Retention endpoints (zdr). If no such endpoint is up, the call fails
+ * rather than falling back to one that keeps photos.
+ * For Claude this means Google Vertex (no retention). For Gemini images, Google's ZDR endpoint
+ * keeps a "safety retention" copy only for abuse checks, unless the account is set to "ZDR only".
+ */
+const PRIVATE = { zdr: true, data_collection: "deny" } as const;
+
 export const hasOpenRouter = () => Boolean(process.env.OPENROUTER_API_KEY);
 
 async function call<T>(path: string, body: unknown, timeoutMs: number): Promise<T> {
@@ -59,7 +68,7 @@ export async function chatJson(opts: {
       max_tokens: opts.maxTokens ?? 16000,
       reasoning: { effort: opts.effort ?? "medium" },
       response_format: { type: "json_schema", json_schema: { name: "result", strict: true, schema: opts.schema } },
-      provider: { require_parameters: true },
+      provider: { ...PRIVATE, require_parameters: true },
       messages: [
         { role: "system", content: opts.system },
         {
@@ -92,6 +101,7 @@ export async function editImage(opts: { model: string; prompt: string; photoData
       aspect_ratio: opts.aspectRatio ?? "4:5",
       response_format: "b64_json",
       n: 1,
+      provider: PRIVATE,
     },
     110_000,
   );

@@ -6,7 +6,7 @@ import { ReportView } from "@/components/ReportView";
 import { loadMyReport, saveMyReport, type SavedReport } from "@/lib/my-report";
 import { buildReport } from "@/lib/report";
 
-export function MyReport() {
+export function MyReport({ art }: { art: Record<string, string | null> }) {
   const [saved, setSaved] = useState<SavedReport | null | undefined>(undefined);
   useEffect(() => setSaved(loadMyReport()), []);
 
@@ -47,8 +47,11 @@ export function MyReport() {
       photo={saved.photo}
       tryOn={saved.tryOn}
       plan={saved.plan ?? "essential"}
+      art={art[saved.archetype] ?? null}
       ai={{
         reportId: saved.createdAt,
+        outfitPhoto: saved.outfitPhoto,
+        onOutfitPhoto: (photo) => update({ ...saved, outfitPhoto: photo }),
         used,
         onUsed: (kind) => update({ ...saved, used: { ...used, [kind]: used[kind] + 1 } }),
         onUpgrade: () => update({ ...saved, plan: "signature" }),

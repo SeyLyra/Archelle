@@ -13,6 +13,8 @@ export type SavedReport = {
   archetype: string;
   /** Which report she chose. Older saved reports have none and count as Essential. */
   plan?: PlanKey;
+  /** Optional waist-up photo for the AI outfit pictures. Only on this device. */
+  outfitPhoto?: string;
   /** AI pictures already made for this report. */
   used?: { glam: number; outfit: number };
   analysis: Analysis;
@@ -73,6 +75,7 @@ export function loadMyReport(): SavedReport | null {
         glam: Number.isInteger(r.used?.glam) ? Math.max(0, r.used!.glam) : 0,
         outfit: Number.isInteger(r.used?.outfit) ? Math.max(0, r.used!.outfit) : 0,
       },
+      outfitPhoto: typeof r.outfitPhoto === "string" && r.outfitPhoto.startsWith("data:image/jpeg;base64,") ? r.outfitPhoto : undefined,
       photo: typeof r.photo === "string" && r.photo.startsWith("data:image/jpeg;base64,") ? r.photo : undefined,
       tryOn: validTryOn(r.tryOn),
       analysis: {
@@ -92,7 +95,7 @@ export function saveMyReport(report: SavedReport) {
   } catch {
     // Storage nearly full: keep the report without the photo.
     try {
-      localStorage.setItem(MY_REPORT_KEY, JSON.stringify({ ...report, photo: undefined, tryOn: undefined }));
+      localStorage.setItem(MY_REPORT_KEY, JSON.stringify({ ...report, photo: undefined, tryOn: undefined, outfitPhoto: undefined }));
     } catch {
       /* storage blocked: the report page will say so */
     }

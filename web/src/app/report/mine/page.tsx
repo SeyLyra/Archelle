@@ -1,3 +1,4 @@
+import { allArt } from "@/components/ArchetypeArt";
 import { MyReport } from "@/components/MyReport";
 import { Wordmark } from "@/components/Wordmark";
 
@@ -13,7 +14,7 @@ export default function MyReportPage() {
         <Wordmark />
       </header>
       <main>
-        <MyReport />
+        <MyReport art={allArt()} />
       </main>
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-6 py-8 text-[14px] text-taupe sm:flex-row sm:items-center sm:justify-between sm:px-12">

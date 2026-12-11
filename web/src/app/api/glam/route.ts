@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { previewAllowed } from "@/lib/preview";
 import { EYE_SHAPE_KEYS } from "@/lib/report-features";
 import { OpenRouterError, editImage } from "@/lib/openrouter";
 import { OUTFITS } from "@/lib/outfits";
@@ -32,6 +33,8 @@ const Outfit = z.object({
   archetype: z.string().refine((s) => Object.hasOwn(OUTFITS, s)),
   colours: z.array(Shade).min(1).max(6),
   metal: Name,
+  /** True when the photo is her own waist-up photo, not the face close-up. */
+  waistUp: z.boolean().optional(),
 });
 
 const Body = z.discriminatedUnion("kind", [Glam, Outfit]);
@@ -75,7 +78,9 @@ function outfitPrompt(b: z.infer<typeof Outfit>) {
   const guide = OUTFITS[b.archetype];
   const colours = b.colours.map((c) => `${c.name} (${c.hex})`).join(", ");
   return [
-    "Edit this photo into a fashion editorial portrait of this exact woman, framed from the waist up, as if the camera stepped back.",
+    b.waistUp
+      ? "Edit this photo: change only her clothes and jewellery, as a fashion editorial portrait of this exact woman. Keep her body, pose, framing and proportions as they are."
+      : "Edit this photo into a fashion editorial portrait of this exact woman, framed from the waist up, as if the camera stepped back.",
     "Keep her identity exactly the same: the same face, features, skin tone, hair, expression and makeup. Do not slim, reshape, age, de-age or change her ethnicity.",
     `Dress her in ${guide.photoOutfit}.`,
     `Use colours from her palette: ${colours}. Jewellery in ${b.metal.toLowerCase()}.`,
@@ -86,6 +91,7 @@ function outfitPrompt(b: z.infer<typeof Outfit>) {
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 
 export async function POST(request: Request) {
+  if (!previewAllowed(request)) return fail(403, "invite_only");
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
   if (tooMany(ip)) return fail(429, "busy");
 
