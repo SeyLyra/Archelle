@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { LockedReport } from "@/components/LockedReport";
 import { Wordmark } from "@/components/Wordmark";
 import { ARCHETYPES, getArchetype } from "@/lib/archetypes";
 
@@ -72,6 +73,10 @@ export default async function ResultPage({ params }: { params: Promise<Params> }
             </div>
           ))}
         </section>
+
+        <div className="mt-14">
+          <LockedReport />
+        </div>
 
         <div className="mt-12 text-center">
           <Link
