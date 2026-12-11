@@ -114,6 +114,8 @@ export function CreateReport() {
   const [photoError, setPhotoError] = useState("");
   const [issues, setIssues] = useState<string[]>([]);
   const [errorCode, setErrorCode] = useState("failed");
+  /** Only sent when running on your own computer: OpenRouter's reason, for fixing the setup. */
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const firstStep = useRef(true);
@@ -204,6 +206,7 @@ export function CreateReport() {
         faceBox?: FaceBox;
         issues?: string[];
         error?: string;
+        detail?: string;
       };
       // Let the reading moment breathe, even when the answer is quick.
       await new Promise((r) => setTimeout(r, Math.max(0, 2400 - (Date.now() - started))));
@@ -222,6 +225,7 @@ export function CreateReport() {
         next = "retake";
       } else {
         setErrorCode(body.error && ERROR_TEXT[body.error] ? body.error : "failed");
+        setErrorDetail(body.detail ?? null);
       }
     } catch {
       setErrorCode("network");
@@ -509,6 +513,12 @@ export function CreateReport() {
           <p role="alert" className="mt-3 max-w-[44ch] text-[17px] text-espresso">
             {ERROR_TEXT[errorCode]}
           </p>
+          {errorDetail && (
+            <p className="mt-4 max-w-[60ch] rounded-card border border-line bg-cream p-4 text-[14px] text-taupe">
+              <span className="label-caps mr-2 text-gold-deep">For you, the owner</span>
+              {errorDetail}
+            </p>
+          )}
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-8">
             <button type="button" className={primary} onClick={analyse}>
               Try again

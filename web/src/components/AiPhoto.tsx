@@ -92,9 +92,9 @@ function AiPhotoLive({ kind, photo, subject, eyebrow, title, body, payload, onUs
         headers: { "Content-Type": "application/json", ...previewHeaders() },
         body: JSON.stringify({ kind, photo, ...payload }),
       });
-      const data = (await res.json().catch(() => ({}))) as { image?: string; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { image?: string; error?: string; detail?: string };
       if (!res.ok || !data.image) {
-        setStatus({ step: "error", message: MESSAGES[data.error ?? ""] ?? "Something went wrong. Please try again." });
+        setStatus({ step: "error", message: [MESSAGES[data.error ?? ""] ?? "Something went wrong. Please try again.", data.detail].filter(Boolean).join(" ") });
         return;
       }
       onUsed();

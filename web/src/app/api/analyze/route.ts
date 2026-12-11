@@ -65,10 +65,13 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof AnalysisRefused) return Response.json({ ok: false, issues: ["not_suitable"] });
     if (error instanceof OpenRouterError) {
-      console.error(`Analysis failed. ${explainOpenRouterError(error)}`);
-      if (error.status === 401 || error.status === 402 || error.status === 403) return fail(503, "not_configured");
-      if (error.status === 429 || error.status >= 500) return fail(503, "busy");
-      return fail(502, "failed");
+      const detail = explainOpenRouterError(error);
+      console.error(`Analysis failed. ${detail}`);
+      // On your own computer, show the reason on the page too (never on the live site).
+      const local = process.env.VERCEL ? {} : { detail };
+      if (error.status === 401 || error.status === 402 || error.status === 403) return Response.json({ error: "not_configured", ...local }, { status: 503 });
+      if (error.status === 429 || error.status >= 500) return Response.json({ error: "busy", ...local }, { status: 503 });
+      return Response.json({ error: "failed", ...local }, { status: 502 });
     }
     console.error("Analysis failed", error);
     return fail(500, "failed");
