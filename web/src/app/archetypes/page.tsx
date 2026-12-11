@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BeginButton } from "@/components/BeginButton";
-import { TarotCard } from "@/components/TarotCard";
+import { ArchetypeArt } from "@/components/ArchetypeArt";
 import { Wordmark } from "@/components/Wordmark";
 import { ARCHETYPES } from "@/lib/archetypes";
 
@@ -30,11 +30,13 @@ export default function ArchetypesPage() {
           {ARCHETYPES.map((a) => (
             <li key={a.slug}>
               <Link href={`/result/${a.slug}`} className="group block rounded-card">
-                <TarotCard
+                <ArchetypeArt
                   archetype={a}
-                  className="rounded-card shadow-soft transition-transform duration-300 ease-out group-hover:-translate-y-1 motion-reduce:transition-none"
+                  sizes="(min-width: 1024px) 270px, (min-width: 640px) 33vw, 50vw"
+                  className="transition-transform duration-300 ease-out group-hover:-translate-y-1 motion-reduce:transition-none"
                 />
-                <p className="mt-3 text-[15px] text-taupe">
+                <p className="mt-3 font-serif text-[20px] font-medium leading-tight">{a.title}</p>
+                <p className="mt-0.5 text-[15px] text-taupe">
                   {a.intensity} · {a.essence}
                 </p>
               </Link>
