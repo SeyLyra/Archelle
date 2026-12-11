@@ -1,0 +1,47 @@
+import Link from "next/link";
+import { BeginButton } from "@/components/BeginButton";
+import { TarotCard } from "@/components/TarotCard";
+import { Wordmark } from "@/components/Wordmark";
+import { ARCHETYPES } from "@/lib/archetypes";
+
+export const metadata = {
+  title: "The 12 archetypes · Archelle",
+  description: "Twelve beauty archetypes, from The Dreamer to The Witch. Which one are you?",
+};
+
+export default function ArchetypesPage() {
+  return (
+    <>
+      <header className="mx-auto flex h-16 max-w-[1200px] items-center px-6 sm:px-12">
+        <Wordmark />
+      </header>
+      <main className="mx-auto max-w-[1200px] px-6 pt-10 pb-20 sm:px-12 sm:pt-16">
+        <p className="label-caps text-gold-deep">The deck</p>
+        <h1 className="mt-4 max-w-[16ch] font-serif text-[48px] font-medium leading-[1.02] sm:text-[64px]">
+          Twelve archetypes. One is yours.
+        </h1>
+        <p className="mt-4 max-w-[46ch] text-[17px] text-taupe">
+          Each card is a way of being beautiful. Take the quiz to draw yours.
+        </p>
+        <div className="mt-8 [&>div]:items-start">
+          <BeginButton />
+        </div>
+        <ul className="mt-14 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-8 lg:grid-cols-4">
+          {ARCHETYPES.map((a) => (
+            <li key={a.slug}>
+              <Link href={`/result/${a.slug}`} className="group block rounded-card">
+                <TarotCard
+                  archetype={a}
+                  className="rounded-card shadow-soft transition-transform duration-300 ease-out group-hover:-translate-y-1 motion-reduce:transition-none"
+                />
+                <p className="mt-3 text-[15px] text-taupe">
+                  {a.intensity} · {a.essence}
+                </p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </main>
+    </>
+  );
+}

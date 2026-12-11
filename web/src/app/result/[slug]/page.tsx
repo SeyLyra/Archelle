@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LockedReport } from "@/components/LockedReport";
+import { TarotCard } from "@/components/TarotCard";
 import { Wordmark } from "@/components/Wordmark";
 import { ARCHETYPES, getArchetype } from "@/lib/archetypes";
 
@@ -35,7 +36,10 @@ export default async function ResultPage({ params }: { params: Promise<Params> }
 
       <main className="mx-auto max-w-[720px] px-6 pt-10 pb-16 sm:pt-16">
         <section className="text-center">
-          <p className="reveal label-caps text-gold-deep">Your archetype</p>
+          <div className="reveal mx-auto mb-10 w-[200px] sm:w-[240px]">
+            <TarotCard archetype={a} className="rounded-card shadow-soft" />
+          </div>
+          <p className="reveal label-caps text-gold-deep" style={{ ["--delay" as string]: "150ms" }}>Your archetype</p>
           <h1
             className="reveal mt-4 font-serif text-[52px] font-medium leading-[1] tracking-[-0.01em] text-balance sm:text-[72px]"
             style={{ ["--delay" as string]: "250ms" }}
