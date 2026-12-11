@@ -1,0 +1,439 @@
+{
+  "schemaVersion": "uizze.visual-evidence.v1",
+  "scope": "Landing page, quiz with picture answers (Q1, Q5, Q6, Q9, Q10; Q8 back to words), loading moment, result pages",
+  "platform": "web",
+  "sources": [
+    {
+      "path": "../web/src/app/page.tsx",
+      "sha256": "1580965fa41b6fa4ca9574ba39197bbfeffbe1222991a573d84b61122380a6a7"
+    },
+    {
+      "path": "../web/src/app/quiz/page.tsx",
+      "sha256": "a981eeaa2801d2ad43fdfa2469ab23e7246261e811bf693746c9b67c8644bd02"
+    },
+    {
+      "path": "../web/src/app/result/[slug]/page.tsx",
+      "sha256": "25439738c47b49170d1b1bb27932375d2472acbd4efe87c22b6f88be44ed6134"
+    },
+    {
+      "path": "../web/src/app/layout.tsx",
+      "sha256": "0963e1110dd60c7ad78af5b8e2df2c9f7b928f22ee454698c426992bda967102"
+    },
+    {
+      "path": "../web/src/app/globals.css",
+      "sha256": "76564079866f277eab9fc11177759b7aafde6aa4b77573648f509362ad1a75cc"
+    },
+    {
+      "path": "../web/src/lib/archetypes.ts",
+      "sha256": "250499ed96aa3e03c8a9befa2a688ac6f63935dea0147640e83acd0b2d9e2439"
+    },
+    {
+      "path": "../web/src/components/BeginButton.tsx",
+      "sha256": "5983df484d380f0e59666ae9e7317fb30ab0dab02ba6bf367bfb146d41faf7bd"
+    },
+    {
+      "path": "../web/src/components/EditorialPhoto.tsx",
+      "sha256": "a8184ffaced623e480c637b5055a3c1d87ffd4ada58b5bde4193e04ddc591746"
+    },
+    {
+      "path": "../web/src/components/ExampleResult.tsx",
+      "sha256": "edaae7492bb1822e07cd79c3761f03dc685235ed939a7e33692c517025f47eb9"
+    },
+    {
+      "path": "../web/src/components/NameStrip.tsx",
+      "sha256": "9238c6b03d6f34c3d054f88f8bc8e09776f014e62a351eff40dbebf4da8b46f7"
+    },
+    {
+      "path": "../web/src/components/Quiz.tsx",
+      "sha256": "5ad106841339ffc547856bbdc1faaa124e73111bd78f00d1ac20a1d99f05cdac"
+    },
+    {
+      "path": "../web/src/components/Wordmark.tsx",
+      "sha256": "115dac53d2aedef91f797f7f577c08f9a148706aebda034485e822625f37b8fc"
+    },
+    {
+      "path": "../web/src/components/Illustrations.tsx",
+      "sha256": "4e345da43b2dd45e080aa7d36fa7d9c7fd194e5702d486312eb38c6ef056168d"
+    }
+  ],
+  "comparison": "existing-system",
+  "requiredChecks": [
+    {
+      "id": "reduced-mobile-390",
+      "kind": "visual"
+    },
+    {
+      "id": "reduced-mobile-390-full",
+      "kind": "visual"
+    },
+    {
+      "id": "reduced-tablet-768",
+      "kind": "visual"
+    },
+    {
+      "id": "reduced-desktop-1440",
+      "kind": "visual"
+    },
+    {
+      "id": "reduced-desktop-1440-full",
+      "kind": "visual"
+    },
+    {
+      "id": "motion-on-mobile-390",
+      "kind": "visual"
+    },
+    {
+      "id": "motion-on-mobile-390-full",
+      "kind": "visual"
+    },
+    {
+      "id": "motion-on-tablet-768",
+      "kind": "visual"
+    },
+    {
+      "id": "motion-on-desktop-1440",
+      "kind": "visual"
+    },
+    {
+      "id": "motion-on-desktop-1440-full",
+      "kind": "visual"
+    },
+    {
+      "id": "art-q1",
+      "kind": "visual"
+    },
+    {
+      "id": "art-q5",
+      "kind": "visual"
+    },
+    {
+      "id": "art-q6",
+      "kind": "visual"
+    },
+    {
+      "id": "art-q8",
+      "kind": "visual"
+    },
+    {
+      "id": "art-q9",
+      "kind": "visual"
+    },
+    {
+      "id": "quiz-flow",
+      "kind": "interaction"
+    }
+  ],
+  "checks": [
+    {
+      "id": "reduced-mobile-390",
+      "status": "pass",
+      "state": "Landing page, reduced motion on",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium (Playwright)",
+        "width": 390,
+        "height": 844
+      },
+      "observed": "Headline, subline and Begin the quiz button all visible in the first 844px; photo slot shows cream placeholder (photo not supplied).",
+      "artifacts": [
+        {
+          "path": "mobile-390.png",
+          "kind": "image",
+          "sha256": "6fa43aa463e4b605922bc305063f42b504bff9f6b01971b040fc627ffea39683"
+        }
+      ]
+    },
+    {
+      "id": "reduced-mobile-390-full",
+      "status": "pass",
+      "state": "Landing page, reduced motion on",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium (Playwright)",
+        "width": 390,
+        "height": 844
+      },
+      "observed": "Full page: no horizontal overflow; strip, steps, example result, closing button and footer render; 0 console errors.",
+      "artifacts": [
+        {
+          "path": "mobile-390-full.png",
+          "kind": "image",
+          "sha256": "4c9f399f0eeb69d8d3483c1486e3ae5b83d8d3b5e94c9d497bcfab8c13b673b6"
+        }
+      ]
+    },
+    {
+      "id": "reduced-tablet-768",
+      "status": "pass",
+      "state": "Landing page, reduced motion on",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium (Playwright)",
+        "width": 768,
+        "height": 1024
+      },
+      "observed": "Stacked layout, no overflow.",
+      "artifacts": [
+        {
+          "path": "tablet-768.png",
+          "kind": "image",
+          "sha256": "912debf7749a83e2ae154d65792e6adb3eb33dde3dd7ac9ea97d8765038b2f7e"
+        }
+      ]
+    },
+    {
+      "id": "reduced-desktop-1440",
+      "status": "pass",
+      "state": "Landing page, reduced motion on",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium (Playwright)",
+        "width": 1440,
+        "height": 900
+      },
+      "observed": "Two-column hero: text left, photo frame right, button above fold.",
+      "artifacts": [
+        {
+          "path": "desktop-1440.png",
+          "kind": "image",
+          "sha256": "71316c444346806f01802d6f9740dcff6f78b615833c3c3068a9d9bfb9886264"
+        }
+      ]
+    },
+    {
+      "id": "reduced-desktop-1440-full",
+      "status": "pass",
+      "state": "Landing page, reduced motion on",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium (Playwright)",
+        "width": 1440,
+        "height": 900
+      },
+      "observed": "Full page renders; all 12 archetype names reachable in the strip.",
+      "artifacts": [
+        {
+          "path": "desktop-1440-full.png",
+          "kind": "image",
+          "sha256": "de6cb825e6fae1b751025b87dac19856e5847b72b439337a1d7133bd5fe0614e"
+        }
+      ]
+    },
+    {
+      "id": "motion-on-mobile-390",
+      "status": "pass",
+      "state": "Landing page, reduced motion off",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium (Playwright)",
+        "width": 390,
+        "height": 844
+      },
+      "observed": "Headline, subline and Begin the quiz button all visible in the first 844px; photo slot shows cream placeholder (photo not supplied).",
+      "artifacts": [
+        {
+          "path": "motion-on/mobile-390.png",
+          "kind": "image",
+          "sha256": "6fa43aa463e4b605922bc305063f42b504bff9f6b01971b040fc627ffea39683"
+        }
+      ]
+    },
+    {
+      "id": "motion-on-mobile-390-full",
+      "status": "pass",
+      "state": "Landing page, reduced motion off",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium (Playwright)",
+        "width": 390,
+        "height": 844
+      },
+      "observed": "Full page: no horizontal overflow; strip, steps, example result, closing button and footer render; 0 console errors.",
+      "artifacts": [
+        {
+          "path": "motion-on/mobile-390-full.png",
+          "kind": "image",
+          "sha256": "01e4426273e1a224afe20ca68e67180dbb785047f29c30480da67b5a3cffc7b7"
+        }
+      ]
+    },
+    {
+      "id": "motion-on-tablet-768",
+      "status": "pass",
+      "state": "Landing page, reduced motion off",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium (Playwright)",
+        "width": 768,
+        "height": 1024
+      },
+      "observed": "Stacked layout, no overflow.",
+      "artifacts": [
+        {
+          "path": "motion-on/tablet-768.png",
+          "kind": "image",
+          "sha256": "5cfc707c7dddf400fb9db4dc38d5775468f18ebf29e309d372b512545c13b39e"
+        }
+      ]
+    },
+    {
+      "id": "motion-on-desktop-1440",
+      "status": "pass",
+      "state": "Landing page, reduced motion off",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium (Playwright)",
+        "width": 1440,
+        "height": 900
+      },
+      "observed": "Two-column hero: text left, photo frame right, button above fold.",
+      "artifacts": [
+        {
+          "path": "motion-on/desktop-1440.png",
+          "kind": "image",
+          "sha256": "71316c444346806f01802d6f9740dcff6f78b615833c3c3068a9d9bfb9886264"
+        }
+      ]
+    },
+    {
+      "id": "motion-on-desktop-1440-full",
+      "status": "pass",
+      "state": "Landing page, reduced motion off",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium (Playwright)",
+        "width": 1440,
+        "height": 900
+      },
+      "observed": "Full page renders; all 12 archetype names reachable in the strip.",
+      "artifacts": [
+        {
+          "path": "motion-on/desktop-1440-full.png",
+          "kind": "image",
+          "sha256": "e69ec9cab5133c94365a3882d2ea64ea9a6c13c74e73445a11c78eeddd8b8c01"
+        }
+      ]
+    },
+    {
+      "id": "art-q1",
+      "status": "pass",
+      "state": "Q1 picture answers",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium (Playwright)",
+        "width": 390,
+        "height": 844
+      },
+      "observed": "Rows with hair/skin/eyes swatches on a lighter and deeper skin tone",
+      "artifacts": [
+        {
+          "path": "quiz/q1-art-390.png",
+          "kind": "image",
+          "sha256": "07add02450dd84a86454a79da57d438b08813b3e8d1817a042ae1aad72780fee"
+        }
+      ]
+    },
+    {
+      "id": "art-q5",
+      "status": "pass",
+      "state": "Q5 picture answers",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium (Playwright)",
+        "width": 390,
+        "height": 844
+      },
+      "observed": "Fabric tiles 2x2",
+      "artifacts": [
+        {
+          "path": "quiz/q5-art-390.png",
+          "kind": "image",
+          "sha256": "32dada4a31241515cd9d29675a634a478d1a8d504bccfc4563000350295dc039"
+        }
+      ]
+    },
+    {
+      "id": "art-q6",
+      "status": "pass",
+      "state": "Q6 picture answers",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium (Playwright)",
+        "width": 390,
+        "height": 844
+      },
+      "observed": "Evening tiles 2x2",
+      "artifacts": [
+        {
+          "path": "quiz/q6-art-390.png",
+          "kind": "image",
+          "sha256": "b618d515fbe37b2533bee8e13a44754f59836243ae36ba91b586f08dca78421e"
+        }
+      ]
+    },
+    {
+      "id": "art-q8",
+      "status": "pass",
+      "state": "Q8 picture answers",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium (Playwright)",
+        "width": 390,
+        "height": 844
+      },
+      "observed": "Q8 shown as four word rows (hair drawings removed at user request)",
+      "artifacts": [
+        {
+          "path": "quiz/q8-art-390.png",
+          "kind": "image",
+          "sha256": "47a16b71ff813eace65204f0ddfa7453a35fbccb145f7ef452305a40d82514b0"
+        }
+      ]
+    },
+    {
+      "id": "art-q9",
+      "status": "pass",
+      "state": "Q9 picture answers",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium (Playwright)",
+        "width": 390,
+        "height": 844
+      },
+      "observed": "Scent tiles 2x2",
+      "artifacts": [
+        {
+          "path": "quiz/q9-art-390.png",
+          "kind": "image",
+          "sha256": "e3fae6f9144303e6395d84e2e9f252a8c50ed356d6f3258278b46d8d58bfde5f"
+        }
+      ]
+    },
+    {
+      "id": "quiz-flow",
+      "status": "pass",
+      "state": "Full quiz tapped through after illustration changes",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium (Playwright)",
+        "width": 390,
+        "height": 844
+      },
+      "observed": "All 10 questions answered by tap; landed on /result/porcelain-rose; 0 console errors; no overflow.",
+      "steps": [
+        "Clear storage",
+        "Tap first answer on each of the 10 questions",
+        "Loading moment",
+        "Result page loads"
+      ],
+      "artifacts": [
+        {
+          "path": "quiz/q9-art-390.png",
+          "kind": "image",
+          "sha256": "e3fae6f9144303e6395d84e2e9f252a8c50ed356d6f3258278b46d8d58bfde5f"
+        }
+      ]
+    }
+  ],
+  "unresolved": []
+}

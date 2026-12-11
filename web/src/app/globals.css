@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+/* Quiet Luxury tokens (DESIGN.md §1–3). One accent: gold. Radius scale: 4px, 16px. */
+@theme {
+  --color-ivory: #faf7f2;
+  --color-cream: #f2ece3;
+  --color-espresso: #2b2420;
+  --color-taupe: #7a6e66;
+  --color-line: #e4dcd1;
+  --color-gold: #b8976a;
+  --color-gold-deep: #8a6a3f;
+
+  --font-serif: "Cormorant Garamond", "Times New Roman", serif;
+  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
+
+  --radius-chip: 4px;
+  --radius-card: 16px;
+
+  --shadow-soft: 0 8px 24px rgba(43, 36, 32, 0.06);
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  background: var(--color-ivory);
+  color: var(--color-espresso);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-line);
+  color: var(--color-espresso);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold-deep);
+  outline-offset: 3px;
+  border-radius: var(--radius-chip);
+}
+
+/* Small caps label: "QUESTION 3 OF 10", "THE 12 ARCHETYPES" */
+.label-caps {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.4;
+}
+
+/* Entrance: slow, soft fade and small slide-up (DESIGN.md §4) */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.rise {
+  animation: rise 400ms var(--ease-soft) both;
+  animation-delay: var(--delay, 0ms);
+}
+.fade-in {
+  animation: fade 400ms var(--ease-soft) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+/* The slow strip of archetype names */
+@keyframes drift {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.strip-track {
+  animation: drift 70s linear infinite;
+}
+.strip[data-paused="true"] .strip-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation-name: fade; }
+  .strip-track { animation: none; }
+}
+
+/* Loading moment: a thin gold line gliding across (DESIGN.md §6.4) */
+@keyframes glide {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(300%); }
+}
+.reading-line {
+  animation: glide 1.4s var(--ease-soft) infinite;
+}
+
+/* Result reveal: line by line, once, about 1.2s in total (DESIGN.md §4) */
+.reveal {
+  animation: rise 600ms var(--ease-soft) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reading-line { animation: fade 1.4s ease-in-out infinite alternate; transform: none; width: 100%; }
+  .reveal { animation-name: fade; }
+}
