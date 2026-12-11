@@ -6,7 +6,7 @@ export function Wordmark({ className = "" }: { className?: string }) {
       href="/"
       className={`font-serif text-[22px] font-semibold tracking-[0.01em] text-espresso ${className}`}
     >
-      Beauty Archetype
+      Archelle
     </Link>
   );
 }

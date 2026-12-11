@@ -12,7 +12,7 @@ export function generateStaticParams(): Params[] {
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const a = getArchetype((await params).slug);
-  return a ? { title: `${a.name} · Beauty Archetype`, description: a.tagline } : {};
+  return a ? { title: `${a.name} · Archelle`, description: a.tagline } : {};
 }
 
 export default async function ResultPage({ params }: { params: Promise<Params> }) {
@@ -86,7 +86,7 @@ export default async function ResultPage({ params }: { params: Promise<Params> }
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-6 py-8 text-[14px] text-taupe sm:flex-row sm:items-center sm:justify-between sm:px-12">
           <Wordmark className="!text-[18px]" />
-          <p>© {new Date().getFullYear()} Beauty Archetype</p>
+          <p>© {new Date().getFullYear()} Archelle</p>
         </div>
       </footer>
     </>

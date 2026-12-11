@@ -118,7 +118,7 @@ export default function Home() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-6 py-8 text-[14px] text-taupe sm:flex-row sm:items-center sm:justify-between sm:px-12">
           <Wordmark className="!text-[18px]" />
-          <p>© {new Date().getFullYear()} Beauty Archetype</p>
+          <p>© {new Date().getFullYear()} Archelle</p>
         </div>
       </footer>
     </>

@@ -6,7 +6,7 @@ import "@fontsource/cormorant-garamond/600.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Beauty Archetype · Discover your beauty archetype",
+  title: "Archelle · Discover your beauty archetype",
   description:
     "12 archetypes. 10 questions. The look you were born for. A two-minute quiz, free.",
 };

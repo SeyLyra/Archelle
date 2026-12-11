@@ -1,4 +1,4 @@
-# Beauty Archetype quiz
+# Archelle: beauty archetype quiz
 
 A mobile-first quiz website: answer 10 questions and discover your beauty archetype (one of 12).
 
