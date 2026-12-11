@@ -64,6 +64,31 @@ async function toJpeg(file: File): Promise<{ url: string; data: string }> {
   return { url, data: url.slice(url.indexOf(",") + 1) };
 }
 
+type FaceBox = { x: number; y: number; w: number; h: number };
+
+/** A small square crop around her face for the colour drape. Stays in her browser. */
+async function cropFace(url: string, box?: FaceBox): Promise<string | undefined> {
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const W = img.naturalWidth;
+    const H = img.naturalHeight;
+    const ok = box && [box.x, box.y, box.w, box.h].every((v) => Number.isFinite(v) && v >= 0 && v <= 1) && box.w > 0.05;
+    const cx = ok ? (box.x + box.w / 2) * W : W / 2;
+    const cy = ok ? (box.y + box.h / 2) * H : H * 0.42;
+    const side = Math.min(W, H, ok ? Math.max(box.w * W, box.h * H) * 1.35 : Math.min(W, H) * 0.8);
+    const sx = Math.max(0, Math.min(W - side, cx - side / 2));
+    const sy = Math.max(0, Math.min(H - side, cy - side / 2));
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 320;
+    canvas.getContext("2d")!.drawImage(img, sx, sy, side, side, 0, 0, 320, 320);
+    return canvas.toDataURL("image/jpeg", 0.82);
+  } catch {
+    return undefined;
+  }
+}
+
 const primary =
   "flex min-h-[52px] w-full items-center justify-center rounded-card bg-gold px-8 text-[16px] font-medium tracking-[0.02em] text-espresso shadow-soft transition-[background-color,transform] duration-150 ease-out hover:bg-gold/90 active:scale-[0.98] sm:w-auto sm:min-w-[240px]";
 const quiet =
@@ -159,13 +184,15 @@ export function CreateReport() {
       const body = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         analysis?: Analysis;
+        faceBox?: FaceBox;
         issues?: string[];
         error?: string;
       };
       // Let the reading moment breathe, even when the answer is quick.
       await new Promise((r) => setTimeout(r, Math.max(0, 2400 - (Date.now() - started))));
       if (res.ok && body.ok && body.analysis) {
-        saveMyReport({ archetype: archetype!.slug, analysis: body.analysis, createdAt: new Date().toISOString() });
+        const photo = await cropFace(photos[0].url, body.faceBox);
+        saveMyReport({ archetype: archetype!.slug, analysis: body.analysis, createdAt: new Date().toISOString(), photo });
         router.push("/report/mine");
         return;
       }
@@ -201,8 +228,8 @@ export function CreateReport() {
           </p>
           <ul className="mt-8 grid gap-3 text-[16px]">
             {[
-              "Your photos are read once to make your report, then discarded. We never store them.",
-              "Your report is saved in this browser only.",
+              "Your photos are read once to make your report, then discarded. We never store them on our servers.",
+              "Your report, with a small copy of your photo for your colour drape, is saved on this device only.",
               "Results are an estimate made by AI from your photos and answers. Lighting can change them.",
             ].map((t) => (
               <li key={t} className="flex gap-3">

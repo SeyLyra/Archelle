@@ -3,6 +3,7 @@
 // everything else is picked from the written library in report-library.ts.
 
 import { getArchetype } from "./archetypes";
+import { BROWS, CONTRAST, EYE_SHAPES, LIPS, type Features } from "./report-features";
 import {
   ESSENCE_RULES,
   FACE_SHAPES,
@@ -25,9 +26,32 @@ export type Analysis = {
   faceShape: FaceShapeKey;
   /** Short notes in second person about what the analysis saw, e.g. "Gold jewellery brightens your face". */
   signs: string[];
+  /** Eyes, lips, brows and contrast. Missing on reports made before this was added. */
+  features?: Features;
 };
 
-export type MakeupLook = { name: string; occasion: string; time: string; shades: Swatch[]; steps: string[] };
+/** Where colour goes on the face chart of a look. */
+export type FaceChartPlan = {
+  blush?: string;
+  contour?: string;
+  highlight: boolean;
+  lid?: string;
+  crease?: string;
+  liner?: string;
+  wing: boolean;
+  lips: string;
+};
+
+export type MakeupLook = {
+  name: string;
+  occasion: string;
+  time: string;
+  shades: Swatch[];
+  steps: string[];
+  chart: FaceChartPlan;
+};
+
+export type FeatureReading = { label: string; result: string; summary: string; tips: string[] };
 export type Hairstyle = { name: string; why: string; askYourStylist: string };
 export type ShadeRow = { category: string; shade: string; finish: string; tip: string };
 
@@ -42,7 +66,11 @@ export type Report = {
     bestWhite: string;
     avoid: string;
   };
-  faceShape: { result: string; summary: string; tips: { area: string; tip: string }[] };
+  faceShape: { key: FaceShapeKey; result: string; summary: string; tips: { area: string; tip: string }[] };
+  /** A personal note from the analysis, shown on the cover. */
+  note?: string;
+  features?: { eyeColour: string; hairColour: string; readings: FeatureReading[] };
+  drape: { best: Swatch[]; avoid: Swatch[] };
   palette: { group: string; colours: Swatch[] }[];
   avoidColours: Swatch[];
   metals: { best: string[]; note: string };
@@ -56,13 +84,13 @@ export type Report = {
 };
 
 export const REPORT_CONTENTS = [
-  "Your undertone",
-  "Your colour season",
-  "Your face shape",
+  "Your undertone and colour season",
+  "Your colour drape: your own photo in your best and worst colours",
+  "Your face shape, eyes, lips, brows and contrast, read from your photo",
   "Your 12-colour palette",
-  "3 makeup looks, step by step",
+  "3 makeup looks with face charts in your shades",
   "3 hairstyles for your face",
-  "Your shade list",
+  "Your shade list for shopping",
 ];
 
 const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
@@ -86,13 +114,48 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
       // Capitalise a step that now starts with a shade name.
       .replace(/^./, (c) => c.toUpperCase());
 
-  const looks = LOOKS[archetype.essence].map((t) => ({
-    name: t.name,
-    occasion: t.occasion,
-    time: t.time,
-    shades: t.shades.map((k) => sw[k]),
-    steps: t.steps.map(fill),
-  }));
+  const looks: MakeupLook[] = [];
+  for (const t of LOOKS[archetype.essence]) {
+    const all = t.steps.join(" ");
+    const uses = (k: string) => all.includes(`{${k}}`) || (t.shades as string[]).includes(k);
+    const chart: FaceChartPlan = {
+      blush: uses("blush") ? sw.blush.hex : undefined,
+      contour: /\{bronze\}[^.]*(cheek|contour|sculpt)|(cheek|contour|sculpt)[^.]*\{bronze\}/i.test(all) ? sw.bronze.hex : undefined,
+      highlight: /highlight/i.test(all),
+      lid: uses("shimmer") ? sw.shimmer.hex : undefined,
+      crease: /\{bronze\}[^.]*crease|crease[^.]*\{bronze\}/i.test(all) ? sw.bronze.hex : undefined,
+      liner: uses("liner") ? sw.liner.hex : undefined,
+      wing: /wing|flick/i.test(all),
+      lips: uses("bold") ? sw.bold.hex : sw.nude.hex,
+    };
+    // "Start from your Satin romance base": carry over that look's cheeks and eyes.
+    const base = looks.find((l) => all.includes(l.name));
+    if (base) {
+      chart.blush ??= base.chart.blush;
+      chart.contour ??= base.chart.contour;
+      chart.lid ??= base.chart.lid;
+    }
+    looks.push({
+      name: t.name,
+      occasion: t.occasion,
+      time: t.time,
+      shades: t.shades.map((k) => sw[k]),
+      steps: t.steps.map(fill),
+      chart,
+    });
+  }
+
+  const f = analysis.features;
+  const features = f && {
+    eyeColour: f.eyeColour,
+    hairColour: f.hairColour,
+    readings: [
+      { label: "Eyes", result: EYE_SHAPES[f.eyeShape].label, summary: EYE_SHAPES[f.eyeShape].summary, tips: EYE_SHAPES[f.eyeShape].tips },
+      { label: "Lips", result: LIPS[f.lips].label, summary: LIPS[f.lips].summary, tips: LIPS[f.lips].tips },
+      { label: "Brows", result: BROWS[f.brows].label, summary: BROWS[f.brows].summary, tips: BROWS[f.brows].tips },
+      { label: "Contrast", result: CONTRAST[f.contrast].label, summary: CONTRAST[f.contrast].summary, tips: CONTRAST[f.contrast].tips },
+    ],
+  };
 
   const finish = {
     bronzer: "Matte or cream",
@@ -148,7 +211,13 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
       bestWhite: season.bestWhite,
       avoid: season.avoid,
     },
-    faceShape: { result: face.label, summary: face.summary, tips: face.tips },
+    faceShape: { key: analysis.faceShape, result: face.label, summary: face.summary, tips: face.tips },
+    note: f?.note,
+    features,
+    drape: {
+      best: [season.palette.signature[0], season.palette.signature[1], season.palette.statement[0], season.palette.neutrals[1]],
+      avoid: season.avoidColours,
+    },
     palette: [
       { group: "Neutrals", colours: season.palette.neutrals },
       { group: "Signature", colours: season.palette.signature },
@@ -184,6 +253,15 @@ export const SAMPLE_REPORT: Report = buildReport(
       "You said gold jewellery brightens your face more than silver",
       "You said you tan easily and rarely burn",
     ],
+    features: {
+      eyeShape: "almond",
+      eyeColour: "warm hazel",
+      lips: "balanced",
+      brows: "soft_arch",
+      contrast: "medium",
+      hairColour: "golden brown",
+      note: "Your warm hazel eyes pick up the gold in your skin and hair, so bronze and copper shadows make them glow. Keep your cheeks peachy and your lips soft, and let your eyes lead.",
+    },
   },
   true,
 );

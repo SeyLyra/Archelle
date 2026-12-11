@@ -46,8 +46,18 @@ export async function POST(request: Request) {
         undertone: result.undertone,
         season: result.season,
         faceShape: result.face_shape,
-        signs: result.signs.slice(0, 3),
+        signs: result.signs.slice(0, 3).map((t) => t.slice(0, 160)),
+        features: {
+          eyeShape: result.eye_shape,
+          eyeColour: result.eye_colour.slice(0, 40),
+          lips: result.lips,
+          brows: result.brows,
+          contrast: result.contrast,
+          hairColour: result.hair_colour.slice(0, 40),
+          note: result.personal_note.slice(0, 400),
+        },
       },
+      faceBox: result.face_box,
       confidence: result.confidence,
     });
   } catch (error) {

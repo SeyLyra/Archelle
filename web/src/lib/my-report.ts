@@ -1,11 +1,29 @@
 // The visitor's own report lives in this browser only (no accounts yet).
 import { getArchetype } from "./archetypes";
 import type { Analysis } from "./report";
+import { BROW_KEYS, CONTRAST_KEYS, EYE_SHAPE_KEYS, LIP_KEYS, type Features } from "./report-features";
 import { FACE_SHAPE_KEYS, SEASON_KEYS, UNDERTONE_KEYS } from "./report-library";
 
 export const MY_REPORT_KEY = "archelle-report";
 
-export type SavedReport = { archetype: string; analysis: Analysis; createdAt: string };
+/** photo: a small face crop for the colour drape, kept only in this browser. */
+export type SavedReport = { archetype: string; analysis: Analysis; createdAt: string; photo?: string };
+
+const isIn = (list: readonly string[], v: unknown) => typeof v === "string" && list.includes(v);
+
+function validFeatures(f: Partial<Features> | undefined): Features | undefined {
+  if (
+    !f ||
+    !isIn(EYE_SHAPE_KEYS, f.eyeShape) ||
+    !isIn(LIP_KEYS, f.lips) ||
+    !isIn(BROW_KEYS, f.brows) ||
+    !isIn(CONTRAST_KEYS, f.contrast)
+  ) {
+    return undefined;
+  }
+  const text = (t: unknown, max: number) => (typeof t === "string" ? t.slice(0, max) : "");
+  return { ...(f as Features), eyeColour: text(f.eyeColour, 40), hairColour: text(f.hairColour, 40), note: text(f.note, 400) };
+}
 
 export function loadMyReport(): SavedReport | null {
   try {
@@ -19,7 +37,15 @@ export function loadMyReport(): SavedReport | null {
     ) {
       return null;
     }
-    return { ...r, analysis: { ...r.analysis, signs: (r.analysis.signs ?? []).filter((x) => typeof x === "string") } };
+    return {
+      ...r,
+      photo: typeof r.photo === "string" && r.photo.startsWith("data:image/jpeg;base64,") ? r.photo : undefined,
+      analysis: {
+        ...r.analysis,
+        signs: (r.analysis.signs ?? []).filter((x) => typeof x === "string"),
+        features: validFeatures(r.analysis.features),
+      },
+    };
   } catch {
     return null;
   }
@@ -29,6 +55,11 @@ export function saveMyReport(report: SavedReport) {
   try {
     localStorage.setItem(MY_REPORT_KEY, JSON.stringify(report));
   } catch {
-    /* storage full or blocked: the report page will say so */
+    // Storage nearly full: keep the report without the photo.
+    try {
+      localStorage.setItem(MY_REPORT_KEY, JSON.stringify({ ...report, photo: undefined }));
+    } catch {
+      /* storage blocked: the report page will say so */
+    }
   }
 }

@@ -1,18 +1,24 @@
 import Link from "next/link";
 import { BeginButton } from "@/components/BeginButton";
+import { ColourDrape } from "@/components/ColourDrape";
+import { FaceChart } from "@/components/FaceChart";
+import { ForgetReport } from "@/components/ForgetReport";
 import { getArchetype } from "@/lib/archetypes";
-import type { Report, Swatch } from "@/lib/report";
+import type { FaceChartPlan, Report, Swatch } from "@/lib/report";
 
-const SECTIONS = [
+const ALL_SECTIONS = [
   ["undertone", "Your undertone"],
   ["season", "Your colour season"],
+  ["drape", "You in your colours"],
   ["face", "Your face shape"],
+  ["features", "Your features"],
   ["palette", "Your palette"],
   ["looks", "Three makeup looks"],
   ["hair", "Hair: cuts and colour"],
   ["shades", "Your shade list"],
   ["rules", "Your golden rules"],
 ] as const;
+type SectionId = (typeof ALL_SECTIONS)[number][0];
 
 function Dot({ swatch, size = "size-12" }: { swatch: Swatch; size?: string }) {
   return (
@@ -22,6 +28,19 @@ function Dot({ swatch, size = "size-12" }: { swatch: Swatch; size?: string }) {
       aria-hidden="true"
     />
   );
+}
+
+function chartLegend(c: FaceChartPlan): [string, string][] {
+  const rows: [string, string | undefined][] = [
+    ["Cheeks: blush", c.blush],
+    ["Under the cheekbones: contour", c.contour],
+    ["Tops of the cheekbones: highlight", c.highlight ? "#F1DEC0" : undefined],
+    ["Eyelids", c.lid],
+    ["Crease", c.crease],
+    [c.wing ? "Liner with a wing" : "Liner along the lashes", c.liner],
+    ["Lips", c.lips],
+  ];
+  return rows.filter((r): r is [string, string] => Boolean(r[1]));
 }
 
 function SectionHead({ n, id, title, result }: { n: number; id: string; title: string; result?: string }) {
@@ -39,9 +58,12 @@ function SectionHead({ n, id, title, result }: { n: number; id: string; title: s
   );
 }
 
-export function ReportView({ report, createdAt }: { report: Report; createdAt?: string }) {
+export function ReportView({ report, createdAt, photo }: { report: Report; createdAt?: string; photo?: string }) {
   const a = getArchetype(report.archetypeSlug);
   if (!a) return null;
+  // Reports made before the features reading was added simply skip that section.
+  const SECTIONS = ALL_SECTIONS.filter(([id]) => id !== "features" || report.features);
+  const num = (id: SectionId) => SECTIONS.findIndex(([s]) => s === id) + 1;
   const sec = "scroll-mt-6 border-t border-line py-14 sm:py-16";
 
   return (
@@ -78,6 +100,13 @@ export function ReportView({ report, createdAt }: { report: Report; createdAt?: 
           </p>
         )}
 
+        {report.note && (
+          <figure className="mt-10 rounded-card bg-cream p-6 sm:p-8">
+            <figcaption className="label-caps text-espresso">{report.isSample ? "A note for her" : "A note for you"}</figcaption>
+            <blockquote className="mt-3 font-serif text-[22px] italic leading-snug">{report.note}</blockquote>
+          </figure>
+        )}
+
         <nav aria-label="Inside your report" className="mt-10">
           <p className="label-caps text-espresso">Inside</p>
           <ol className="mt-3 grid gap-x-6 sm:grid-cols-2">
@@ -98,7 +127,7 @@ export function ReportView({ report, createdAt }: { report: Report; createdAt?: 
 
       {/* 01 Undertone */}
       <section id="undertone" className={sec}>
-        <SectionHead n={1} id="undertone-h" title="Your undertone" result={report.undertone.result} />
+        <SectionHead n={num("undertone")} id="undertone-h" title="Your undertone" result={report.undertone.result} />
         <p className="mt-4 text-[17px]">{report.undertone.summary}</p>
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           <div className="rounded-card border border-line p-6">
@@ -122,7 +151,7 @@ export function ReportView({ report, createdAt }: { report: Report; createdAt?: 
 
       {/* 02 Season */}
       <section id="season" className={sec}>
-        <SectionHead n={2} id="season-h" title="Your colour season" result={report.season.result} />
+        <SectionHead n={num("season")} id="season-h" title="Your colour season" result={report.season.result} />
         <p className="mt-4 text-[17px]">{report.season.summary}</p>
         <dl className="mt-8 grid gap-3 sm:grid-cols-3">
           {report.season.traits.map((t) => (
@@ -138,9 +167,19 @@ export function ReportView({ report, createdAt }: { report: Report; createdAt?: 
         </dl>
       </section>
 
-      {/* 03 Face shape */}
+      {/* Drape */}
+      <section id="drape" className={sec}>
+        <SectionHead n={num("drape")} id="drape-h" title="You in your colours" result="Your colour drape" />
+        <p className="mt-4 text-[17px]">
+          In a colour session, fabrics are held under your face one by one. Here is {report.isSample ? "her" : "your"} photo with
+          {report.isSample ? " her" : " your"} best and worst colours.
+        </p>
+        <ColourDrape best={report.drape.best} avoid={report.drape.avoid} photo={photo} shape={report.faceShape.key} />
+      </section>
+
+      {/* Face shape */}
       <section id="face" className={sec}>
-        <SectionHead n={3} id="face-h" title="Your face shape" result={report.faceShape.result} />
+        <SectionHead n={num("face")} id="face-h" title="Your face shape" result={report.faceShape.result} />
         <p className="mt-4 text-[17px]">{report.faceShape.summary}</p>
         <dl className="mt-8 grid gap-0">
           {report.faceShape.tips.map((t) => (
@@ -152,9 +191,33 @@ export function ReportView({ report, createdAt }: { report: Report; createdAt?: 
         </dl>
       </section>
 
-      {/* 04 Palette */}
+      {report.features && (
+        <section id="features" className={sec}>
+          <SectionHead n={num("features")} id="features-h" title="Your features" result="Eyes, lips, brows" />
+          <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-[16px]">
+            <div className="flex gap-2"><dt className="text-taupe">Eye colour</dt><dd className="font-medium">{report.features.eyeColour}</dd></div>
+            <div className="flex gap-2"><dt className="text-taupe">Hair colour</dt><dd className="font-medium">{report.features.hairColour}</dd></div>
+          </dl>
+          <div className="mt-8 grid gap-5">
+            {report.features.readings.map((r) => (
+              <div key={r.label} className="rounded-card border border-line p-6">
+                <p className="label-caps text-gold-deep">{r.label}</p>
+                <h3 className="mt-2 font-serif text-[26px] font-medium leading-tight">{r.result}</h3>
+                <p className="mt-2 text-[16px]">{r.summary}</p>
+                <ul className="mt-4 grid gap-2 border-t border-line pt-4 text-[16px]">
+                  {r.tips.map((t) => (
+                    <li key={t} className="flex gap-3"><span className="mt-[10px] size-[5px] shrink-0 rounded-full bg-gold" aria-hidden="true" />{t}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Palette */}
       <section id="palette" className={sec}>
-        <SectionHead n={4} id="palette-h" title="Your palette" result="12 colours that are yours" />
+        <SectionHead n={num("palette")} id="palette-h" title="Your palette" result="12 colours that are yours" />
         <p className="mt-4 text-[17px]">
           Wear these near your face: in clothes, scarves, lipstick and nails. Neutrals build the wardrobe, signatures make it you,
           statements are for the moments you want to be remembered.
@@ -193,7 +256,7 @@ export function ReportView({ report, createdAt }: { report: Report; createdAt?: 
 
       {/* 05 Looks */}
       <section id="looks" className={sec}>
-        <SectionHead n={5} id="looks-h" title="Three makeup looks" result="From everyday to evening" />
+        <SectionHead n={num("looks")} id="looks-h" title="Three makeup looks" result="From everyday to evening" />
         <p className="mt-4 text-[17px]">{report.looksIntro}</p>
         <div className="mt-8 grid gap-5">
           {report.looks.map((look, i) => (
@@ -201,7 +264,23 @@ export function ReportView({ report, createdAt }: { report: Report; createdAt?: 
               <p className="label-caps text-espresso/80">Look {i + 1} · {look.time}</p>
               <h3 className="mt-2 font-serif text-[30px] font-medium leading-tight">{look.name}</h3>
               <p className="mt-1 text-[15px] text-espresso/80">{look.occasion}</p>
-              <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-3" aria-label="Key shades">
+              <div className="mt-6 grid items-center gap-6 sm:grid-cols-[200px_1fr]">
+                <div className="mx-auto w-[230px] rounded-card bg-ivory p-3 sm:w-[200px]">
+                  <FaceChart shape={report.faceShape.key} plan={look.chart} label={`Face chart for ${look.name}`} />
+                </div>
+                <div>
+                  <p className="label-caps text-espresso">Where it goes</p>
+                  <ul className="mt-3 grid gap-1.5 text-[15px]">
+                    {chartLegend(look.chart).map(([zone, hex]) => (
+                      <li key={zone} className="flex items-center gap-2.5">
+                        <span className="size-3.5 shrink-0 rounded-full border border-espresso/10" style={{ backgroundColor: hex }} aria-hidden="true" />
+                        {zone}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-3" aria-label="Key shades">
                 {look.shades.map((s) => (
                   <li key={s.name} className="flex items-center gap-2 text-[14px]">
                     <Dot swatch={s} size="size-7" />
@@ -224,7 +303,7 @@ export function ReportView({ report, createdAt }: { report: Report; createdAt?: 
 
       {/* 06 Hair */}
       <section id="hair" className={sec}>
-        <SectionHead n={6} id="hair-h" title="Hair: cuts and colour" result="Three hairstyles for you" />
+        <SectionHead n={num("hair")} id="hair-h" title="Hair: cuts and colour" result="Three hairstyles for you" />
         <p className="mt-4 text-[17px]">{report.hairNote}</p>
         <div className="mt-8 grid gap-5">
           {report.hairstyles.map((h) => (
@@ -252,7 +331,7 @@ export function ReportView({ report, createdAt }: { report: Report; createdAt?: 
 
       {/* 07 Shades */}
       <section id="shades" className={sec}>
-        <SectionHead n={7} id="shades-h" title="Your shade list" result="Take this shopping" />
+        <SectionHead n={num("shades")} id="shades-h" title="Your shade list" result="Take this shopping" />
         <p className="mt-4 text-[17px]">Screenshot this list, or open it at the beauty counter.</p>
         <dl className="mt-8">
           {report.shades.map((r) => (
@@ -269,7 +348,7 @@ export function ReportView({ report, createdAt }: { report: Report; createdAt?: 
 
       {/* 08 Rules */}
       <section id="rules" className={sec}>
-        <SectionHead n={8} id="rules-h" title="Your golden rules" result="If you remember one page, make it this one" />
+        <SectionHead n={num("rules")} id="rules-h" title="Your golden rules" result="If you remember one page, make it this one" />
         <ol className="mt-8 grid gap-6">
           {report.rules.map((r, i) => (
             <li key={r.title} className="grid grid-cols-[40px_1fr]">
@@ -290,8 +369,8 @@ export function ReportView({ report, createdAt }: { report: Report; createdAt?: 
             Your report is saved in this browser.
           </h2>
           <p className="mx-auto mt-3 max-w-[42ch] text-[17px] text-taupe">
-            Bookmark this page to come back. Your photos were not kept. If the light was off, make it again with new
-            photos.
+            Bookmark this page to come back. Your photos were never stored on our servers; the small copy in your colour
+            drape lives only on this device.
           </p>
           <div className="mt-8 flex flex-col items-center gap-2">
             <Link href={`/report/create?archetype=${a.slug}`} className="inline-flex min-h-[48px] items-center text-[16px] text-espresso underline decoration-gold underline-offset-4">
@@ -300,6 +379,7 @@ export function ReportView({ report, createdAt }: { report: Report; createdAt?: 
             <Link href={`/result/${a.slug}`} className="inline-flex min-h-[48px] items-center text-[16px] text-espresso underline decoration-gold underline-offset-4">
               Back to your archetype
             </Link>
+            <ForgetReport />
           </div>
         </section>
       )}

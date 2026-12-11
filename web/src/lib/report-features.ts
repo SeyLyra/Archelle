@@ -1,0 +1,166 @@
+// Personal feature reading for the paid report: eyes, lips, brows and contrast.
+// The AI picks one key per feature; the advice comes from here so it is always reviewed text.
+
+export const EYE_SHAPE_KEYS = ["almond", "round", "hooded", "monolid", "downturned", "upturned"] as const;
+export const LIP_KEYS = ["full", "balanced", "thin_upper", "thin"] as const;
+export const BROW_KEYS = ["straight", "soft_arch", "high_arch", "rounded"] as const;
+export const CONTRAST_KEYS = ["low", "medium", "high"] as const;
+
+export type EyeShape = (typeof EYE_SHAPE_KEYS)[number];
+export type Lips = (typeof LIP_KEYS)[number];
+export type Brows = (typeof BROW_KEYS)[number];
+export type Contrast = (typeof CONTRAST_KEYS)[number];
+
+export type Features = {
+  eyeShape: EyeShape;
+  eyeColour: string;
+  lips: Lips;
+  brows: Brows;
+  contrast: Contrast;
+  hairColour: string;
+  note: string;
+};
+
+type Advice = { label: string; summary: string; tips: string[] };
+
+export const EYE_SHAPES: Record<EyeShape, Advice> = {
+  almond: {
+    label: "Almond",
+    summary: "Balanced eyes that taper gently at both ends. Almost any eye look works on you.",
+    tips: [
+      "Follow your natural shape: a slim liner that lifts a little at the outer corner.",
+      "Shimmer in the centre of the lid makes your eyes look rounder and brighter.",
+      "You can wear a full wing without it closing your eyes.",
+    ],
+  },
+  round: {
+    label: "Round",
+    summary: "Open, bright eyes with visible lid space. Lengthen them for a more elegant line.",
+    tips: [
+      "Extend liner past the outer corner and flick it slightly up to elongate.",
+      "Put the deeper shade on the outer third of the lid, not all over.",
+      "Keep the inner corners clean so the eyes don't look even rounder.",
+    ],
+  },
+  hooded: {
+    label: "Hooded",
+    summary: "A soft fold of skin covers part of the lid when your eyes are open. The trick is to work with eyes open.",
+    tips: [
+      "Place your crease colour a little above the real crease, with your eyes open, so it stays visible.",
+      "Use a thin liner close to the lashes. Thick liner disappears under the fold.",
+      "Draw a wing with your eyes open, following the lower lash line upwards.",
+    ],
+  },
+  monolid: {
+    label: "Monolid",
+    summary: "A smooth lid with little or no visible crease. Lovely for gradients and colour.",
+    tips: [
+      "Build colour in a gradient: deepest at the lash line, fading up towards the brow.",
+      "Line a little thicker than you think, so it shows when your eyes are open.",
+      "A tightline (liner along the upper waterline) adds depth without bulk.",
+    ],
+  },
+  downturned: {
+    label: "Downturned",
+    summary: "The outer corners sit slightly lower than the inner. Lift them for a wide-awake look.",
+    tips: [
+      "Angle liner and shadow upwards at the outer corner, never down.",
+      "Keep the lower outer lash line light: skip dark liner there.",
+      "Curl the outer lashes and put most of your mascara there.",
+    ],
+  },
+  upturned: {
+    label: "Upturned",
+    summary: "The outer corners lift naturally, a built-in cat eye.",
+    tips: [
+      "Smudge a soft shade along the outer lower lashes to balance the lift.",
+      "A short, horizontal wing looks chic on you; you don't need much angle.",
+      "Shimmer on the inner corners opens up the eye.",
+    ],
+  },
+};
+
+export const LIPS: Record<Lips, Advice> = {
+  full: {
+    label: "Full",
+    summary: "Generous lips that carry colour beautifully.",
+    tips: [
+      "Satin and matte finishes look polished on you; save heavy gloss for the centre.",
+      "Line just inside your natural edge for a crisp statement lip.",
+    ],
+  },
+  balanced: {
+    label: "Balanced",
+    summary: "Even upper and lower lips, so most finishes and colours work.",
+    tips: [
+      "Gloss for daytime, your statement shade for evening. You don't need liner tricks.",
+      "A touch of highlighter on the cupid's bow adds definition.",
+    ],
+  },
+  thin_upper: {
+    label: "Fuller lower lip",
+    summary: "The lower lip is fuller than the upper one.",
+    tips: [
+      "Line the upper lip right on its edge, slightly overdrawing the centre peaks.",
+      "Use a touch of gloss on the upper lip only to balance the two.",
+    ],
+  },
+  thin: {
+    label: "Slim",
+    summary: "Fine, elegant lips. Light and shine make them look fuller.",
+    tips: [
+      "Choose mid-tone shades and gloss over very dark mattes, which can make lips look smaller.",
+      "Line on your natural edge with a liner that matches your lip, then add a dab of gloss in the centre.",
+    ],
+  },
+};
+
+export const BROWS: Record<Brows, Advice> = {
+  straight: {
+    label: "Straight",
+    summary: "Low, straight brows that give a youthful, calm look.",
+    tips: [
+      "Brush them up and set with gel rather than drawing an arch.",
+      "Fill only the gaps, with hair-like strokes.",
+    ],
+  },
+  soft_arch: {
+    label: "Soft arch",
+    summary: "A gentle lift two-thirds along, the most versatile brow.",
+    tips: ["Keep the arch soft; just tidy stray hairs under it.", "A tinted gel is usually all you need."],
+  },
+  high_arch: {
+    label: "High arch",
+    summary: "A defined, lifted arch that adds drama to your face.",
+    tips: [
+      "Soften the peak slightly with pencil underneath so it doesn't look surprised.",
+      "Keep the tail long enough to balance the height.",
+    ],
+  },
+  rounded: {
+    label: "Rounded",
+    summary: "A gentle curve with no sharp peak, soft and friendly.",
+    tips: [
+      "A little definition at the tail gives shape without losing the softness.",
+      "Brush the front hairs up for a fresh, modern look.",
+    ],
+  },
+};
+
+export const CONTRAST: Record<Contrast, Advice> = {
+  low: {
+    label: "Low contrast",
+    summary: "Your hair, skin and eyes are close in depth. Soft, blended looks suit you best.",
+    tips: ["Choose tone-on-tone outfits and makeup; strong black or stark contrasts can overpower you."],
+  },
+  medium: {
+    label: "Medium contrast",
+    summary: "There is a clear but gentle difference between your hair, skin and eyes.",
+    tips: ["Pair one defined feature (lips or eyes) with soft everything else."],
+  },
+  high: {
+    label: "High contrast",
+    summary: "Your hair, eyes and skin are clearly different in depth. You can carry strong colour and definition.",
+    tips: ["Defined liner, a strong lip and crisp colour blocks look natural on you, not overdone."],
+  },
+};

@@ -3,6 +3,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import { BROW_KEYS, CONTRAST_KEYS, EYE_SHAPE_KEYS, LIP_KEYS } from "./report-features";
 import { FACE_SHAPE_KEYS, SEASON_KEYS, UNDERTONE_KEYS } from "./report-library";
 
 export const PHOTO_ISSUES = [
@@ -31,13 +32,24 @@ const Result = z.object({
   face_shape: z.enum(FACE_SHAPE_KEYS),
   confidence: z.enum(["low", "medium", "high"]),
   signs: z.array(z.string()),
+  eye_shape: z.enum(EYE_SHAPE_KEYS),
+  eye_colour: z.string(),
+  lips: z.enum(LIP_KEYS),
+  brows: z.enum(BROW_KEYS),
+  contrast: z.enum(CONTRAST_KEYS),
+  hair_colour: z.string(),
+  personal_note: z.string(),
+  face_box: z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() }),
 });
 export type AnalysisResult = z.infer<typeof Result>;
 
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["photo_ok", "issues", "undertone", "season", "face_shape", "confidence", "signs"],
+  required: [
+    "photo_ok", "issues", "undertone", "season", "face_shape", "confidence", "signs",
+    "eye_shape", "eye_colour", "lips", "brows", "contrast", "hair_colour", "personal_note", "face_box",
+  ],
   properties: {
     photo_ok: { type: "boolean" },
     issues: { type: "array", items: { type: "string", enum: [...PHOTO_ISSUES] } },
@@ -46,6 +58,19 @@ const SCHEMA = {
     face_shape: { type: "string", enum: [...FACE_SHAPE_KEYS] },
     confidence: { type: "string", enum: ["low", "medium", "high"] },
     signs: { type: "array", items: { type: "string" } },
+    eye_shape: { type: "string", enum: [...EYE_SHAPE_KEYS] },
+    eye_colour: { type: "string" },
+    lips: { type: "string", enum: [...LIP_KEYS] },
+    brows: { type: "string", enum: [...BROW_KEYS] },
+    contrast: { type: "string", enum: [...CONTRAST_KEYS] },
+    hair_colour: { type: "string" },
+    personal_note: { type: "string" },
+    face_box: {
+      type: "object",
+      additionalProperties: false,
+      required: ["x", "y", "w", "h"],
+      properties: { x: { type: "number" }, y: { type: "number" }, w: { type: "number" }, h: { type: "number" } },
+    },
   },
 };
 
@@ -59,6 +84,15 @@ How to read the photos:
 - Judge skin, hair and eye colour together, and their contrast. Account for the lighting you see.
 - Use her answers as supporting evidence: gold jewellery suiting her, tanning easily and greenish veins point warm; silver, burning and bluish veins point cool; mixed answers point neutral.
 - signs: exactly 3 short, kind sentences in second person (under 100 characters each) naming the cues you used, e.g. "In daylight, your skin reads golden rather than pink". Mention an answer as "You said ...". Never comment on attractiveness, weight, age, ethnicity or identity.
+
+Her features (for makeup advice):
+- eye_shape: almond, round, hooded, monolid, downturned or upturned (the dominant trait).
+- eye_colour and hair_colour: 2 to 4 plain words each, e.g. "warm hazel", "soft dark brown".
+- lips: full, balanced, thin_upper (lower lip clearly fuller) or thin.
+- brows: straight, soft_arch, high_arch or rounded (natural shape).
+- contrast: low, medium or high, comparing the depth of her hair, eyes and skin.
+- personal_note: 2 to 3 warm sentences (under 320 characters) in second person about how her colouring and features work together and what to play up, e.g. "Your warm hazel eyes pick up the gold in your skin, so bronze shadow will make them glow." Only colour and makeup observations.
+- face_box: where her face (forehead to chin, ear to ear) sits in the FIRST photo, as fractions of the image width and height from the top-left corner: x, y, w, h between 0 and 1.
 
 Photo check:
 - Set photo_ok to false and list issues when the photos cannot give a reliable read: too_dark, coloured_light (strong warm/coloured indoor light), heavy_makeup, filter, face_not_visible, blurry.
@@ -130,5 +164,14 @@ export function fakeAnalysis(): AnalysisResult {
       "You said silver jewellery suits you best",
       "Your hair and eyes are softly contrasted with your skin",
     ],
+    eye_shape: "almond",
+    eye_colour: "soft grey-blue",
+    lips: "balanced",
+    brows: "soft_arch",
+    contrast: "medium",
+    hair_colour: "ash light brown",
+    personal_note:
+      "Your grey-blue eyes and ash hair share the same cool softness, so dusty rose and mauve make your whole face look rested and clear.",
+    face_box: { x: 0.25, y: 0.15, w: 0.5, h: 0.55 },
   };
 }
