@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { listAiPhotos, saveAiPhoto, type AiPhotoRecord } from "@/lib/ai-photos";
 
 export type AiPhotoKind = "glam" | "outfit";
 
@@ -17,6 +18,8 @@ type Props = {
   payload: Record<string, unknown>;
   remaining: number;
   onUsed: () => void;
+  /** Her report's id: pictures are kept in this browser under it. */
+  reportId: string;
 };
 
 type State =
@@ -32,8 +35,24 @@ const MESSAGES: Record<string, string> = {
 };
 
 /** An AI picture of her, made from her own selfie through Gemini: full glam or an outfit. */
-export function AiPhoto({ kind, photo, subject, eyebrow, title, body, payload, remaining, onUsed }: Props) {
+export function AiPhoto({ kind, photo, subject, eyebrow, title, body, payload, remaining, onUsed, reportId }: Props) {
   const [state, setState] = useState<State>({ step: "idle" });
+  const [album, setAlbum] = useState<AiPhotoRecord[]>([]);
+
+  // Show the pictures she made before, newest first.
+  useEffect(() => {
+    let live = true;
+    listAiPhotos(reportId).then((all) => {
+      if (!live) return;
+      const mine = all.filter((p) => p.kind === kind);
+      setAlbum(mine);
+      const last = mine[mine.length - 1];
+      if (last) setState((s) => (s.step === "idle" ? { step: "done", image: last.image, subject: last.subject } : s));
+    });
+    return () => {
+      live = false;
+    };
+  }, [reportId, kind]);
   const headingId = `ai-${kind}-h`;
 
   async function make() {
@@ -52,6 +71,8 @@ export function AiPhoto({ kind, photo, subject, eyebrow, title, body, payload, r
       }
       onUsed();
       setState({ step: "done", image: data.image, subject });
+      const saved = await saveAiPhoto({ report: reportId, kind, subject, image: data.image });
+      if (saved) setAlbum((a) => [...a, saved]);
     } catch {
       setState({ step: "error", message: "We couldn't reach the studio. Check your connection and try again." });
     }
@@ -126,13 +147,31 @@ export function AiPhoto({ kind, photo, subject, eyebrow, title, body, payload, r
               </a>
             )}
           </div>
+          {album.length > 1 && (
+            <ul className="mt-5 flex flex-wrap gap-2" aria-label="Your pictures">
+              {album.map((p, i) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onClick={() => setState({ step: "done", image: p.image, subject: p.subject })}
+                    aria-pressed={state.step === "done" && state.image === p.image}
+                    aria-label={`Show picture ${i + 1}`}
+                    className="block size-14 overflow-hidden rounded-chip border-2 border-transparent aria-pressed:border-espresso"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.image} alt="" className="size-full object-cover" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           <p className="mt-3 text-[15px]" aria-live="polite">
             {remaining > 0 ? `${remaining} of 3 left in your report` : "You've made all 3 pictures in your report."}
           </p>
 
           <p className="mt-4 text-[14px] text-taupe">
             Made by AI from your photo, so small details can change. Your photo is sent to our image partner only to make this
-            picture and is not kept by Archelle. Save it if you love it: it disappears when you leave this page.
+            picture and is not kept by Archelle. It stays in this browser and goes into your PDF.
           </p>
         </div>
       </div>

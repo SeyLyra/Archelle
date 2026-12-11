@@ -1,3 +1,4 @@
+/* eslint-disable jsx-a11y/alt-text -- react-pdf Image has no alt prop */
 // The downloadable PDF of a report, drawn with @react-pdf/renderer in the browser.
 // Loaded only when she taps "Download PDF", so it adds nothing to the page's first load.
 import { Children } from "react";
@@ -6,7 +7,8 @@ import type { Archetype } from "./archetypes";
 import type { OutfitGuide } from "./outfits";
 import type { PlanKey } from "./plans";
 import { PLANS } from "./plans";
-import type { Report, Swatch } from "./report";
+import { chartLegend, type Report, type Swatch } from "./report";
+import { CONTRAST_WHY, EYE_WHY, LIP_WHY } from "./tryon-copy";
 
 const C = {
   ivory: "#FAF7F2",
@@ -106,6 +108,19 @@ function Swatches({ colours, size = 34 }: { colours: Swatch[]; size?: number }) 
   );
 }
 
+function Gallery({ items }: { items: { subject: string; image: string }[] }) {
+  return (
+    <View style={[s.row, { flexWrap: "wrap", marginTop: 12 }]}>
+      {items.map((p, i) => (
+        <View key={i} style={{ width: "49%", marginRight: i % 2 ? 0 : "2%", marginBottom: 12 }} wrap={false}>
+          <Image src={p.image} style={{ width: "100%", height: 300, borderRadius: 6, objectFit: "cover" }} />
+          <Text style={{ fontSize: 8.5, marginTop: 3, color: C.taupe }}>{p.subject.charAt(0).toUpperCase() + p.subject.slice(1)}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export type PdfInput = {
   report: Report;
   archetype: Archetype;
@@ -113,16 +128,29 @@ export type PdfInput = {
   createdAt?: string;
   /** Face crop for the colour drape. */
   photo?: string;
-  /** Each look painted on her photo, in look order. */
-  lookImages?: (string | null)[];
   outfit?: OutfitGuide;
   origin: string;
+  images: PdfImages;
 };
 
-export function ReportPdf({ report: r, archetype: a, plan, createdAt, photo, lookImages, outfit, origin }: PdfInput) {
+export type PdfImages = {
+  /** A bare face chart, for the drape and "before" when there is no photo. */
+  chartBare: string;
+  /** Each look's face chart, in look order. */
+  lookCharts: string[];
+  /** Her try-on photo before makeup. */
+  before?: string;
+  /** Each look painted on her photo, with eye, lip and cheek close-ups. */
+  tryOn?: { after: string; eyes: string; lips: string; cheek: string }[];
+  glam: { subject: string; image: string }[];
+  outfits: { subject: string; image: string }[];
+};
+
+export function ReportPdf({ report: r, archetype: a, plan, createdAt, photo, outfit, origin, images }: PdfInput) {
   registerFonts(origin);
   let n = 0;
   const next = () => ++n;
+  const keys = r.features?.keys;
   const made = createdAt ? new Date(createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : null;
 
   return (
@@ -204,14 +232,28 @@ export function ReportPdf({ report: r, archetype: a, plan, createdAt, photo, loo
             {r.drape.best.map((c) => (
               <View key={c.name} style={{ width: "48%", marginRight: "2%", marginBottom: 10 }} wrap={false}>
                 <View style={{ backgroundColor: c.hex, height: 150, borderRadius: 6, alignItems: "center", justifyContent: "center" }}>
-                  {photo ? <Image src={photo} style={{ width: 100, height: 100, borderRadius: 50, objectFit: "cover" }} /> : null}
+                  <Image src={photo ?? images.chartBare} style={{ width: 100, height: 100, borderRadius: 50, objectFit: "cover" }} />
                 </View>
                 <Text style={{ fontSize: 9, marginTop: 4 }}>{c.name}</Text>
               </View>
             ))}
           </View>
           <Text style={[s.caps, { marginTop: 6 }]}>These dim you</Text>
-          <Swatches colours={r.drape.avoid} size={26} />
+          <View style={[s.row, { flexWrap: "wrap", marginTop: 8 }]}>
+            {r.drape.avoid.map((c) => (
+              <View key={c.name} style={{ width: "31%", marginRight: "2%", marginBottom: 8 }} wrap={false}>
+                <View style={{ backgroundColor: c.hex, height: 110, borderRadius: 6, alignItems: "center", justifyContent: "center" }}>
+                  <Image src={photo ?? images.chartBare} style={{ width: 74, height: 74, borderRadius: 37, objectFit: "cover" }} />
+                </View>
+                <Text style={{ fontSize: 9, marginTop: 4 }}>{c.name}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={{ marginTop: 4 }}>
+            {photo
+              ? "Look at the two rows side by side. In your colours, your skin looks clearer and your eyes brighter. In the others, shadows and redness show up more."
+              : "In your colours, skin looks clearer and eyes brighter; in the others, shadows and redness show up more."}
+          </Text>
         </Section>
 
         {/* Face */}
@@ -264,14 +306,22 @@ export function ReportPdf({ report: r, archetype: a, plan, createdAt, photo, loo
           <Text style={s.body}>{r.looksIntro}</Text>
           {r.looks.map((l, i) => (
             <View key={l.name} style={[s.card, { flexDirection: "row" }]} wrap={false}>
-              {lookImages?.[i] ? (
-                <Image src={lookImages[i]!} style={{ width: 120, height: 150, borderRadius: 6, objectFit: "cover", marginRight: 14 }} />
-              ) : null}
+              <View style={{ width: 120, marginRight: 14 }}>
+                <Image src={images.lookCharts[i]} style={{ width: 120, height: 156, borderRadius: 6 }} />
+                <Text style={[s.caps, { marginTop: 8 }]}>Where it goes</Text>
+                {chartLegend(l.chart).map(([zone, hex]) => (
+                  <View key={zone} style={[s.row, { alignItems: "center", marginTop: 3 }]}>
+                    <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: hex, marginRight: 4 }} />
+                    <Text style={{ fontSize: 7.5, lineHeight: 1.3, flex: 1 }}>{zone}</Text>
+                  </View>
+                ))}
+              </View>
               <View style={{ flex: 1 }}>
                 <Text style={[s.caps, { color: C.goldDeep }]}>
-                  {l.occasion} · {l.time}
+                  Look {i + 1} · {l.time}
                 </Text>
                 <Text style={[s.h3, { marginTop: 3 }]}>{l.name}</Text>
+                <Text style={{ fontSize: 9, color: C.taupe }}>{l.occasion}</Text>
                 <View style={[s.row, { marginTop: 6, flexWrap: "wrap" }]}>
                   {l.shades.map((c) => (
                     <View key={c.name} style={[s.row, { alignItems: "center", marginRight: 10, marginBottom: 3 }]}>
@@ -289,6 +339,66 @@ export function ReportPdf({ report: r, archetype: a, plan, createdAt, photo, loo
               </View>
             </View>
           ))}
+        </Section>
+
+        {/* Try it on */}
+        <Section n={next()} title="Try it on" result={r.isSample ? "Her looks, on her" : "Your looks, on you"} breakBefore>
+          <Text style={s.body}>
+            {images.tryOn
+              ? "Each look painted onto your photo: liner shaped for your eyes, lips in your shades, blush placed for your face shape."
+              : "In a personal report, each look is painted onto your own selfie: liner shaped for your eyes, lips in your shades, blush placed for your face shape."}
+          </Text>
+          {keys && (
+            <View style={s.creamCard}>
+              <Text style={s.caps}>Made for you</Text>
+              <Text style={{ marginTop: 4 }}>Eyes: {EYE_WHY[keys.eyeShape]}</Text>
+              <Text style={{ marginTop: 2 }}>Lips: {LIP_WHY[keys.lips]}</Text>
+              <Text style={{ marginTop: 2 }}>Cheeks: {CONTRAST_WHY[keys.contrast]}</Text>
+            </View>
+          )}
+          {r.looks.map((l, i) => {
+            const t = images.tryOn?.[i];
+            return (
+              <View key={l.name} style={[s.card, { marginTop: 14 }]} wrap={false}>
+                <Text style={[s.caps, { color: C.goldDeep }]}>Look {i + 1}</Text>
+                <Text style={[s.h3, { marginTop: 2 }]}>{l.name}</Text>
+                <View style={[s.row, { marginTop: 8 }]}>
+                  {[
+                    ["Before", images.before ?? images.chartBare],
+                    ["After", t?.after ?? images.lookCharts[i]],
+                  ].map(([label, src]) => (
+                    <View key={label} style={{ width: "49%", marginRight: label === "Before" ? "2%" : 0 }}>
+                      <Image src={src} style={{ width: "100%", height: 200, borderRadius: 6, objectFit: "cover" }} />
+                      <Text style={{ fontSize: 8.5, marginTop: 3, color: C.taupe }}>{label}</Text>
+                    </View>
+                  ))}
+                </View>
+                {t && (
+                  <View style={[s.row, { marginTop: 8 }]}>
+                    {(
+                      [
+                        ["Eyes", t.eyes],
+                        ["Lips", t.lips],
+                        ["Cheek", t.cheek],
+                      ] as const
+                    ).map(([label, after]) => (
+                      <View key={label} style={{ width: "32%", marginRight: label === "Cheek" ? 0 : "2%" }}>
+                        <Image src={after} style={{ width: "100%", height: 66, borderRadius: 4, objectFit: "cover" }} />
+                        <Text style={{ fontSize: 8.5, marginTop: 3, color: C.taupe }}>{label}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </View>
+            );
+          })}
+          {images.glam.length > 0 && (
+            <View break>
+              <Text style={[s.caps, { color: C.goldDeep }]}>Full glam photos</Text>
+              <Text style={s.h2}>You, in full glam</Text>
+              <Gallery items={images.glam} />
+            </View>
+          )}
         </Section>
 
         {/* Hair */}
@@ -336,6 +446,13 @@ export function ReportPdf({ report: r, archetype: a, plan, createdAt, photo, loo
               <Bullets items={outfit.pieces} />
               <Text style={{ marginTop: 8 }}>Skip: {outfit.skip}</Text>
             </View>
+            {images.outfits.length > 0 && (
+              <View break>
+                <Text style={[s.caps, { color: C.goldDeep }]}>Outfit photos</Text>
+                <Text style={s.h2}>You, dressed as {a.title}</Text>
+                <Gallery items={images.outfits} />
+              </View>
+            )}
           </Section>
         )}
 

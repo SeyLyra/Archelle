@@ -7,10 +7,10 @@ import { OUTFITS } from "@/lib/outfits";
 import type { PlanKey } from "@/lib/plans";
 import type { Report } from "@/lib/report";
 
-type Props = { report: Report; plan: PlanKey; createdAt?: string; photo?: string; tryOn?: TryOnData; className?: string };
+type Props = { report: Report; plan: PlanKey; createdAt?: string; photo?: string; tryOn?: TryOnData; reportId?: string; className?: string };
 
 /** Builds the report as a PDF in the browser and downloads it. Nothing is sent anywhere. */
-export function DownloadPdf({ report, plan, createdAt, photo, tryOn, className = "" }: Props) {
+export function DownloadPdf({ report, plan, createdAt, photo, tryOn, reportId, className = "" }: Props) {
   const [state, setState] = useState<"idle" | "making" | "error">("idle");
 
   async function download() {
@@ -18,14 +18,42 @@ export function DownloadPdf({ report, plan, createdAt, photo, tryOn, className =
     if (!a) return;
     setState("making");
     try {
-      const [{ pdf }, { ReportPdf }, { paintLookImage }] = await Promise.all([
+      const [{ pdf }, { ReportPdf }, { paintLookImage }, img, { listAiPhotos }] = await Promise.all([
         import("@react-pdf/renderer"),
         import("@/lib/report-pdf"),
         import("@/lib/tryon-image"),
+        import("@/lib/pdf-images"),
+        import("@/lib/ai-photos"),
       ]);
-      const lookImages = tryOn
-        ? await Promise.all(report.looks.map((l) => paintLookImage(report, tryOn, l).catch(() => null)))
-        : undefined;
+      const shape = report.faceShape.key;
+      const [chartBare, lookCharts] = await Promise.all([
+        img.faceChartPng(shape),
+        Promise.all(report.looks.map((l) => img.faceChartPng(shape, l.chart))),
+      ]);
+
+      let tryOnImages: { after: string; eyes: string; lips: string; cheek: string }[] | undefined;
+      let before: string | undefined;
+      if (tryOn) {
+        const boxes = img.closeUpBoxes(tryOn);
+        before = tryOn.photo;
+        tryOnImages = await Promise.all(
+          report.looks.map(async (l) => {
+            const after = await paintLookImage(report, tryOn, l);
+            const [eyes, lips, cheek] = await Promise.all([
+              img.cropJpeg(after, boxes.eyes),
+              img.cropJpeg(after, boxes.lips, 500),
+              img.cropJpeg(after, boxes.cheek, 500),
+            ]);
+            return { after, eyes, lips, cheek };
+          }),
+        );
+      }
+
+      const album = reportId && plan === "signature" ? await listAiPhotos(reportId) : [];
+      const shrink = (k: "glam" | "outfit") =>
+        Promise.all(album.filter((p) => p.kind === k).map(async (p) => ({ subject: p.subject, image: await img.shrinkJpeg(p.image) })));
+      const [glam, outfits] = await Promise.all([shrink("glam"), shrink("outfit")]);
+
       const blob = await pdf(
         <ReportPdf
           report={report}
@@ -33,7 +61,7 @@ export function DownloadPdf({ report, plan, createdAt, photo, tryOn, className =
           plan={plan}
           createdAt={createdAt}
           photo={photo}
-          lookImages={lookImages}
+          images={{ chartBare, lookCharts, before, tryOn: tryOnImages, glam, outfits }}
           outfit={plan === "signature" ? OUTFITS[a.slug] : undefined}
           origin={window.location.origin}
         />,

@@ -264,3 +264,17 @@ export const SAMPLE_REPORT: Report = buildReport(
   },
   true,
 );
+
+/** Where each colour of a face chart goes, for the legend beside it. */
+export function chartLegend(c: FaceChartPlan): [string, string][] {
+  const rows: [string, string | undefined][] = [
+    ["Cheeks: blush", c.blush],
+    ["Under the cheekbones: contour", c.contour],
+    ["Tops of the cheekbones: highlight", c.highlight ? "#F1DEC0" : undefined],
+    ["Eyelids", c.lid],
+    ["Crease", c.crease],
+    [c.wing ? "Liner with a wing" : "Liner along the lashes", c.liner],
+    ["Lips", c.lips],
+  ];
+  return rows.filter((r): r is [string, string] => Boolean(r[1]));
+}

@@ -48,6 +48,7 @@ export function MyReport() {
       tryOn={saved.tryOn}
       plan={saved.plan ?? "essential"}
       ai={{
+        reportId: saved.createdAt,
         used,
         onUsed: (kind) => update({ ...saved, used: { ...used, [kind]: used[kind] + 1 } }),
         onUpgrade: () => update({ ...saved, plan: "signature" }),

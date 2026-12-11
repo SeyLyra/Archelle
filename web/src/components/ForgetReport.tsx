@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { clearAiPhotos } from "@/lib/ai-photos";
 import { MY_REPORT_KEY } from "@/lib/my-report";
 
 export function ForgetReport() {
@@ -9,7 +10,7 @@ export function ForgetReport() {
   if (!asking) {
     return (
       <button type="button" className={link} onClick={() => setAsking(true)}>
-        Remove my report and photo from this device
+        Remove my report and photos from this device
       </button>
     );
   }
@@ -20,8 +21,9 @@ export function ForgetReport() {
         <button
           type="button"
           className={link}
-          onClick={() => {
+          onClick={async () => {
             localStorage.removeItem(MY_REPORT_KEY);
+            await clearAiPhotos();
             window.location.reload();
           }}
         >

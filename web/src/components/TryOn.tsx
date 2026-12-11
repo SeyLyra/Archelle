@@ -2,10 +2,10 @@
 
 import { AiPhoto } from "@/components/AiPhoto";
 import { defaultLip, defaultLiner, paintLookImage } from "@/lib/tryon-image";
+import { CONTRAST_WHY, EYE_WHY, LIP_WHY } from "@/lib/tryon-copy";
 import { useEffect, useMemo, useState } from "react";
 import type { TryOnData } from "@/lib/face-map";
 import { boxAround, fitAspect, REGION, type LinerStyle } from "@/lib/makeup-render";
-import type { Contrast, EyeShape, Lips } from "@/lib/report-features";
 import type { Report } from "@/lib/report";
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -36,25 +36,6 @@ const LINER_STYLES: [LinerStyle, string][] = [
   ["smudge", "Smudged"],
 ];
 
-const EYE_WHY: Record<EyeShape, string> = {
-  almond: "Follows your natural almond shape, lifting slightly at the outer corner.",
-  round: "Extended and kept low in angle, to lengthen round eyes.",
-  hooded: "Kept thin and close to the lashes, with a steeper wing, so it still shows when your eyes are open.",
-  monolid: "Drawn thicker so it shows on a smooth lid, and softly smudged upwards.",
-  downturned: "Angled upwards at the outer corner to lift your eyes.",
-  upturned: "Short and nearly level, to balance your natural lift.",
-};
-const LIP_WHY: Record<Lips, string> = {
-  full: "Lined just inside your natural edge for a crisp, polished shape.",
-  balanced: "Following your natural lip line.",
-  thin_upper: "The upper lip line is raised a touch to balance your fuller lower lip.",
-  thin: "Gently overlined for a softly fuller look.",
-};
-const CONTRAST_WHY: Record<Contrast, string> = {
-  low: "Kept soft and sheer to suit your low contrast.",
-  medium: "Medium strength, to match your medium contrast.",
-  high: "A little stronger, to match your high contrast.",
-};
 
 export function TryOn({
   report,
@@ -64,7 +45,7 @@ export function TryOn({
   report: Report;
   data: TryOnData;
   /** Signature reports: how many glam photos are left, and a callback when one is made. */
-  glam?: { remaining: number; onUsed: () => void };
+  glam?: { remaining: number; onUsed: () => void; reportId: string };
 }) {
   const keys = report.features?.keys;
   const [lookIndex, setLookIndex] = useState(0);
@@ -236,6 +217,7 @@ export function TryOn({
           }}
           remaining={glam.remaining}
           onUsed={glam.onUsed}
+          reportId={glam.reportId}
         />
       )}
 

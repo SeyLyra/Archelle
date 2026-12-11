@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { clearAiPhotos } from "@/lib/ai-photos";
 import { PLANS, PLAN_KEYS, isPlan, type PlanKey } from "@/lib/plans";
 import { useEffect, useId, useRef, useState } from "react";
 import { RESULT_KEY } from "@/components/Quiz";
@@ -209,6 +210,7 @@ export function CreateReport() {
         const photo = tryOn
           ? await cropFace(tryOn.photo, boxAround(tryOn.points, [10, 152, 234, 454], 0, 0))
           : await cropFace(photos[0].url, body.faceBox);
+        await clearAiPhotos();
         saveMyReport({ archetype: archetype!.slug, plan, analysis: body.analysis, createdAt: new Date().toISOString(), photo, tryOn });
         router.push("/report/mine");
         return;

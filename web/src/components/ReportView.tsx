@@ -12,7 +12,7 @@ import { OUTFITS } from "@/lib/outfits";
 import { AI_PHOTOS_PER_REPORT, PLANS, type PlanKey } from "@/lib/plans";
 import type { TryOnData } from "@/lib/face-map";
 import { getArchetype } from "@/lib/archetypes";
-import type { FaceChartPlan, Report, Swatch } from "@/lib/report";
+import { chartLegend, type Report, type Swatch } from "@/lib/report";
 
 const ALL_SECTIONS = [
   ["undertone", "Your undertone"],
@@ -38,19 +38,6 @@ function Dot({ swatch, size = "size-12" }: { swatch: Swatch; size?: string }) {
       aria-hidden="true"
     />
   );
-}
-
-function chartLegend(c: FaceChartPlan): [string, string][] {
-  const rows: [string, string | undefined][] = [
-    ["Cheeks: blush", c.blush],
-    ["Under the cheekbones: contour", c.contour],
-    ["Tops of the cheekbones: highlight", c.highlight ? "#F1DEC0" : undefined],
-    ["Eyelids", c.lid],
-    ["Crease", c.crease],
-    [c.wing ? "Liner with a wing" : "Liner along the lashes", c.liner],
-    ["Lips", c.lips],
-  ];
-  return rows.filter((r): r is [string, string] => Boolean(r[1]));
 }
 
 function SectionHead({ n, id, title, result }: { n: number; id: string; title: string; result?: string }) {
@@ -82,7 +69,7 @@ export function ReportView({
   tryOn?: TryOnData;
   plan?: PlanKey;
   /** Her own report: AI pictures used so far, and what to do when one is made or she upgrades. */
-  ai?: { used: { glam: number; outfit: number }; onUsed: (kind: AiPhotoKind) => void; onUpgrade: () => void };
+  ai?: { reportId: string; used: { glam: number; outfit: number }; onUsed: (kind: AiPhotoKind) => void; onUpgrade: () => void };
 }) {
   const signature = plan === "signature";
   const guide = OUTFITS[report.archetypeSlug];
@@ -127,7 +114,7 @@ export function ReportView({
           </p>
         )}
 
-        <DownloadPdf report={report} plan={plan} createdAt={createdAt} photo={photo} tryOn={tryOn} className="mt-6" />
+        <DownloadPdf report={report} plan={plan} createdAt={createdAt} photo={photo} tryOn={tryOn} reportId={ai?.reportId} className="mt-6" />
 
         {report.note && (
           <figure className="mt-10 rounded-card bg-cream p-6 sm:p-8">
@@ -358,7 +345,7 @@ export function ReportView({
             <TryOn
               report={report}
               data={tryOn}
-              glam={signature && ai ? { remaining: Math.max(0, AI_PHOTOS_PER_REPORT - ai.used.glam), onUsed: () => ai.onUsed("glam") } : undefined}
+              glam={signature && ai ? { remaining: Math.max(0, AI_PHOTOS_PER_REPORT - ai.used.glam), onUsed: () => ai.onUsed("glam"), reportId: ai.reportId } : undefined}
             />
             {!signature && (
               <UpgradeCard
@@ -440,6 +427,7 @@ export function ReportView({
                   }}
                   remaining={Math.max(0, AI_PHOTOS_PER_REPORT - ai.used.outfit)}
                   onUsed={() => ai.onUsed("outfit")}
+                  reportId={ai.reportId}
                 />
               )
             )}
@@ -503,7 +491,7 @@ export function ReportView({
             <Link href={`/result/${a.slug}`} className="inline-flex min-h-[48px] items-center text-[16px] text-espresso underline decoration-gold underline-offset-4">
               Back to your archetype
             </Link>
-            <DownloadPdf report={report} plan={plan} createdAt={createdAt} photo={photo} tryOn={tryOn} className="my-2" />
+            <DownloadPdf report={report} plan={plan} createdAt={createdAt} photo={photo} tryOn={tryOn} reportId={ai?.reportId} className="my-2" />
             <ForgetReport />
           </div>
         </section>
