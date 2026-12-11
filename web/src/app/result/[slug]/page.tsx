@@ -81,7 +81,7 @@ export default async function ResultPage({ params }: { params: Promise<Params> }
         </section>
 
         <div className="mt-14">
-          <LockedReport />
+          <LockedReport archetype={a.slug} />
         </div>
 
         <div className="mt-12 text-center">

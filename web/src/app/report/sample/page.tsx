@@ -16,7 +16,6 @@ export default function SampleReportPage() {
           <p className="text-[14px] leading-snug text-espresso">
             <span className="label-caps mr-2 text-espresso">Sample report</span>
             An example of what a personal report looks like. These results are illustrative, not a real person&apos;s.
-            Personal reports are coming soon.
           </p>
           <Link
             href="/quiz"

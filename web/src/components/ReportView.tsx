@@ -39,7 +39,7 @@ function SectionHead({ n, id, title, result }: { n: number; id: string; title: s
   );
 }
 
-export function ReportView({ report }: { report: Report }) {
+export function ReportView({ report, createdAt }: { report: Report; createdAt?: string }) {
   const a = getArchetype(report.archetypeSlug);
   if (!a) return null;
   const sec = "scroll-mt-6 border-t border-line py-14 sm:py-16";
@@ -68,8 +68,15 @@ export function ReportView({ report }: { report: Report }) {
           ))}
         </dl>
         <p className="mt-4 text-[15px] text-taupe">
-          An AI estimate from your photos and answers. If your lighting was off, you get one free retake.
+          {report.isSample
+            ? "An AI estimate from photos and answers. This sample shows an illustrative result."
+            : "An AI estimate from your photos and answers. If your lighting was off, you can make it again with new photos."}
         </p>
+        {createdAt && (
+          <p className="mt-1 text-[15px] text-taupe">
+            Made {new Date(createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
+          </p>
+        )}
 
         <nav aria-label="Inside your report" className="mt-10">
           <p className="label-caps text-espresso">Inside</p>
@@ -187,6 +194,7 @@ export function ReportView({ report }: { report: Report }) {
       {/* 05 Looks */}
       <section id="looks" className={sec}>
         <SectionHead n={5} id="looks-h" title="Three makeup looks" result="From everyday to evening" />
+        <p className="mt-4 text-[17px]">{report.looksIntro}</p>
         <div className="mt-8 grid gap-5">
           {report.looks.map((look, i) => (
             <div key={look.name} className="rounded-card border border-line bg-cream p-6 shadow-soft sm:p-8">
@@ -217,6 +225,7 @@ export function ReportView({ report }: { report: Report }) {
       {/* 06 Hair */}
       <section id="hair" className={sec}>
         <SectionHead n={6} id="hair-h" title="Hair: cuts and colour" result="Three hairstyles for you" />
+        <p className="mt-4 text-[17px]">{report.hairNote}</p>
         <div className="mt-8 grid gap-5">
           {report.hairstyles.map((h) => (
             <div key={h.name} className="rounded-card border border-line p-6">
@@ -274,14 +283,35 @@ export function ReportView({ report }: { report: Report }) {
         </ol>
       </section>
 
+      {!report.isSample && (
+        <section className="border-t border-line py-14 text-center">
+          <p className="label-caps text-gold-deep">Keep it close</p>
+          <h2 className="mt-3 font-serif text-[36px] font-medium leading-tight text-balance">
+            Your report is saved in this browser.
+          </h2>
+          <p className="mx-auto mt-3 max-w-[42ch] text-[17px] text-taupe">
+            Bookmark this page to come back. Your photos were not kept. If the light was off, make it again with new
+            photos.
+          </p>
+          <div className="mt-8 flex flex-col items-center gap-2">
+            <Link href={`/report/create?archetype=${a.slug}`} className="inline-flex min-h-[48px] items-center text-[16px] text-espresso underline decoration-gold underline-offset-4">
+              Make it again with new photos
+            </Link>
+            <Link href={`/result/${a.slug}`} className="inline-flex min-h-[48px] items-center text-[16px] text-espresso underline decoration-gold underline-offset-4">
+              Back to your archetype
+            </Link>
+          </div>
+        </section>
+      )}
+
       {report.isSample && (
         <section className="border-t border-line py-14 text-center">
-          <p className="label-caps text-gold-deep">Coming soon</p>
+          <p className="label-caps text-gold-deep">Your turn</p>
           <h2 className="mt-3 font-serif text-[36px] font-medium leading-tight text-balance">
             Your own report, made from your photos.
           </h2>
           <p className="mx-auto mt-3 max-w-[40ch] text-[17px] text-taupe">
-            Start with the free quiz to find your archetype. Personal reports open soon.
+            Start with the free quiz to find your archetype, then add a selfie.
           </p>
           <div className="mt-8 flex flex-col items-center gap-4 [&>div]:items-center">
             <BeginButton />

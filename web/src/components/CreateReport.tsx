@@ -1,0 +1,432 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useId, useRef, useState } from "react";
+import { RESULT_KEY } from "@/components/Quiz";
+import { getArchetype, type Archetype } from "@/lib/archetypes";
+import { saveMyReport } from "@/lib/my-report";
+import type { Analysis } from "@/lib/report";
+
+type Step = "intro" | "questions" | "photos" | "reading" | "retake" | "error";
+type Answers = { jewellery: string; sun: string; veins: string };
+type Photo = { id: string; url: string; data: string };
+
+const QUICK_QUESTIONS: { key: keyof Answers; prompt: string; options: [string, string][] }[] = [
+  {
+    key: "jewellery",
+    prompt: "Which jewellery looks better on you?",
+    options: [["gold", "Gold"], ["silver", "Silver"], ["both", "Both look good"]],
+  },
+  {
+    key: "sun",
+    prompt: "What does the sun do to your skin?",
+    options: [["tan", "I tan easily"], ["burn_then_tan", "I burn first, then tan"], ["burn", "I burn and rarely tan"]],
+  },
+  {
+    key: "veins",
+    prompt: "In daylight, what colour are the veins on your inner wrist?",
+    options: [["green", "Greenish"], ["blue", "Blue or purple"], ["mixed", "A mix of both"], ["unsure", "I can't tell"]],
+  },
+];
+
+const ISSUE_TEXT: Record<string, string> = {
+  too_dark: "The photo is too dark to see your skin's true colour.",
+  coloured_light: "The light is warm or coloured, which changes how your skin looks. Try daylight from a window.",
+  heavy_makeup: "Makeup covers your natural colouring. A bare or nearly bare face works best.",
+  filter: "A filter or beauty mode seems to be on. Please use the plain camera.",
+  face_not_visible: "Your face isn't fully visible. Face the camera with hair away from your face.",
+  blurry: "The photo is blurry. Hold the phone steady, or ask someone to take it.",
+  not_suitable: "We couldn't read this photo. Please use a clear, recent selfie of just you.",
+};
+
+const ERROR_TEXT: Record<string, string> = {
+  not_configured: "Photo analysis isn't switched on yet. Please try again later.",
+  busy: "We're a little busy right now. Please try again in a few minutes.",
+  failed: "Something went wrong while reading your photos. Please try again.",
+  network: "We couldn't reach Archelle. Check your connection and try again.",
+  photo_read: "One of your photos couldn't be opened. Please choose a JPEG or PNG photo.",
+};
+
+const MAX_PHOTOS = 3;
+const MAX_SIDE = 1280;
+
+/** Shrinks a photo in the browser so only a small JPEG is sent. */
+async function toJpeg(file: File): Promise<{ url: string; data: string }> {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const url = canvas.toDataURL("image/jpeg", 0.86);
+  return { url, data: url.slice(url.indexOf(",") + 1) };
+}
+
+const primary =
+  "flex min-h-[52px] w-full items-center justify-center rounded-card bg-gold px-8 text-[16px] font-medium tracking-[0.02em] text-espresso shadow-soft transition-[background-color,transform] duration-150 ease-out hover:bg-gold/90 active:scale-[0.98] sm:w-auto sm:min-w-[240px]";
+const quiet =
+  "inline-flex min-h-[48px] items-center text-[16px] text-espresso underline decoration-gold underline-offset-4";
+
+export function CreateReport() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const [archetype, setArchetype] = useState<Archetype | null | undefined>(undefined);
+  const [step, setStep] = useState<Step>("intro");
+  const [consent, setConsent] = useState(false);
+  const [showConsentError, setShowConsentError] = useState(false);
+  const [answers, setAnswers] = useState<Answers>({ jewellery: "", sun: "", veins: "" });
+  const [showAnswerError, setShowAnswerError] = useState(false);
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [photoError, setPhotoError] = useState("");
+  const [issues, setIssues] = useState<string[]>([]);
+  const [errorCode, setErrorCode] = useState("failed");
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const firstStep = useRef(true);
+  const uid = useId();
+
+  // The archetype comes from the link, or from the quiz just taken in this tab.
+  useEffect(() => {
+    let slug = params.get("archetype");
+    if (!slug) {
+      try {
+        slug = (JSON.parse(sessionStorage.getItem(RESULT_KEY) ?? "null") as { archetype?: string } | null)?.archetype ?? null;
+      } catch {
+        slug = null;
+      }
+    }
+    setArchetype((slug && getArchetype(slug)) || null);
+  }, [params]);
+
+  // Move focus to each step's heading so screen readers announce it.
+  useEffect(() => {
+    if (firstStep.current) {
+      firstStep.current = false;
+      return;
+    }
+    headingRef.current?.focus();
+    window.scrollTo({ top: 0 });
+  }, [step]);
+
+  if (archetype === undefined) return <div className="min-h-[60vh]" />;
+
+  if (archetype === null) {
+    return (
+      <div className="pt-6">
+        <h1 className="font-serif text-[40px] font-medium leading-tight">First, find your archetype</h1>
+        <p className="mt-3 max-w-[44ch] text-[17px] text-taupe">
+          Your report builds on your archetype. Take the free quiz first. It takes about two minutes.
+        </p>
+        <Link href="/quiz" className={`${primary} mt-8`}>
+          Take the quiz
+        </Link>
+      </div>
+    );
+  }
+
+  async function addPhotos(files: FileList | null) {
+    setPhotoError("");
+    if (!files?.length) return;
+    const room = MAX_PHOTOS - photos.length;
+    const picked = Array.from(files).slice(0, room);
+    try {
+      const made = await Promise.all(picked.map(async (f) => ({ id: crypto.randomUUID(), ...(await toJpeg(f)) })));
+      setPhotos((p) => [...p, ...made].slice(0, MAX_PHOTOS));
+      if (files.length > room) setPhotoError(`You can add up to ${MAX_PHOTOS} photos.`);
+    } catch {
+      setPhotoError(ERROR_TEXT.photo_read);
+    } finally {
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  async function analyse() {
+    if (!photos.length) {
+      setPhotoError("Add at least one photo to continue.");
+      return;
+    }
+    setStep("reading");
+    const started = Date.now();
+    let next: Step = "error";
+    try {
+      const res = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ photos: photos.map((p) => p.data), answers }),
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        analysis?: Analysis;
+        issues?: string[];
+        error?: string;
+      };
+      // Let the reading moment breathe, even when the answer is quick.
+      await new Promise((r) => setTimeout(r, Math.max(0, 2400 - (Date.now() - started))));
+      if (res.ok && body.ok && body.analysis) {
+        saveMyReport({ archetype: archetype!.slug, analysis: body.analysis, createdAt: new Date().toISOString() });
+        router.push("/report/mine");
+        return;
+      }
+      if (res.ok && body.ok === false) {
+        setIssues(body.issues?.length ? body.issues : ["not_suitable"]);
+        next = "retake";
+      } else {
+        setErrorCode(body.error && ERROR_TEXT[body.error] ? body.error : "failed");
+      }
+    } catch {
+      setErrorCode("network");
+    }
+    setStep(next);
+  }
+
+  const stepNumber = { intro: 1, questions: 2, photos: 3, reading: 3, retake: 3, error: 3 }[step];
+
+  return (
+    <div className="pt-2">
+      <div className="flex items-baseline justify-between gap-4">
+        <p className="label-caps text-gold-deep">Step {stepNumber} of 3</p>
+        <p className="label-caps text-taupe">{archetype.title}</p>
+      </div>
+
+      {step === "intro" && (
+        <section className="rise">
+          <h1 ref={headingRef} tabIndex={-1} className="mt-4 font-serif text-[44px] font-medium leading-[1.05] outline-none sm:text-[56px]">
+            Your colours, read from your photos.
+          </h1>
+          <p className="mt-4 max-w-[46ch] text-[17px] text-taupe">
+            Three quick questions and a selfie or two. We read your undertone, colour season and face shape, and build a
+            report around your archetype.
+          </p>
+          <ul className="mt-8 grid gap-3 text-[16px]">
+            {[
+              "Your photos are read once to make your report, then discarded. We never store them.",
+              "Your report is saved in this browser only.",
+              "Results are an estimate made by AI from your photos and answers. Lighting can change them.",
+            ].map((t) => (
+              <li key={t} className="flex gap-3">
+                <span className="mt-[10px] size-[5px] shrink-0 rounded-full bg-gold" aria-hidden="true" />
+                {t}
+              </li>
+            ))}
+          </ul>
+          <label className="mt-8 flex min-h-[48px] cursor-pointer items-start gap-3 rounded-card border border-line p-4 text-[16px]">
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => {
+                setConsent(e.target.checked);
+                setShowConsentError(false);
+              }}
+              aria-describedby={showConsentError ? `${uid}-consent-error` : undefined}
+              className="mt-1 size-5 shrink-0 accent-[#8A6A3F]"
+            />
+            <span>I&apos;m 18 or older, the photos will be of me, and I agree to them being analysed for my report.</span>
+          </label>
+          {showConsentError && (
+            <p id={`${uid}-consent-error`} role="alert" className="mt-2 text-[15px] text-espresso">
+              Please tick the box to continue.
+            </p>
+          )}
+          <button
+            type="button"
+            className={`${primary} mt-8`}
+            onClick={() => (consent ? setStep("questions") : setShowConsentError(true))}
+          >
+            Continue
+          </button>
+        </section>
+      )}
+
+      {step === "questions" && (
+        <section className="rise">
+          <h1 ref={headingRef} tabIndex={-1} className="mt-4 font-serif text-[40px] font-medium leading-[1.08] outline-none sm:text-[52px]">
+            Three quick questions
+          </h1>
+          <p className="mt-3 text-[17px] text-taupe">These help us read your undertone alongside your photo.</p>
+          <div className="mt-8 grid gap-8">
+            {QUICK_QUESTIONS.map((q) => (
+              <fieldset key={q.key}>
+                <legend className="font-serif text-[24px] font-medium leading-snug">{q.prompt}</legend>
+                <div className="mt-3 grid gap-2">
+                  {q.options.map(([value, label]) => {
+                    const on = answers[q.key] === value;
+                    return (
+                      <label
+                        key={value}
+                        className={`flex min-h-[52px] cursor-pointer items-center gap-3 rounded-card border px-4 text-[16px] transition-colors duration-150 ${
+                          on ? "border-gold bg-cream" : "border-line hover:border-gold/60"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name={`${uid}-${q.key}`}
+                          value={value}
+                          checked={on}
+                          onChange={() => {
+                            setAnswers((a) => ({ ...a, [q.key]: value }));
+                            setShowAnswerError(false);
+                          }}
+                          className="size-5 accent-[#8A6A3F]"
+                        />
+                        {label}
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            ))}
+          </div>
+          {showAnswerError && (
+            <p role="alert" className="mt-4 text-[15px] text-espresso">
+              Please answer all three questions.
+            </p>
+          )}
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-8">
+            <button
+              type="button"
+              className={primary}
+              onClick={() =>
+                answers.jewellery && answers.sun && answers.veins ? setStep("photos") : setShowAnswerError(true)
+              }
+            >
+              Continue
+            </button>
+            <button type="button" className={quiet} onClick={() => setStep("intro")}>
+              Back
+            </button>
+          </div>
+        </section>
+      )}
+
+      {(step === "photos" || step === "retake") && (
+        <section className="rise">
+          <h1 ref={headingRef} tabIndex={-1} className="mt-4 font-serif text-[40px] font-medium leading-[1.08] outline-none sm:text-[52px]">
+            {step === "retake" ? "Let's try a new photo" : "Add your selfies"}
+          </h1>
+
+          {step === "retake" ? (
+            <div className="mt-6 rounded-card border border-line bg-cream p-5" role="status">
+              <p className="label-caps text-espresso">What we noticed</p>
+              <ul className="mt-3 grid gap-2 text-[16px] text-espresso">
+                {issues.map((i) => (
+                  <li key={i}>{ISSUE_TEXT[i] ?? ISSUE_TEXT.not_suitable}</li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="mt-3 text-[17px] text-taupe">One photo works. Two or three give a steadier read.</p>
+          )}
+
+          <div className="mt-8">
+            <h2 className="label-caps text-espresso">For the truest colours</h2>
+            <ol className="mt-3 grid gap-2 text-[16px]">
+              {[
+                "Face a window in daylight. Avoid lamps and direct sun.",
+                "Bare skin or very light makeup.",
+                "No filters or beauty mode.",
+                "Hair away from your face, looking straight at the camera.",
+              ].map((t, i) => (
+                <li key={t} className="grid grid-cols-[28px_1fr]">
+                  <span className="font-serif text-[18px] leading-[1.4] text-gold-deep" aria-hidden="true">{i + 1}</span>
+                  {t}
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <ul className="mt-8 grid grid-cols-3 gap-3" aria-label="Your photos">
+            {photos.map((p, i) => (
+              <li key={p.id} className="relative aspect-[3/4] overflow-hidden rounded-card border border-line bg-cream">
+                {/* eslint-disable-next-line @next/next/no-img-element -- local preview of the visitor's own photo */}
+                <img src={p.url} alt={`Photo ${i + 1}`} className="size-full object-cover" />
+                <button
+                  type="button"
+                  onClick={() => setPhotos((all) => all.filter((x) => x.id !== p.id))}
+                  aria-label={`Remove photo ${i + 1}`}
+                  className="absolute top-0 right-0 flex size-11 items-center justify-center text-espresso"
+                >
+                  <span className="flex size-7 items-center justify-center rounded-full bg-ivory/90 shadow-soft">
+                    <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                      <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+                    </svg>
+                  </span>
+                </button>
+              </li>
+            ))}
+            {photos.length < MAX_PHOTOS && (
+              <li>
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 rounded-card border border-dashed border-gold text-[15px] text-espresso transition-colors duration-150 hover:bg-cream"
+                >
+                  <svg viewBox="0 0 24 24" className="size-6 text-gold-deep" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+                  </svg>
+                  {photos.length ? "Add another" : "Add a photo"}
+                </button>
+              </li>
+            )}
+          </ul>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+            multiple
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={(e) => addPhotos(e.target.files)}
+          />
+          {photoError && (
+            <p role="alert" className="mt-3 text-[15px] text-espresso">
+              {photoError}
+            </p>
+          )}
+
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-8">
+            <button type="button" className={primary} onClick={analyse}>
+              Read my colours
+            </button>
+            <button type="button" className={quiet} onClick={() => setStep("questions")}>
+              Back
+            </button>
+          </div>
+        </section>
+      )}
+
+      {step === "reading" && (
+        <section className="fade-in flex min-h-[50vh] flex-col items-center justify-center text-center" aria-live="polite">
+          <h1 ref={headingRef} tabIndex={-1} className="font-serif text-[36px] font-medium italic leading-tight outline-none">
+            Reading your colours…
+          </h1>
+          <p className="mt-3 text-[17px] text-taupe">Undertone, season, face shape. This takes about half a minute.</p>
+          <div className="mt-10 h-px w-40 overflow-hidden bg-line" aria-hidden="true">
+            <div className="reading-line h-full w-1/3 bg-gold" />
+          </div>
+        </section>
+      )}
+
+      {step === "error" && (
+        <section className="rise">
+          <h1 ref={headingRef} tabIndex={-1} className="mt-4 font-serif text-[40px] font-medium leading-tight outline-none">
+            We couldn&apos;t make your report
+          </h1>
+          <p role="alert" className="mt-3 max-w-[44ch] text-[17px] text-espresso">
+            {ERROR_TEXT[errorCode]}
+          </p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-8">
+            <button type="button" className={primary} onClick={analyse}>
+              Try again
+            </button>
+            <button type="button" className={quiet} onClick={() => setStep("photos")}>
+              Change photos
+            </button>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { REPORT_CONTENTS, SAMPLE_REPORT } from "@/lib/report";
 
 /** Locked preview of the paid report on the free result page (DESIGN.md §6.5, item 6). */
-export function LockedReport() {
+export function LockedReport({ archetype }: { archetype: string }) {
   const preview = SAMPLE_REPORT.palette.flatMap((g) => g.colours);
 
   return (
@@ -33,7 +33,7 @@ export function LockedReport() {
       <div className="p-6 sm:p-8">
         <div className="flex flex-wrap items-center gap-3">
           <p className="label-caps text-espresso">The Archelle Report</p>
-          <span className="label-caps rounded-chip border border-gold px-2 py-0.5 text-espresso">Coming soon</span>
+          <span className="label-caps rounded-chip border border-gold px-2 py-0.5 text-espresso">Early preview</span>
         </div>
         <h2 id="locked-title" className="mt-3 font-serif text-[30px] font-medium leading-tight">
           Your personal photo analysis
@@ -49,12 +49,20 @@ export function LockedReport() {
             </li>
           ))}
         </ul>
-        <Link
-          href="/report/sample"
-          className="mt-6 flex min-h-[52px] w-full items-center justify-center rounded-card bg-gold px-8 text-[16px] font-medium text-espresso transition-[background-color,transform] duration-150 ease-out hover:bg-gold/90 active:scale-[0.98] sm:w-auto sm:inline-flex"
-        >
-          See a sample report
-        </Link>
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-8">
+          <Link
+            href={`/report/create?archetype=${archetype}`}
+            className="flex min-h-[52px] w-full items-center justify-center rounded-card bg-gold px-8 text-[16px] font-medium text-espresso transition-[background-color,transform] duration-150 ease-out hover:bg-gold/90 active:scale-[0.98] sm:inline-flex sm:w-auto"
+          >
+            Create my report
+          </Link>
+          <Link
+            href="/report/sample"
+            className="inline-flex min-h-[48px] items-center justify-center text-[16px] text-espresso underline decoration-gold underline-offset-4"
+          >
+            See a sample report
+          </Link>
+        </div>
       </div>
     </section>
   );

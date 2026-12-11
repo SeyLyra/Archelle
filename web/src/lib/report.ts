@@ -1,34 +1,40 @@
-// The Archelle Report: types and the sample report.
-// A real report uses the same shape: the personal parts (undertone, season, face shape)
-// come from the photo analysis, the rest is picked from a written content library.
+// The Archelle Report: its shape, and how a report is assembled.
+// The photo analysis gives undertone, colour season and face shape (plus what it saw);
+// everything else is picked from the written library in report-library.ts.
 
-export type Swatch = { name: string; hex: string };
+import { getArchetype } from "./archetypes";
+import {
+  ESSENCE_RULES,
+  FACE_SHAPES,
+  HAIRSTYLES,
+  INTENSITY_NOTES,
+  LOOKS,
+  SEASONS,
+  UNDERTONES,
+  type FaceShapeKey,
+  type SeasonKey,
+  type Swatch,
+  type UndertoneKey,
+} from "./report-library";
 
-export type MakeupLook = {
-  name: string;
-  occasion: string;
-  time: string;
-  shades: Swatch[];
-  steps: string[];
+export type { Swatch } from "./report-library";
+
+export type Analysis = {
+  undertone: UndertoneKey;
+  season: SeasonKey;
+  faceShape: FaceShapeKey;
+  /** Short notes in second person about what the analysis saw, e.g. "Gold jewellery brightens your face". */
+  signs: string[];
 };
 
-export type Hairstyle = {
-  name: string;
-  why: string;
-  askYourStylist: string;
-};
-
+export type MakeupLook = { name: string; occasion: string; time: string; shades: Swatch[]; steps: string[] };
+export type Hairstyle = { name: string; why: string; askYourStylist: string };
 export type ShadeRow = { category: string; shade: string; finish: string; tip: string };
 
 export type Report = {
   isSample: boolean;
   archetypeSlug: string;
-  undertone: {
-    result: string;
-    summary: string;
-    signs: string[];
-    meaning: string[];
-  };
+  undertone: { result: string; summary: string; signs: string[]; meaning: string[] };
   season: {
     result: string;
     summary: string;
@@ -36,16 +42,14 @@ export type Report = {
     bestWhite: string;
     avoid: string;
   };
-  faceShape: {
-    result: string;
-    summary: string;
-    tips: { area: string; tip: string }[];
-  };
+  faceShape: { result: string; summary: string; tips: { area: string; tip: string }[] };
   palette: { group: string; colours: Swatch[] }[];
   avoidColours: Swatch[];
   metals: { best: string[]; note: string };
+  looksIntro: string;
   looks: MakeupLook[];
   hairstyles: Hairstyle[];
+  hairNote: string;
   hairColour: { best: Swatch[]; avoid: string };
   shades: ShadeRow[];
   rules: { title: string; body: string }[];
@@ -61,188 +65,125 @@ export const REPORT_CONTENTS = [
   "Your shade list",
 ];
 
-/** An illustrative example. Not a real person's results. */
-export const SAMPLE_REPORT: Report = {
-  isSample: true,
-  archetypeSlug: "golden-hour",
-  undertone: {
-    result: "Warm",
-    summary:
-      "Your skin has a golden-peach base. Warm, sunlit shades make you glow, while icy, blue-based shades can make skin look tired or grey.",
+const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+
+export function buildReport(archetypeSlug: string, analysis: Analysis, isSample = false): Report {
+  const archetype = getArchetype(archetypeSlug);
+  if (!archetype) throw new Error(`Unknown archetype: ${archetypeSlug}`);
+  const undertone = UNDERTONES[analysis.undertone];
+  const season = SEASONS[analysis.season];
+  const face = FACE_SHAPES[analysis.faceShape];
+  const sw = season.swatches;
+
+  const fill = (step: string) =>
+    step
+      .replaceAll("{blush}", lower(sw.blush.name))
+      .replaceAll("{bronze}", lower(sw.bronze.name))
+      .replaceAll("{shimmer}", lower(sw.shimmer.name))
+      .replaceAll("{liner}", lower(sw.liner.name))
+      .replaceAll("{nude}", lower(sw.nude.name))
+      .replaceAll("{bold}", lower(sw.bold.name))
+      // Capitalise a step that now starts with a shade name.
+      .replace(/^./, (c) => c.toUpperCase());
+
+  const looks = LOOKS[archetype.essence].map((t) => ({
+    name: t.name,
+    occasion: t.occasion,
+    time: t.time,
+    shades: t.shades.map((k) => sw[k]),
+    steps: t.steps.map(fill),
+  }));
+
+  const finish = {
+    bronzer: "Matte or cream",
+    blush: "Cream or soft powder",
+    highlighter: "Soft glow",
+    eyeshadow: "One shimmer, one matte",
+    liner: "Pencil",
+    brows: "Pencil or tinted gel",
+    lipEveryday: "Gloss or satin",
+    lipStatement: "Satin or matte",
+  };
+  const tips = {
+    foundation: "Test on your jawline in daylight before you buy.",
+    bronzer: "Blend until you can't see where it starts.",
+    blush: "Place it as your face-shape section shows.",
+    highlighter: "A little goes a long way: high points only.",
+    eyeshadow: "These two cover all three of your looks.",
+    liner: "Keep it close to the lashes for everyday.",
+    brows: "One shade lighter than your hair looks most natural.",
+    lipEveryday: "Your easy, every-day lip.",
+    lipStatement: "Your statement lip for big moments.",
+  };
+
+  const shades: ShadeRow[] = [
+    { category: "Foundation", shade: undertone.foundation, finish: "Satin", tip: tips.foundation },
+    { category: "Bronzer", shade: season.shop.bronzer, finish: finish.bronzer, tip: tips.bronzer },
+    { category: "Blush", shade: season.shop.blush, finish: finish.blush, tip: tips.blush },
+    { category: "Highlighter", shade: season.shop.highlighter, finish: finish.highlighter, tip: tips.highlighter },
+    { category: "Eyeshadow", shade: season.shop.eyeshadow, finish: finish.eyeshadow, tip: tips.eyeshadow },
+    { category: "Eyeliner", shade: season.shop.liner, finish: finish.liner, tip: tips.liner },
+    { category: "Brows", shade: season.shop.brows, finish: finish.brows, tip: tips.brows },
+    { category: "Lips: everyday", shade: season.shop.lipEveryday, finish: finish.lipEveryday, tip: tips.lipEveryday },
+    { category: "Lips: statement", shade: season.shop.lipStatement, finish: finish.lipStatement, tip: tips.lipStatement },
+  ];
+
+  return {
+    isSample,
+    archetypeSlug,
+    undertone: {
+      result: undertone.label,
+      summary: undertone.summary,
+      signs: analysis.signs.slice(0, 3),
+      meaning: undertone.meaning,
+    },
+    season: {
+      result: season.name,
+      summary: season.summary,
+      traits: [
+        { label: "Temperature", value: season.traits.temperature },
+        { label: "Depth", value: season.traits.depth },
+        { label: "Clarity", value: season.traits.clarity },
+      ],
+      bestWhite: season.bestWhite,
+      avoid: season.avoid,
+    },
+    faceShape: { result: face.label, summary: face.summary, tips: face.tips },
+    palette: [
+      { group: "Neutrals", colours: season.palette.neutrals },
+      { group: "Signature", colours: season.palette.signature },
+      { group: "Statement", colours: season.palette.statement },
+    ],
+    avoidColours: season.avoidColours,
+    metals: season.metals,
+    looksIntro: INTENSITY_NOTES[archetype.intensity].note,
+    looks,
+    hairstyles: HAIRSTYLES[archetypeSlug] ?? [],
+    hairNote: `For your ${face.label.toLowerCase()} face: ${face.hair}`,
+    hairColour: season.hair,
+    shades,
+    rules: [
+      undertone.rule,
+      ESSENCE_RULES[archetype.essence],
+      INTENSITY_NOTES[archetype.intensity].rule,
+      face.rule,
+      { title: `Your white: ${lower(season.bestWhite)}`, body: `Near your face, ${lower(season.bestWhite)} is the white that flatters you most. Keep ${lower(season.avoid)} away from your face.` },
+    ],
+  };
+}
+
+/** The sample everyone can see: an illustrative Golden Hour result, built exactly like a real report. */
+export const SAMPLE_REPORT: Report = buildReport(
+  "golden-hour",
+  {
+    undertone: "warm",
+    season: "warm-autumn",
+    faceShape: "heart",
     signs: [
       "In daylight, your skin reads golden or peachy rather than pink",
-      "Gold jewellery brightens your face more than silver",
-      "You tan easily and rarely burn pink",
-    ],
-    meaning: [
-      "Choose foundations labelled W (warm) or Y (yellow), never P (pink)",
-      "Peach, coral and terracotta blush look natural on you",
-      "Ivory and cream suit you better than bright white",
+      "You said gold jewellery brightens your face more than silver",
+      "You said you tan easily and rarely burn",
     ],
   },
-  season: {
-    result: "Warm Autumn",
-    summary:
-      "Your colouring is warm, rich and softly blended, like late-afternoon light. Earthy, spiced colours echo your natural warmth; very bright or icy colours compete with it.",
-    traits: [
-      { label: "Temperature", value: "Warm" },
-      { label: "Depth", value: "Medium" },
-      { label: "Clarity", value: "Soft, rich" },
-    ],
-    bestWhite: "Warm ivory or cream",
-    avoid: "Icy pastels, optic white and blue-black",
-  },
-  faceShape: {
-    result: "Heart",
-    summary:
-      "Your forehead and cheekbones are the widest part of your face, and your jaw tapers to a softer chin. The goal is gentle balance: soften the top, add a little width lower down.",
-    tips: [
-      { area: "Brows", tip: "A soft, rounded arch. Avoid very high, sharp peaks that widen the forehead." },
-      { area: "Contour", tip: "A light sweep at the temples and along the hairline. Skip contour on the chin." },
-      { area: "Blush", tip: "On the apples, blended outwards towards the ears, slightly lower than the cheekbone." },
-      { area: "Highlight", tip: "Centre of the chin and the top of the cheekbones, to bring light to the lower face." },
-    ],
-  },
-  palette: [
-    {
-      group: "Neutrals",
-      colours: [
-        { name: "Warm ivory", hex: "#F3E5C8" },
-        { name: "Camel", hex: "#C19A6B" },
-        { name: "Olive", hex: "#6B6B2F" },
-        { name: "Chocolate", hex: "#5C3A21" },
-      ],
-    },
-    {
-      group: "Signature",
-      colours: [
-        { name: "Terracotta", hex: "#C0603B" },
-        { name: "Mustard", hex: "#C9992F" },
-        { name: "Warm teal", hex: "#2F6F6A" },
-        { name: "Rust", hex: "#A0482A" },
-      ],
-    },
-    {
-      group: "Statement",
-      colours: [
-        { name: "Tomato red", hex: "#C8402E" },
-        { name: "Burnt orange", hex: "#CC6A2A" },
-        { name: "Forest green", hex: "#2F4F2F" },
-        { name: "Aubergine brown", hex: "#4E2A2E" },
-      ],
-    },
-  ],
-  avoidColours: [
-    { name: "Icy pink", hex: "#F4CADB" },
-    { name: "Optic white", hex: "#FFFFFF" },
-    { name: "Blue-black", hex: "#1A1C26" },
-  ],
-  metals: {
-    best: ["Yellow gold", "Bronze", "Brass", "Rose gold"],
-    note: "Love silver? Mix it with gold so the warmth stays near your face.",
-  },
-  looks: [
-    {
-      name: "Everyday glow",
-      occasion: "Errands, coffee, no-makeup days",
-      time: "5 minutes",
-      shades: [
-        { name: "Peach cream blush", hex: "#E59A7A" },
-        { name: "Soft bronze", hex: "#A8714A" },
-        { name: "Caramel gloss", hex: "#B9764E" },
-      ],
-      steps: [
-        "Tap a golden skin tint only where you need it: centre of the face, around the nose.",
-        "Warm the skin with cream bronzer on the temples and under the cheekbones, blended up.",
-        "Press peach cream blush onto the apples of the cheeks and blend outwards.",
-        "Sweep a bronze eyeshadow across the lid with your finger. No brush needed.",
-        "One coat of brown mascara and a clear gel to brush brows up.",
-        "Finish with caramel gloss.",
-      ],
-    },
-    {
-      name: "Golden polish",
-      occasion: "Work, brunch, first dates",
-      time: "10 minutes",
-      shades: [
-        { name: "Terracotta shimmer", hex: "#B5643F" },
-        { name: "Warm brown liner", hex: "#5C3A21" },
-        { name: "Peach-nude satin", hex: "#C98A6E" },
-      ],
-      steps: [
-        "Even out skin with a satin foundation in a warm (W) shade, then conceal where needed.",
-        "Sculpt lightly with a matte bronzer at the temples and under the cheekbones.",
-        "Pat terracotta shimmer on the lid and blend the edge with a fluffy brush.",
-        "Smudge warm brown pencil along the upper lash line, close to the lashes.",
-        "Fill brows with a warm brown pencil in small hair-like strokes.",
-        "Line and fill lips with a peach-nude satin lipstick.",
-      ],
-    },
-    {
-      name: "Sunset evening",
-      occasion: "Dinners, parties, weddings",
-      time: "20 minutes",
-      shades: [
-        { name: "Copper", hex: "#B0592F" },
-        { name: "Deep chocolate", hex: "#3F2616" },
-        { name: "Brick red", hex: "#9E3B2B" },
-      ],
-      steps: [
-        "Start from your Golden polish base, adding a little more bronzer for depth.",
-        "Blend copper shadow over the lid and into the crease for a warm smoky eye.",
-        "Draw deep chocolate liner along the upper lashes, flicking out into a soft wing.",
-        "Smudge the same liner under the outer half of the lower lashes.",
-        "Add two coats of black-brown mascara or a natural wispy lash.",
-        "Highlight the top of the cheekbones and the centre of the chin.",
-        "Finish with a brick red lip, blotted for a soft-focus edge.",
-      ],
-    },
-  ],
-  hairstyles: [
-    {
-      name: "Lived-in waves with curtain bangs",
-      why: "Curtain bangs soften a wider forehead, and loose waves add movement at the jaw. Pure Golden Hour.",
-      askYourStylist:
-        "Long layers starting at the chin, curtain bangs that fall to the cheekbones, and a texturising finish rather than a smooth blow-dry.",
-    },
-    {
-      name: "Collarbone lob with face-framing layers",
-      why: "Length that ends at the collarbone adds width below the chin, balancing a heart shape.",
-      askYourStylist:
-        "A collarbone-length lob, face-framing layers starting at the jaw, and soft, slightly undone ends.",
-    },
-    {
-      name: "Low, undone bun with loose pieces",
-      why: "Keeps volume low and lets a few face-framing strands soften the forehead. Easy for evenings.",
-      askYourStylist:
-        "Not a cut: a styling idea. Keep your face-framing layers long enough to leave out of an updo.",
-    },
-  ],
-  hairColour: {
-    best: [
-      { name: "Honey", hex: "#B9874B" },
-      { name: "Caramel", hex: "#9A6233" },
-      { name: "Golden brown", hex: "#6E4524" },
-      { name: "Copper", hex: "#9C4E28" },
-    ],
-    avoid: "Ash tones, blue-black and platinum, which pull the warmth out of your skin.",
-  },
-  shades: [
-    { category: "Foundation", shade: "Warm or yellow undertone (W / Y)", finish: "Satin", tip: "Test on your jawline in daylight." },
-    { category: "Bronzer", shade: "Soft golden bronze", finish: "Matte or cream", tip: "Avoid grey-toned contour shades." },
-    { category: "Blush", shade: "Peach, apricot or terracotta", finish: "Cream", tip: "Cream melts into warm skin best." },
-    { category: "Highlighter", shade: "Champagne gold", finish: "Soft glow", tip: "Skip icy silver or pink pearl." },
-    { category: "Eyeshadow", shade: "Bronze, copper, olive, warm brown", finish: "Shimmer and matte", tip: "One shimmer and one matte cover every look here." },
-    { category: "Eyeliner", shade: "Warm brown or deep chocolate", finish: "Pencil", tip: "Softer than black on your colouring." },
-    { category: "Brows", shade: "Warm brown", finish: "Pencil or tinted gel", tip: "One shade lighter than your hair." },
-    { category: "Lips: everyday", shade: "Caramel or peach-nude", finish: "Gloss or satin", tip: "Your signature lip." },
-    { category: "Lips: statement", shade: "Brick red or terracotta", finish: "Matte or satin", tip: "Choose orange-based reds, not blue-based." },
-  ],
-  rules: [
-    { title: "Warm over cool", body: "When two shades look alike, choose the one with more gold, peach or brown in it." },
-    { title: "Glow, don't glitter", body: "Cream and satin finishes flatter you more than chunky glitter or frost." },
-    { title: "Keep contrast balanced", body: "Pair one stronger feature (eyes or lips) with soft everything else." },
-    { title: "Soft above, width below", body: "For a heart face: soften the forehead, bring light and volume to the jaw and chin." },
-    { title: "Ivory, not white", body: "Near your face, warm ivory beats bright white every time." },
-  ],
-};
+  true,
+);
