@@ -153,6 +153,8 @@ export function paintLook(ctx: CanvasRenderingContext2D, points: number[], plan:
   const put = (draw: (g: CanvasRenderingContext2D) => void, o: { blur: number; alpha: number; blend: GlobalCompositeOperation }) =>
     paint(ctx, draw, { blur: Math.hypot(o.blur, photoBlur), alpha: Math.min(1, o.alpha * strength), blend: o.blend });
   const eyeShape = plan.eyeShape ?? "almond";
+  const before = ctx.getImageData(0, 0, W, H);
+  const skinLuma = medianLuma(before, [50, 280, 151, 205, 425].map(P));
 
   for (const s of SIDES) {
     const eyeW = dist(P(s.inner), P(s.outer));
@@ -178,7 +180,7 @@ export function paintLook(ctx: CanvasRenderingContext2D, points: number[], plan:
           g.ellipse(centre[0], centre[1], faceW * 0.13, faceW * 0.028, angle, 0, Math.PI * 2);
           g.fill();
         },
-        { blur: faceW * 0.035, alpha: 0.32, blend: "multiply" },
+        { blur: faceW * 0.07, alpha: 0.13, blend: "multiply" },
       );
     }
 
@@ -194,8 +196,8 @@ export function paintLook(ctx: CanvasRenderingContext2D, points: number[], plan:
         g.ellipse(centre[0], centre[1], faceW * bp.rx, faceW * bp.ry, tilt, 0, Math.PI * 2);
         g.fill();
       };
-      put(draw, { blur: faceW * 0.06, alpha: 0.22, blend: "multiply" });
-      put(draw, { blur: faceW * 0.06, alpha: 0.3, blend: "soft-light" });
+      put(draw, { blur: faceW * 0.09, alpha: 0.12, blend: "multiply" });
+      put(draw, { blur: faceW * 0.09, alpha: 0.22, blend: "soft-light" });
     }
 
     // Highlight on top of the cheekbone.
@@ -214,7 +216,7 @@ export function paintLook(ctx: CanvasRenderingContext2D, points: number[], plan:
 
     // Eyelid colour: from the lash line about halfway to the brow.
     if (plan.lid) {
-      const h = eyeW * 0.32;
+      const h = eyeW * 0.26;
       const top = lid.map(([x, y]) => [x + up[0] * h, y + up[1] * h] as Pt).reverse();
       put(
         (g) => {
@@ -222,7 +224,7 @@ export function paintLook(ctx: CanvasRenderingContext2D, points: number[], plan:
           polygon(g, [...lid, ...top]);
           g.fill();
         },
-        { blur: eyeW * 0.09, alpha: 0.42, blend: "multiply" },
+        { blur: eyeW * 0.14, alpha: 0.26, blend: "multiply" },
       );
     }
 
@@ -242,7 +244,7 @@ export function paintLook(ctx: CanvasRenderingContext2D, points: number[], plan:
           });
           g.stroke();
         },
-        { blur: eyeW * 0.08, alpha: 0.38, blend: "multiply" },
+        { blur: eyeW * 0.12, alpha: 0.24, blend: "multiply" },
       );
     }
 
@@ -310,9 +312,53 @@ export function paintLook(ctx: CanvasRenderingContext2D, points: number[], plan:
       g.fill();
     };
     const lipW = dist(P(61), P(291));
-    put(draw, { blur: lipW * 0.025, alpha: 0.5, blend: "multiply" });
-    put(draw, { blur: lipW * 0.025, alpha: 0.45, blend: "color" });
+    put(draw, { blur: lipW * 0.03, alpha: 0.3, blend: "multiply" });
+    put(draw, { blur: lipW * 0.03, alpha: 0.4, blend: "color" });
   }
+
+  keepOffSkinless(ctx, before, skinLuma);
+}
+
+const luma = (d: Uint8ClampedArray, i: number) => (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+
+/** Typical brightness of her skin, from small patches on the cheeks, forehead and chin. */
+function medianLuma(img: ImageData, at: Pt[]) {
+  const vals: number[] = [];
+  const r = Math.max(2, Math.round(img.width * 0.01));
+  for (const [cx, cy] of at) {
+    for (let y = Math.round(cy) - r; y <= Math.round(cy) + r; y += 2) {
+      for (let x = Math.round(cx) - r; x <= Math.round(cx) + r; x += 2) {
+        if (x < 0 || y < 0 || x >= img.width || y >= img.height) continue;
+        vals.push(luma(img.data, (y * img.width + x) * 4));
+      }
+    }
+  }
+  vals.sort((a, b) => a - b);
+  return vals.length ? vals[Math.floor(vals.length / 2)] : 0.6;
+}
+
+/**
+ * Makeup only shows on skin: where the original photo is much darker than her skin
+ * (hair falling over the face, lashes, deep shadows) the original pixels come back,
+ * with a soft edge so strands don't look cut out.
+ */
+function keepOffSkinless(ctx: CanvasRenderingContext2D, before: ImageData, skin: number) {
+  const { width: W, height: H } = ctx.canvas;
+  const after = ctx.getImageData(0, 0, W, H);
+  const a = after.data;
+  const b = before.data;
+  const lo = skin * 0.45;
+  const hi = skin * 0.72;
+  for (let i = 0; i < a.length; i += 4) {
+    if (a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2]) continue;
+    const t = Math.min(1, Math.max(0, (luma(b, i) - lo) / (hi - lo)));
+    const m = t * t * (3 - 2 * t);
+    if (m >= 1) continue;
+    a[i] = b[i] + (a[i] - b[i]) * m;
+    a[i + 1] = b[i + 1] + (a[i + 1] - b[i + 1]) * m;
+    a[i + 2] = b[i + 2] + (a[i + 2] - b[i + 2]) * m;
+  }
+  ctx.putImageData(after, 0, 0);
 }
 
 /** Bounding box (fractions) around the given points, padded. */
