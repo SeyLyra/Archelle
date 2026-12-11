@@ -27,12 +27,12 @@ export const PLANS: Record<PlanKey, { name: string; short: string; price: number
     name: "The Signature Report",
     short: "Signature",
     price: 15,
-    pitch: "Everything in Essential, plus AI photos of you in full glam and in your outfits.",
+    pitch: "Everything in Essential, plus photos of you in full glam and in your signature outfit.",
     includes: [
       "Everything in the Essential Report",
-      "A photo-real full-glam picture of you in each of your 3 looks, made by AI",
+      "A photo-real full-glam picture of you in each of your 3 looks",
       "Your outfit style guide: shapes, necklines, fabrics and pieces",
-      "An AI picture of you, head to toe, dressed in your archetype's style",
+      "A picture of you, head to toe, dressed in your archetype's style",
     ],
   },
 };

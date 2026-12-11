@@ -570,7 +570,7 @@ export function ReportView({
             {!signature && (
               <UpgradeCard
                 title="See yourself in full glam"
-                body="A photo-real picture of you wearing each of your 3 looks, made by AI from your selfie."
+                body="A photo-real picture of you wearing each of your 3 looks, made from your own selfie."
                 onUpgrade={ai?.onUpgrade}
               />
             )}
@@ -647,7 +647,7 @@ export function ReportView({
             <OutfitGuideView guide={guide} report={report} />
             {report.isSample ? (
               <p className="mt-8 rounded-card border border-line p-6 text-[16px]">
-                In a Signature report, you also get an AI picture of yourself,
+                In a Signature report, you also get a picture of yourself,
                 head to toe, dressed in this style and your colours, made from
                 your own photo.
               </p>
@@ -684,7 +684,7 @@ export function ReportView({
         ) : (
           <UpgradeCard
             title="Dress like your archetype"
-            body="Your outfit style guide (shapes, necklines, fabrics and key pieces in your colours), plus an AI picture of you, head to toe, wearing it."
+            body="Your outfit style guide (shapes, necklines, fabrics and key pieces in your colours), plus a picture of you, head to toe, wearing it."
             onUpgrade={ai?.onUpgrade}
           />
         )}

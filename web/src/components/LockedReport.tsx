@@ -52,7 +52,6 @@ export function LockedReport({ archetype }: { archetype: string }) {
                   <h3 className="font-serif text-[24px] font-semibold leading-tight">{p.short}</h3>
                   <p className="font-serif text-[30px] font-medium leading-none">${p.price}</p>
                 </div>
-                {featured && <p className="label-caps mt-2 w-fit rounded-chip bg-espresso px-2 py-1 text-ivory">With AI photos</p>}
                 <p className="mt-2 text-[15px] text-taupe">{p.pitch}</p>
                 <ul className="mt-4 mb-6 grid gap-2 text-[15px]">
                   {p.includes.map((item) => (

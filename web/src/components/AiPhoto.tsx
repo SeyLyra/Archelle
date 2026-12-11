@@ -182,8 +182,8 @@ function AiPhotoLive({ kind, photo, subject, eyebrow, title, body, payload, onUs
           )}
 
           <p className="mt-4 text-[14px] text-taupe">
-            Made by AI from your photo, so small details can change. Your photo is sent to our image partner (Google) only to make this
-            picture. It is never used to train AI and Archelle doesn&apos;t keep it; Google may hold it briefly for safety checks. It stays in this browser and goes into your PDF.
+            Made by AI from your photo, so small details can change. Your photo is sent to our image partner only to make this
+            picture. It is never used for training and Archelle doesn&apos;t keep it. The picture stays in this browser and goes into your PDF.
           </p>
         </div>
       </div>

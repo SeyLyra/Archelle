@@ -280,9 +280,6 @@ export function CreateReport() {
                       <span className="font-serif text-[24px] font-semibold leading-tight">{p.short}</span>
                       <span className="font-serif text-[28px] font-medium">${p.price}</span>
                     </span>
-                    {k === "signature" && (
-                      <span className="label-caps mt-2 w-fit rounded-chip bg-espresso px-2 py-1 text-ivory">With AI photos</span>
-                    )}
                     <ul id={`${uid}-plan-${k}`} className="mt-3 grid gap-1.5 text-[15px]">
                       {p.includes.map((t) => (
                         <li key={t} className="flex gap-2">
