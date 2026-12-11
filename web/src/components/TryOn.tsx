@@ -4,6 +4,7 @@ import { AiPhoto } from "@/components/AiPhoto";
 import { defaultLip, defaultLiner, paintLookImage } from "@/lib/tryon-image";
 import { CONTRAST_WHY, EYE_WHY, LIP_WHY } from "@/lib/tryon-copy";
 import { useEffect, useMemo, useState } from "react";
+import { usePdfMode } from "@/lib/pdf-mode";
 import type { TryOnData } from "@/lib/face-map";
 import { boxAround, fitAspect, REGION, type LinerStyle } from "@/lib/makeup-render";
 import type { Report } from "@/lib/report";
@@ -37,16 +38,112 @@ const LINER_STYLES: [LinerStyle, string][] = [
 ];
 
 
-export function TryOn({
-  report,
-  data,
-  glam,
-}: {
+type TryOnProps = {
   report: Report;
   data: TryOnData;
   /** Signature reports: how many glam photos are left, and a callback when one is made. */
   glam?: { remaining: number; onUsed: () => void; reportId: string };
-}) {
+};
+
+/** Paints her photo with each look. In the PDF copy, every look is shown at once. */
+export function TryOn(props: TryOnProps) {
+  return usePdfMode() ? <TryOnPrint {...props} /> : <TryOnLive {...props} />;
+}
+
+function useCloseUps(data: TryOnData) {
+  return useMemo(
+    () => ({
+      eyes: fitAspect(boxAround(data.points, REGION.eyes, 0.06, 0.2), 2.2),
+      lips: fitAspect(boxAround(data.points, REGION.lips, 0.3, 0.5), 1.6),
+      cheek: fitAspect(boxAround(data.points, REGION.cheek, 0.05, 0.05), 1),
+    }),
+    [data.points],
+  );
+}
+
+function TryOnPrint({ report, data, glam }: TryOnProps) {
+  const keys = report.features?.keys;
+  const boxes = useCloseUps(data);
+  const [painted, setPainted] = useState<string[] | null>(null);
+  useEffect(() => {
+    Promise.all(report.looks.map((l) => paintLookImage(report, data, l)))
+      .then(setPainted)
+      .catch(() => setPainted([]));
+  }, [report, data]);
+
+  return (
+    <div className="mt-8" data-pdf-pending={painted ? undefined : ""}>
+      {keys && (
+        <div className="rounded-card bg-cream p-5 text-[16px]">
+          <p className="label-caps text-espresso">Made for you</p>
+          <p className="mt-2">Eyes: {EYE_WHY[keys.eyeShape]}</p>
+          <p className="mt-1">Lips: {LIP_WHY[keys.lips]}</p>
+          <p className="mt-1">Cheeks: {CONTRAST_WHY[keys.contrast]}</p>
+        </div>
+      )}
+      {painted?.map((after, i) => {
+        const look = report.looks[i];
+        return (
+          <div key={look.name} className="mt-6 rounded-card border border-line p-5" data-pdf-keep>
+            <p className="label-caps text-gold-deep">
+              Look {i + 1} · {look.time}
+            </p>
+            <h3 className="mt-1 font-serif text-[26px] font-medium leading-tight">{look.name}</h3>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              {[
+                ["Before", data.photo],
+                ["After", after],
+              ].map(([label, src]) => (
+                <figure key={label}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- her own photo, made in her browser */}
+                  <img src={src} alt={`${label}: ${look.name}`} className="aspect-[4/5] w-full rounded-chip object-cover" />
+                  <figcaption className="mt-1 text-[13px] text-taupe">{label}</figcaption>
+                </figure>
+              ))}
+            </div>
+            <div className="mt-3 grid grid-cols-3 gap-3">
+              {(
+                [
+                  ["Eyes", boxes.eyes],
+                  ["Lips", boxes.lips],
+                  ["Cheek", boxes.cheek],
+                ] as const
+              ).map(([label, box]) => (
+                <figure key={label}>
+                  <Crop src={after} box={box} label={`${label}, ${look.name}`} />
+                  <figcaption className="mt-1 text-[13px] text-taupe">{label}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+      {glam && (
+        <AiPhoto
+          kind="glam"
+          photo={data.photo}
+          subject=""
+          eyebrow="Full glam photos"
+          title="You, in full glam."
+          body=""
+          payload={{}}
+          remaining={glam.remaining}
+          onUsed={glam.onUsed}
+          reportId={glam.reportId}
+        />
+      )}
+      <p className="mt-6 text-[14px] text-taupe">
+        A digital preview made on your device. Real products look a little different on skin; use it to choose, then trust the mirror.
+      </p>
+    </div>
+  );
+}
+
+function TryOnLive({
+  report,
+  data,
+  glam,
+}: TryOnProps) {
   const keys = report.features?.keys;
   const [lookIndex, setLookIndex] = useState(0);
   const look = report.looks[lookIndex];
@@ -55,14 +152,7 @@ export function TryOn({
   const [after, setAfter] = useState<string | null>(null);
   const [split, setSplit] = useState(50);
 
-  const boxes = useMemo(
-    () => ({
-      eyes: fitAspect(boxAround(data.points, REGION.eyes, 0.06, 0.2), 2.2),
-      lips: fitAspect(boxAround(data.points, REGION.lips, 0.3, 0.5), 1.6),
-      cheek: fitAspect(boxAround(data.points, REGION.cheek, 0.05, 0.05), 1),
-    }),
-    [data.points],
-  );
+  const boxes = useCloseUps(data);
 
   function chooseLook(i: number) {
     setLookIndex(i);

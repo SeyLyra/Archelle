@@ -11,7 +11,7 @@ export function UpgradeCard({ title, body, onUpgrade }: { title: string; body: s
       <h3 className="mt-2 font-serif text-[28px] font-medium leading-tight">{title}</h3>
       <p className="mt-2 text-[16px]">{body}</p>
       {onUpgrade && (
-        <>
+        <div data-pdf-hide>
           <button
             type="button"
             onClick={onUpgrade}
@@ -20,7 +20,7 @@ export function UpgradeCard({ title, body, onUpgrade }: { title: string; body: s
             Upgrade to Signature · +${p.price - PLANS.essential.price}
           </button>
           <p className="mt-2 text-[14px] text-taupe">Early preview: upgrading is free while we test.</p>
-        </>
+        </div>
       )}
     </div>
   );

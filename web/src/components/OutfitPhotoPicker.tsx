@@ -31,7 +31,7 @@ export function OutfitPhotoPicker({ current, onPick }: { current?: string; onPic
   }
 
   return (
-    <div className="mt-8 flex items-center gap-5 rounded-card border border-line p-5">
+    <div className="mt-8 flex items-center gap-5 rounded-card border border-line p-5" data-pdf-hide>
       <div className="flex aspect-[3/4] w-20 shrink-0 items-center justify-center overflow-hidden rounded-chip bg-cream">
         {current ? (
           // eslint-disable-next-line @next/next/no-img-element -- her own photo, kept in her browser

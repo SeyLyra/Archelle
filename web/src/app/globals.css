@@ -108,3 +108,14 @@ body {
   .reading-line { animation: fade 1.4s ease-in-out infinite alternate; transform: none; width: 100%; }
   .reveal { animation-name: fade; }
 }
+
+/* The hidden copy of the report used to make the PDF: no buttons, no motion. */
+html.pdf-mode [data-pdf-hide] {
+  display: none !important;
+}
+html.pdf-mode *,
+html.pdf-mode *::before,
+html.pdf-mode *::after {
+  animation: none !important;
+  transition: none !important;
+}

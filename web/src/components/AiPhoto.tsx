@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePdfMode } from "@/lib/pdf-mode";
 import { previewHeaders } from "@/lib/preview";
 import { listAiPhotos, saveAiPhoto, type AiPhotoRecord } from "@/lib/ai-photos";
 
@@ -37,7 +38,40 @@ const MESSAGES: Record<string, string> = {
 };
 
 /** An AI picture of her, made from her own selfie through Gemini: full glam or an outfit. */
-export function AiPhoto({ kind, photo, subject, eyebrow, title, body, payload, remaining, onUsed, reportId }: Props) {
+export function AiPhoto(props: Props) {
+  return usePdfMode() ? <AiPhotoPrint {...props} /> : <AiPhotoLive {...props} />;
+}
+
+/** In the PDF copy: every picture she made, side by side. Nothing if she made none. */
+function AiPhotoPrint({ kind, eyebrow, title, reportId }: Props) {
+  const [album, setAlbum] = useState<AiPhotoRecord[] | null>(null);
+  useEffect(() => {
+    listAiPhotos(reportId)
+      .then((all) => setAlbum(all.filter((p) => p.kind === kind)))
+      .catch(() => setAlbum([]));
+  }, [reportId, kind]);
+
+  if (!album) return <div data-pdf-pending="" />;
+  if (!album.length) return null;
+  return (
+    <section className="mt-10 rounded-card border border-line p-6">
+      <p className="label-caps text-gold-deep">{eyebrow}</p>
+      <h3 className="mt-2 font-serif text-[30px] font-medium leading-tight">{title}</h3>
+      <div className="mt-5 grid grid-cols-2 gap-3">
+        {album.map((p) => (
+          <figure key={p.id}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- made for her, kept in her browser */}
+            <img src={p.image} alt={`You, ${p.subject}`} className="aspect-[4/5] w-full rounded-chip object-cover" />
+            <figcaption className="mt-1 text-[13px] text-taupe">{p.subject.charAt(0).toUpperCase() + p.subject.slice(1)}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <p className="mt-4 text-[13px] text-taupe">Made by AI from your photo, so small details can change.</p>
+    </section>
+  );
+}
+
+function AiPhotoLive({ kind, photo, subject, eyebrow, title, body, payload, remaining, onUsed, reportId }: Props) {
   const [state, setState] = useState<State>({ step: "idle" });
   const [album, setAlbum] = useState<AiPhotoRecord[]>([]);
 

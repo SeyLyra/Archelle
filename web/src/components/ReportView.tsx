@@ -7,6 +7,7 @@ import { ForgetReport } from "@/components/ForgetReport";
 import { AiPhoto, type AiPhotoKind } from "@/components/AiPhoto";
 import { ArchetypeCard } from "@/components/ArchetypeCard";
 import { OutfitGuideView } from "@/components/OutfitGuideView";
+import { PdfCapture } from "@/components/PdfCapture";
 import { OutfitPhotoPicker } from "@/components/OutfitPhotoPicker";
 import { TryOn } from "@/components/TryOn";
 import { UpgradeCard } from "@/components/UpgradeCard";
@@ -109,6 +110,11 @@ export function ReportView({
 
   return (
     <article className="mx-auto max-w-[720px] px-6">
+      <PdfCapture
+        label={`Archelle · ${PLANS[plan].name}`}
+        title={`${a.title} · ${PLANS[plan].name}`}
+        fileName={`archelle-${report.isSample ? "sample" : "my"}-report-${a.slug}.pdf`}
+      />
       {/* Cover */}
       <section className="pt-10 pb-14 sm:pt-16" aria-labelledby="report-title">
         <div className="grid items-center gap-8 sm:grid-cols-[1fr_210px]">
@@ -185,15 +191,7 @@ export function ReportView({
           </p>
         )}
 
-        <DownloadPdf
-          report={report}
-          plan={plan}
-          createdAt={createdAt}
-          photo={photo}
-          tryOn={tryOn}
-          reportId={ai?.reportId}
-          className="mt-6"
-        />
+        <DownloadPdf className="mt-6" />
 
         {report.note && (
           <figure className="mt-10 rounded-card bg-cream p-6 sm:p-8">
@@ -227,7 +225,7 @@ export function ReportView({
       </section>
 
       {/* 01 Undertone */}
-      <section id="undertone" className={sec}>
+      <section id="undertone" className={sec} data-pdf-break>
         <SectionHead
           n={num("undertone")}
           id="undertone-h"
@@ -521,7 +519,7 @@ export function ReportView({
       </section>
 
       {/* Try it on */}
-      <section id="tryon" className={sec}>
+      <section id="tryon" className={sec} data-pdf-break>
         <SectionHead
           n={num("tryon")}
           id="tryon-h"
@@ -645,7 +643,7 @@ export function ReportView({
       </section>
 
       {/* Outfits */}
-      <section id="style" className={sec}>
+      <section id="style" className={sec} data-pdf-break>
         <SectionHead
           n={num("style")}
           id="style-h"
@@ -762,7 +760,7 @@ export function ReportView({
       </section>
 
       {!report.isSample && (
-        <section className="border-t border-line py-14 text-center">
+        <section className="border-t border-line py-14 text-center" data-pdf-hide>
           <p className="label-caps text-gold-deep">Keep it close</p>
           <h2 className="mt-3 font-serif text-[36px] font-medium leading-tight text-balance">
             Your report is saved in this browser.
@@ -784,22 +782,14 @@ export function ReportView({
             >
               Back to your archetype
             </Link>
-            <DownloadPdf
-              report={report}
-              plan={plan}
-              createdAt={createdAt}
-              photo={photo}
-              tryOn={tryOn}
-              reportId={ai?.reportId}
-              className="my-2"
-            />
+            <DownloadPdf className="my-2" />
             <ForgetReport />
           </div>
         </section>
       )}
 
       {report.isSample && (
-        <section className="border-t border-line py-14 text-center">
+        <section className="border-t border-line py-14 text-center" data-pdf-hide>
           <p className="label-caps text-gold-deep">Your turn</p>
           <h2 className="mt-3 font-serif text-[36px] font-medium leading-tight text-balance">
             Your own report, made from your photos.
