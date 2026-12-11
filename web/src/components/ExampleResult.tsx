@@ -9,8 +9,9 @@ export function ExampleResult({ slug }: { slug: string }) {
     <figure className="rounded-card border border-line bg-cream p-6 shadow-soft sm:p-8">
       <figcaption className="label-caps text-espresso">Example result</figcaption>
       <p className="mt-6 font-serif text-[36px] font-medium leading-[1.05] sm:text-[44px]">
-        {a.name}
+        {a.title}
       </p>
+      <p className="mt-1 font-serif text-[22px] font-medium leading-tight">{a.name}</p>
       <p className="mt-2 font-serif text-[20px] italic leading-snug">{a.tagline}</p>
 
       <ul className="mt-6 flex gap-3" aria-label={`${a.name} palette`}>

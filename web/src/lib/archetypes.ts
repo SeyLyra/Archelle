@@ -6,6 +6,9 @@ export type Essence = "Romantic" | "Classic" | "Natural" | "Edgy";
 
 export type Archetype = {
   slug: string;
+  /** The character name, the big headline: "The Siren". */
+  title: string;
+  /** The poetic name: "Velvet Siren". */
   name: string;
   intensity: Intensity;
   essence: Essence;
@@ -23,6 +26,7 @@ export const ESSENCES: Essence[] = ["Romantic", "Classic", "Natural", "Edgy"];
 export const ARCHETYPES: Archetype[] = [
   {
     slug: "porcelain-rose",
+    title: "The Dreamer",
     name: "Porcelain Rose",
     intensity: "Soft",
     essence: "Romantic",
@@ -35,6 +39,7 @@ export const ARCHETYPES: Archetype[] = [
   },
   {
     slug: "silk-muse",
+    title: "The Muse",
     name: "Silk Muse",
     intensity: "Balanced",
     essence: "Romantic",
@@ -47,6 +52,7 @@ export const ARCHETYPES: Archetype[] = [
   },
   {
     slug: "velvet-siren",
+    title: "The Siren",
     name: "Velvet Siren",
     intensity: "Bold",
     essence: "Romantic",
@@ -59,6 +65,7 @@ export const ARCHETYPES: Archetype[] = [
   },
   {
     slug: "pearl-ingenue",
+    title: "The Princess",
     name: "Pearl Ingénue",
     intensity: "Soft",
     essence: "Classic",
@@ -71,6 +78,7 @@ export const ARCHETYPES: Archetype[] = [
   },
   {
     slug: "champagne-classic",
+    title: "The Heiress",
     name: "Champagne Classic",
     intensity: "Balanced",
     essence: "Classic",
@@ -83,6 +91,7 @@ export const ARCHETYPES: Archetype[] = [
   },
   {
     slug: "noir-icon",
+    title: "The Queen",
     name: "Noir Icon",
     intensity: "Bold",
     essence: "Classic",
@@ -95,6 +104,7 @@ export const ARCHETYPES: Archetype[] = [
   },
   {
     slug: "morning-dew",
+    title: "The Wildflower",
     name: "Morning Dew",
     intensity: "Soft",
     essence: "Natural",
@@ -107,6 +117,7 @@ export const ARCHETYPES: Archetype[] = [
   },
   {
     slug: "golden-hour",
+    title: "The Golden Girl",
     name: "Golden Hour",
     intensity: "Balanced",
     essence: "Natural",
@@ -119,6 +130,7 @@ export const ARCHETYPES: Archetype[] = [
   },
   {
     slug: "wild-amber",
+    title: "The Goddess",
     name: "Wild Amber",
     intensity: "Bold",
     essence: "Natural",
@@ -131,6 +143,7 @@ export const ARCHETYPES: Archetype[] = [
   },
   {
     slug: "silver-sprite",
+    title: "The Sprite",
     name: "Silver Sprite",
     intensity: "Soft",
     essence: "Edgy",
@@ -143,6 +156,7 @@ export const ARCHETYPES: Archetype[] = [
   },
   {
     slug: "ice-couture",
+    title: "The Rebel",
     name: "Ice Couture",
     intensity: "Balanced",
     essence: "Edgy",
@@ -155,6 +169,7 @@ export const ARCHETYPES: Archetype[] = [
   },
   {
     slug: "obsidian-edge",
+    title: "The Witch",
     name: "Obsidian Edge",
     intensity: "Bold",
     essence: "Edgy",

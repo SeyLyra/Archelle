@@ -13,7 +13,7 @@ export function generateStaticParams(): Params[] {
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const a = getArchetype((await params).slug);
-  return a ? { title: `${a.name} · Archelle`, description: a.tagline } : {};
+  return a ? { title: `${a.title} · ${a.name} · Archelle`, description: a.tagline } : {};
 }
 
 export default async function ResultPage({ params }: { params: Promise<Params> }) {
@@ -40,8 +40,14 @@ export default async function ResultPage({ params }: { params: Promise<Params> }
             className="reveal mt-4 font-serif text-[52px] font-medium leading-[1] tracking-[-0.01em] text-balance sm:text-[72px]"
             style={{ ["--delay" as string]: "250ms" }}
           >
-            {a.name}
+            {a.title}
           </h1>
+          <p
+            className="reveal mt-3 font-serif text-[26px] font-medium leading-tight text-gold-deep sm:text-[30px]"
+            style={{ ["--delay" as string]: "450ms" }}
+          >
+            {a.name}
+          </p>
           <p
             className="reveal mt-4 font-serif text-[22px] italic leading-snug sm:text-[26px]"
             style={{ ["--delay" as string]: "600ms" }}

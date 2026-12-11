@@ -6,7 +6,7 @@ import { ARCHETYPES } from "@/lib/archetypes";
 /** A slow horizontal strip of the 12 archetype names (DESIGN.md §6.1). */
 export function NameStrip() {
   const [paused, setPaused] = useState(false);
-  const names = ARCHETYPES.map((a) => a.name);
+  const names = ARCHETYPES.map((a) => a.title);
 
   const row = (hidden: boolean) => (
     <ul

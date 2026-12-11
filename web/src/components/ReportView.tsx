@@ -50,8 +50,9 @@ export function ReportView({ report }: { report: Report }) {
       <section className="pt-10 pb-14 sm:pt-16" aria-labelledby="report-title">
         <p className="label-caps text-gold-deep">The Archelle Report</p>
         <h1 id="report-title" className="mt-4 font-serif text-[52px] font-medium leading-none tracking-[-0.01em] sm:text-[72px]">
-          {a.name}
+          {a.title}
         </h1>
+        <p className="mt-2 font-serif text-[26px] font-medium leading-tight text-gold-deep sm:text-[30px]">{a.name}</p>
         <p className="mt-3 font-serif text-[22px] italic leading-snug">{a.tagline}</p>
 
         <dl className="mt-10 grid grid-cols-3 border-y border-line">
@@ -285,7 +286,7 @@ export function ReportView({ report }: { report: Report }) {
           <div className="mt-8 flex flex-col items-center gap-4 [&>div]:items-center">
             <BeginButton />
             <Link href={`/result/${a.slug}`} className="inline-flex min-h-[48px] items-center text-[16px] text-gold-deep underline underline-offset-4">
-              See the free {a.name} result
+              See the free {a.title} result
             </Link>
           </div>
         </section>
