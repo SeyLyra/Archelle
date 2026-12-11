@@ -1,11 +1,12 @@
 "use client";
 
 import { AiPhoto } from "@/components/AiPhoto";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { defaultLip, defaultLiner, paintLookImage } from "@/lib/tryon-image";
+import { useEffect, useMemo, useState } from "react";
 import type { TryOnData } from "@/lib/face-map";
-import { boxAround, fitAspect, paintLook, REGION, type LinerStyle } from "@/lib/makeup-render";
+import { boxAround, fitAspect, REGION, type LinerStyle } from "@/lib/makeup-render";
 import type { Contrast, EyeShape, Lips } from "@/lib/report-features";
-import type { MakeupLook, Report } from "@/lib/report";
+import type { Report } from "@/lib/report";
 
 type Box = { x: number; y: number; w: number; h: number };
 
@@ -34,10 +35,6 @@ const LINER_STYLES: [LinerStyle, string][] = [
   ["line", "Thin line"],
   ["smudge", "Smudged"],
 ];
-
-/** The look's liner, adapted to her eye shape (a smooth monolid shows a soft smudge best). */
-const defaultLiner = (l: MakeupLook, eye?: EyeShape): LinerStyle =>
-  !l.chart.liner ? "none" : l.chart.wing ? "wing" : eye === "monolid" ? "smudge" : "line";
 
 const EYE_WHY: Record<EyeShape, string> = {
   almond: "Follows your natural almond shape, lifting slightly at the outer corner.",
@@ -73,10 +70,9 @@ export function TryOn({
   const [lookIndex, setLookIndex] = useState(0);
   const look = report.looks[lookIndex];
   const [liner, setLiner] = useState<LinerStyle>(defaultLiner(look, keys?.eyeShape));
-  const [lip, setLip] = useState<"everyday" | "statement">(look.chart.lips === report.tryOn.statement.hex ? "statement" : "everyday");
+  const [lip, setLip] = useState<"everyday" | "statement">(defaultLip(report, look));
   const [after, setAfter] = useState<string | null>(null);
   const [split, setSplit] = useState(50);
-  const photo = useRef<HTMLImageElement | null>(null);
 
   const boxes = useMemo(
     () => ({
@@ -91,48 +87,23 @@ export function TryOn({
     setLookIndex(i);
     const l = report.looks[i];
     setLiner(defaultLiner(l, keys?.eyeShape));
-    setLip(l.chart.lips === report.tryOn.statement.hex ? "statement" : "everyday");
+    setLip(defaultLip(report, l));
   }
 
   // Paint the look whenever a choice changes.
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      if (!photo.current) {
-        const img = new Image();
-        img.src = data.photo;
-        await img.decode();
-        photo.current = img;
-      }
-      const img = photo.current;
-      const canvas = document.createElement("canvas");
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      const ctx = canvas.getContext("2d")!;
-      ctx.drawImage(img, 0, 0);
-      paintLook(ctx, data.points, {
-        lips: lip === "statement" ? report.tryOn.statement.hex : report.tryOn.everyday.hex,
-        liner: report.tryOn.liner.hex,
-        linerStyle: liner,
-        lid: look.chart.lid,
-        crease: look.chart.crease,
-        blush: look.chart.blush,
-        contour: look.chart.contour,
-        highlight: look.chart.highlight,
-        faceShape: report.faceShape.key,
-        eyeShape: keys?.eyeShape,
-        lipShape: keys?.lips,
-        contrast: keys?.contrast,
-        photoBlur: data.blur ?? 0,
+    paintLookImage(report, data, look, liner, lip)
+      .then((url) => {
+        if (!cancelled) setAfter(url);
+      })
+      .catch(() => {
+        /* leave the last picture in place */
       });
-      if (!cancelled) setAfter(canvas.toDataURL("image/jpeg", 0.9));
-    })().catch(() => {
-      /* leave the last picture in place */
-    });
     return () => {
       cancelled = true;
     };
-  }, [data, look, liner, lip, report, keys]);
+  }, [data, look, liner, lip, report]);
 
   const lipShade = lip === "statement" ? report.tryOn.statement : report.tryOn.everyday;
   const eyeShape = report.features?.readings.find((r) => r.label === "Eyes")?.result;

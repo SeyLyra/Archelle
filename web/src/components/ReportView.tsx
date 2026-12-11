@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BeginButton } from "@/components/BeginButton";
 import { ColourDrape } from "@/components/ColourDrape";
 import { FaceChart } from "@/components/FaceChart";
+import { DownloadPdf } from "@/components/DownloadPdf";
 import { ForgetReport } from "@/components/ForgetReport";
 import { AiPhoto, type AiPhotoKind } from "@/components/AiPhoto";
 import { OutfitGuideView } from "@/components/OutfitGuideView";
@@ -125,6 +126,8 @@ export function ReportView({
             Made {new Date(createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
           </p>
         )}
+
+        <DownloadPdf report={report} plan={plan} createdAt={createdAt} photo={photo} tryOn={tryOn} className="mt-6" />
 
         {report.note && (
           <figure className="mt-10 rounded-card bg-cream p-6 sm:p-8">
@@ -500,6 +503,7 @@ export function ReportView({
             <Link href={`/result/${a.slug}`} className="inline-flex min-h-[48px] items-center text-[16px] text-espresso underline decoration-gold underline-offset-4">
               Back to your archetype
             </Link>
+            <DownloadPdf report={report} plan={plan} createdAt={createdAt} photo={photo} tryOn={tryOn} className="my-2" />
             <ForgetReport />
           </div>
         </section>
