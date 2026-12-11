@@ -5,6 +5,7 @@ import { LockedReport } from "@/components/LockedReport";
 import { ArchetypeArt } from "@/components/ArchetypeArt";
 import { Wordmark } from "@/components/Wordmark";
 import { ARCHETYPES, getArchetype } from "@/lib/archetypes";
+import { SiteFooter } from "@/components/SiteFooter";
 
 type Params = { slug: string };
 
@@ -97,13 +98,7 @@ export default async function ResultPage({ params }: { params: Promise<Params> }
           </Link>
         </div>
       </main>
-
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-6 py-8 text-[14px] text-taupe sm:flex-row sm:items-center sm:justify-between sm:px-12">
-          <Wordmark className="!text-[18px]" />
-          <p>© {new Date().getFullYear()} Archelle</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

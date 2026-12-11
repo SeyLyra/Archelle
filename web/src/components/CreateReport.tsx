@@ -303,7 +303,18 @@ export function CreateReport() {
               aria-describedby={showConsentError ? `${uid}-consent-error` : undefined}
               className="mt-1 size-5 shrink-0 accent-[#8A6A3F]"
             />
-            <span>I&apos;m 18 or older, the photos will be of me, and I agree to them being analysed for my report.</span>
+            <span>
+              I&apos;m 18 or older, the photos will be of me, and I agree to them being analysed for my report, as set out
+              in the{" "}
+              <a href="/privacy" target="_blank" rel="noopener" className="underline decoration-gold underline-offset-4">
+                Privacy
+              </a>{" "}
+              page and{" "}
+              <a href="/terms" target="_blank" rel="noopener" className="underline decoration-gold underline-offset-4">
+                Terms
+              </a>
+              .
+            </span>
           </label>
           {showConsentError && (
             <p id={`${uid}-consent-error`} role="alert" className="mt-2 text-[15px] text-espresso">
