@@ -34,7 +34,8 @@ const Outfit = z.object({
   colours: z.array(Shade).min(1).max(6),
   metal: Name,
   /** True when the photo is her own waist-up photo, not the face close-up. */
-  waistUp: z.boolean().optional(),
+  /** She added a head-to-toe photo for outfits, so the AI keeps her real body and shows the whole look. */
+  fullBody: z.boolean().optional(),
 });
 
 const Body = z.discriminatedUnion("kind", [Glam, Outfit]);
@@ -78,8 +79,8 @@ function outfitPrompt(b: z.infer<typeof Outfit>) {
   const guide = OUTFITS[b.archetype];
   const colours = b.colours.map((c) => `${c.name} (${c.hex})`).join(", ");
   return [
-    b.waistUp
-      ? "Edit this photo: change only her clothes and jewellery, as a fashion editorial portrait of this exact woman. Keep her body, pose, framing and proportions as they are."
+    b.fullBody
+      ? "Edit this full-length photo: change only her clothes, shoes and jewellery, as a head-to-toe fashion editorial photo of this exact woman. Keep her body shape, height, proportions and pose exactly as they are, and show the whole outfit from head to toe."
       : "Edit this photo into a fashion editorial portrait of this exact woman, framed from the waist up, as if the camera stepped back.",
     "Keep her identity exactly the same: the same face, features, skin tone, hair, expression and makeup. Do not slim, reshape, age, de-age or change her ethnicity.",
     `Dress her in ${guide.photoOutfit}.`,
@@ -109,7 +110,7 @@ export async function POST(request: Request) {
 
   try {
     const prompt = body.kind === "glam" ? glamPrompt(body) : outfitPrompt(body);
-    const image = await editImage({ model: MODEL, prompt, photoDataUrl: body.photo, aspectRatio: "4:5" });
+    const image = await editImage({ model: MODEL, prompt, photoDataUrl: body.photo, aspectRatio: body.kind === "outfit" && body.fullBody ? "2:3" : "4:5" });
     if (!image) return fail(422, "no_image");
     return Response.json({ ok: true, image });
   } catch (error) {

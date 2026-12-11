@@ -680,7 +680,7 @@ export function ReportView({
                         .flatMap((g) => g.colours)
                         .slice(0, 6),
                       metal: report.metals.best[0].replace(/[^A-Za-z' -]/g, ""),
-                      waistUp: Boolean(ai.outfitPhoto),
+                      fullBody: Boolean(ai.outfitPhoto),
                     }}
                     remaining={Math.max(
                       0,

@@ -61,7 +61,7 @@ function AiPhotoPrint({ kind, eyebrow, title, reportId }: Props) {
         {album.map((p) => (
           <figure key={p.id}>
             {/* eslint-disable-next-line @next/next/no-img-element -- made for her, kept in her browser */}
-            <img src={p.image} alt={`You, ${p.subject}`} className="aspect-[4/5] w-full rounded-chip object-cover" />
+            <img src={p.image} alt={`You, ${p.subject}`} className={`aspect-[4/5] w-full rounded-chip bg-cream ${kind === "outfit" ? "object-contain" : "object-cover"}`} />
             <figcaption className="mt-1 text-[13px] text-taupe">{p.subject.charAt(0).toUpperCase() + p.subject.slice(1)}</figcaption>
           </figure>
         ))}
@@ -133,7 +133,11 @@ function AiPhotoLive({ kind, photo, subject, eyebrow, title, body, payload, rema
         <div className="relative aspect-[4/5] bg-cream">
           {state.step === "done" ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={state.image} alt={`You, ${state.subject}`} className="size-full object-cover" />
+            <img
+              src={state.image}
+              alt={`You, ${state.subject}`}
+              className={`size-full ${kind === "outfit" ? "object-contain" : "object-cover"}`}
+            />
           ) : (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
