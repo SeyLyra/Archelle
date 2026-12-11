@@ -18,17 +18,11 @@ type Props = {
   body: string;
   /** Everything else /api/glam needs for this kind. */
   payload: Record<string, unknown>;
-  remaining: number;
   onUsed: () => void;
   /** Her report's id: pictures are kept in this browser under it. */
   reportId: string;
 };
 
-type State =
-  | { step: "idle" }
-  | { step: "making" }
-  | { step: "done"; image: string; subject: string }
-  | { step: "error"; message: string };
 
 const MESSAGES: Record<string, string> = {
   invite_only: "AI pictures are invite-only during our early preview.",
@@ -71,29 +65,27 @@ function AiPhotoPrint({ kind, eyebrow, title, reportId }: Props) {
   );
 }
 
-function AiPhotoLive({ kind, photo, subject, eyebrow, title, body, payload, remaining, onUsed, reportId }: Props) {
-  const [state, setState] = useState<State>({ step: "idle" });
+function AiPhotoLive({ kind, photo, subject, eyebrow, title, body, payload, onUsed, reportId }: Props) {
   const [album, setAlbum] = useState<AiPhotoRecord[]>([]);
+  const [status, setStatus] = useState<{ step: "idle" | "making" } | { step: "error"; message: string }>({ step: "idle" });
 
-  // Show the pictures she made before, newest first.
   useEffect(() => {
     let live = true;
     listAiPhotos(reportId).then((all) => {
-      if (!live) return;
-      const mine = all.filter((p) => p.kind === kind);
-      setAlbum(mine);
-      const last = mine[mine.length - 1];
-      if (last) setState((s) => (s.step === "idle" ? { step: "done", image: last.image, subject: last.subject } : s));
+      if (live) setAlbum(all.filter((p) => p.kind === kind));
     });
     return () => {
       live = false;
     };
   }, [reportId, kind]);
+
+  // One picture per look (or one outfit picture): once made, it is part of the report.
+  const made = album.find((p) => p.subject === subject);
   const headingId = `ai-${kind}-h`;
 
   async function make() {
-    if (remaining <= 0) return;
-    setState({ step: "making" });
+    if (made) return;
+    setStatus({ step: "making" });
     try {
       const res = await fetch("/api/glam", {
         method: "POST",
@@ -102,47 +94,42 @@ function AiPhotoLive({ kind, photo, subject, eyebrow, title, body, payload, rema
       });
       const data = (await res.json().catch(() => ({}))) as { image?: string; error?: string };
       if (!res.ok || !data.image) {
-        setState({ step: "error", message: MESSAGES[data.error ?? ""] ?? "Something went wrong. Please try again." });
+        setStatus({ step: "error", message: MESSAGES[data.error ?? ""] ?? "Something went wrong. Please try again." });
         return;
       }
       onUsed();
-      setState({ step: "done", image: data.image, subject });
-      const saved = await saveAiPhoto({ report: reportId, kind, subject, image: data.image });
-      if (saved) setAlbum((a) => [...a, saved]);
+      const record = (await saveAiPhoto({ report: reportId, kind, subject, image: data.image })) ?? {
+        id: `unsaved-${Date.now()}`,
+        report: reportId,
+        kind,
+        subject,
+        image: data.image,
+        createdAt: Date.now(),
+      };
+      setAlbum((a) => [...a, record]);
+      setStatus({ step: "idle" });
     } catch {
-      setState({ step: "error", message: "We couldn't reach the studio. Check your connection and try again." });
+      setStatus({ step: "error", message: "We couldn't reach the studio. Check your connection and try again." });
     }
   }
 
-  const stale = state.step === "done" && state.subject !== subject;
-  const canMake = remaining > 0;
-  const label =
-    state.step === "making"
-      ? "Creating…"
-      : stale
-        ? `Create ${subject} instead`
-        : state.step === "done"
-          ? "Make another"
-          : kind === "glam"
-            ? "Create my glam photo"
-            : "Create my outfit photo";
-
+  const making = status.step === "making";
   return (
     <section aria-labelledby={headingId} className="mt-10 overflow-hidden rounded-card border border-line">
       <div className="grid md:grid-cols-[1fr_1.1fr]">
         <div className="relative aspect-[4/5] bg-cream">
-          {state.step === "done" ? (
+          {made ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={state.image}
-              alt={`You, ${state.subject}`}
+              src={made.image}
+              alt={`You, ${subject}`}
               className={`size-full ${kind === "outfit" ? "object-contain" : "object-cover"}`}
             />
           ) : (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photo} alt="" className={`size-full object-cover ${state.step === "making" ? "opacity-60 blur-[2px]" : ""}`} />
-              {state.step === "making" && (
+              <img src={photo} alt="" className={`size-full object-cover ${making ? "opacity-60 blur-[2px]" : ""}`} />
+              {making && (
                 <div className="absolute inset-0 flex items-center justify-center" role="status">
                   <p className="rounded-chip bg-ivory px-4 py-2 text-[15px] shadow-soft">
                     {kind === "glam" ? "Doing your makeup…" : "Dressing you…"} about 20 seconds
@@ -160,54 +147,39 @@ function AiPhotoLive({ kind, photo, subject, eyebrow, title, body, payload, rema
           </h3>
           <p className="mt-3 text-[16px]">{body}</p>
 
-          {state.step === "error" && (
+          {status.step === "error" && (
             <p role="alert" className="mt-4 rounded-chip bg-cream px-4 py-3 text-[15px] text-espresso">
-              {state.message}
+              {status.message}
             </p>
           )}
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            {canMake && (
-              <button
-                type="button"
-                onClick={make}
-                disabled={state.step === "making"}
-                className="min-h-[48px] rounded-card bg-gold px-6 text-[16px] font-medium text-espresso shadow-soft transition-colors hover:bg-gold/90 disabled:opacity-60"
-              >
-                {label}
-              </button>
-            )}
-            {state.step === "done" && (
+            {made ? (
               <a
-                href={state.image}
-                download={`archelle-${kind}-${state.subject.toLowerCase().replace(/[^a-z]+/g, "-")}.png`}
+                href={made.image}
+                download={`archelle-${kind}-${subject.toLowerCase().replace(/[^a-z]+/g, "-")}.png`}
                 className="inline-flex min-h-[48px] items-center rounded-card border border-espresso/20 px-6 text-[16px] font-medium hover:border-espresso"
               >
                 Save photo
               </a>
+            ) : (
+              <button
+                type="button"
+                onClick={make}
+                disabled={making}
+                className="min-h-[48px] rounded-card bg-gold px-6 text-[16px] font-medium text-espresso shadow-soft transition-colors hover:bg-gold/90 disabled:opacity-60"
+              >
+                {making ? "Creating…" : kind === "glam" ? `Create my ${subject} photo` : "Create my outfit photo"}
+              </button>
             )}
           </div>
-          {album.length > 1 && (
-            <ul className="mt-5 flex flex-wrap gap-2" aria-label="Your pictures">
-              {album.map((p, i) => (
-                <li key={p.id}>
-                  <button
-                    type="button"
-                    onClick={() => setState({ step: "done", image: p.image, subject: p.subject })}
-                    aria-pressed={state.step === "done" && state.image === p.image}
-                    aria-label={`Show picture ${i + 1}`}
-                    className="block size-14 overflow-hidden rounded-chip border-2 border-transparent aria-pressed:border-espresso"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.image} alt="" className="size-full object-cover" />
-                  </button>
-                </li>
-              ))}
-            </ul>
+          {!made && (
+            <p className="mt-3 text-[15px]">
+              {kind === "glam"
+                ? "One picture for each look, made once. Choose your liner and lip above first."
+                : "One picture, made once. Add your full-length photo above first for the best result."}
+            </p>
           )}
-          <p className="mt-3 text-[15px]" aria-live="polite">
-            {remaining > 0 ? `${remaining} of 3 left in your report` : "You've made all 3 pictures in your report."}
-          </p>
 
           <p className="mt-4 text-[14px] text-taupe">
             Made by AI from your photo, so small details can change. Your photo is sent to our image partner (Google) only to make this

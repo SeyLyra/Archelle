@@ -12,7 +12,7 @@ import { OutfitPhotoPicker } from "@/components/OutfitPhotoPicker";
 import { TryOn } from "@/components/TryOn";
 import { UpgradeCard } from "@/components/UpgradeCard";
 import { OUTFITS } from "@/lib/outfits";
-import { AI_PHOTOS_PER_REPORT, PLANS, type PlanKey } from "@/lib/plans";
+import { PLANS, type PlanKey } from "@/lib/plans";
 import type { TryOnData } from "@/lib/face-map";
 import { getArchetype } from "@/lib/archetypes";
 import { chartLegend, type Report, type Swatch } from "@/lib/report";
@@ -565,10 +565,6 @@ export function ReportView({
               glam={
                 signature && ai
                   ? {
-                      remaining: Math.max(
-                        0,
-                        AI_PHOTOS_PER_REPORT - ai.used.glam,
-                      ),
                       onUsed: () => ai.onUsed("glam"),
                       reportId: ai.reportId,
                     }
@@ -578,7 +574,7 @@ export function ReportView({
             {!signature && (
               <UpgradeCard
                 title="See yourself in full glam"
-                body={`A photo-real picture of you wearing each look, made by AI from your selfie. ${AI_PHOTOS_PER_REPORT} pictures included.`}
+                body="A photo-real picture of you wearing each of your 3 looks, made by AI from your selfie."
                 onUpgrade={ai?.onUpgrade}
               />
             )}
@@ -655,9 +651,9 @@ export function ReportView({
             <OutfitGuideView guide={guide} report={report} />
             {report.isSample ? (
               <p className="mt-8 rounded-card border border-line p-6 text-[16px]">
-                In a Signature report, you also get {AI_PHOTOS_PER_REPORT} AI
-                pictures of yourself dressed in this style and your colours,
-                made from your own selfie.
+                In a Signature report, you also get an AI picture of yourself,
+                head to toe, dressed in this style and your colours, made from
+                your own photo.
               </p>
             ) : (
               tryOn &&
@@ -682,10 +678,6 @@ export function ReportView({
                       metal: report.metals.best[0].replace(/[^A-Za-z' -]/g, ""),
                       fullBody: Boolean(ai.outfitPhoto),
                     }}
-                    remaining={Math.max(
-                      0,
-                      AI_PHOTOS_PER_REPORT - ai.used.outfit,
-                    )}
                     onUsed={() => ai.onUsed("outfit")}
                     reportId={ai.reportId}
                   />
@@ -696,7 +688,7 @@ export function ReportView({
         ) : (
           <UpgradeCard
             title="Dress like your archetype"
-            body={`Your outfit style guide (shapes, necklines, fabrics and key pieces in your colours), plus ${AI_PHOTOS_PER_REPORT} AI pictures of you wearing it.`}
+            body="Your outfit style guide (shapes, necklines, fabrics and key pieces in your colours), plus an AI picture of you, head to toe, wearing it."
             onUpgrade={ai?.onUpgrade}
           />
         )}

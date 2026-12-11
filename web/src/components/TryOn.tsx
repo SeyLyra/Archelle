@@ -42,7 +42,7 @@ type TryOnProps = {
   report: Report;
   data: TryOnData;
   /** Signature reports: how many glam photos are left, and a callback when one is made. */
-  glam?: { remaining: number; onUsed: () => void; reportId: string };
+  glam?: { onUsed: () => void; reportId: string };
 };
 
 /** Paints her photo with each look. In the PDF copy, every look is shown at once. */
@@ -127,7 +127,6 @@ function TryOnPrint({ report, data, glam }: TryOnProps) {
           title="You, in full glam."
           body=""
           payload={{}}
-          remaining={glam.remaining}
           onUsed={glam.onUsed}
           reportId={glam.reportId}
         />
@@ -305,7 +304,6 @@ function TryOnLive({
             shades: look.shades.filter((x) => x.hex !== lipShade.hex).slice(0, 6),
             eyeShape: keys?.eyeShape,
           }}
-          remaining={glam.remaining}
           onUsed={glam.onUsed}
           reportId={glam.reportId}
         />

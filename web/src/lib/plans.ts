@@ -3,8 +3,9 @@
 export type PlanKey = "essential" | "signature";
 export const PLAN_KEYS: readonly PlanKey[] = ["essential", "signature"];
 
-/** AI pictures a Signature report includes, per kind. */
-export const AI_PHOTOS_PER_REPORT = 3;
+/** A Signature report makes each AI picture once: one full-glam picture per look, and one outfit picture. */
+export const GLAM_PHOTOS = 3;
+export const OUTFIT_PHOTOS = 1;
 
 export const PLANS: Record<PlanKey, { name: string; short: string; price: number; pitch: string; includes: string[] }> = {
   essential: {
@@ -29,9 +30,9 @@ export const PLANS: Record<PlanKey, { name: string; short: string; price: number
     pitch: "Everything in Essential, plus AI photos of you in full glam and in your outfits.",
     includes: [
       "Everything in the Essential Report",
-      `${AI_PHOTOS_PER_REPORT} photo-real full-glam pictures of you, made by AI`,
+      "A photo-real full-glam picture of you in each of your 3 looks, made by AI",
       "Your outfit style guide: shapes, necklines, fabrics and pieces",
-      `${AI_PHOTOS_PER_REPORT} AI pictures of you dressed in your archetype's style`,
+      "An AI picture of you, head to toe, dressed in your archetype's style",
     ],
   },
 };

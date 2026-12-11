@@ -219,13 +219,13 @@ export const QUESTIONS: QuizQuestion[] = [
     id: "q1",
     kind: "intensity",
     prompt: "How much contrast is there between your hair, skin and eyes?",
-    note: "Each example shows hair, skin and eyes.",
+    note: "Each little face shows hair, skin and eye colour. Pick the one closest to you.",
     options: [
       {
         label: "Low",
         hint: "Everything blends softly",
         value: 1,
-        swatches: [["#D8B98E", "#F0D8C4", "#B9A27F"], ["#4A3022", "#5C3A27", "#3E281C"]],
+        swatches: [["#C9A777", "#F0D8C4", "#A88F6A"], ["#5A3B28", "#7A5038", "#4A3022"]],
       },
       {
         label: "Medium",
