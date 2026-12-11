@@ -1,9 +1,8 @@
 // Photo analysis with Claude's vision. Reads undertone, colour season and face shape
 // from 1–3 selfies plus three quick answers, and checks whether the photos are usable.
 
-import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { chatJson, hasOpenRouter } from "./openrouter";
+import { chatJson } from "./openrouter";
 import { BROW_KEYS, CONTRAST_KEYS, EYE_SHAPE_KEYS, LIP_KEYS } from "./report-features";
 import { FACE_SHAPE_KEYS, SEASON_KEYS, UNDERTONE_KEYS } from "./report-library";
 
@@ -116,54 +115,23 @@ const ANSWER_TEXT: Record<string, string> = {
 
 export class AnalysisRefused extends Error {}
 
-let client: Anthropic | null = null;
-
 function answersText(answers: QuickAnswers) {
   return `Her answers:\n- ${ANSWER_TEXT[answers.jewellery]}\n- ${ANSWER_TEXT[answers.sun]}\n- ${ANSWER_TEXT[answers.veins]}`;
 }
 
-/** Reads the photos with Claude: through OpenRouter when OPENROUTER_API_KEY is set, otherwise the Anthropic API. */
+/** Reads the photos with Claude, through OpenRouter (the only key Archelle needs). */
 export async function analysePhotos(photos: string[], answers: QuickAnswers): Promise<AnalysisResult> {
-  if (hasOpenRouter()) {
-    const { text, refused } = await chatJson({
-      model: "anthropic/claude-opus-5.5",
-      system: SYSTEM,
-      photos,
-      text: answersText(answers),
-      schema: SCHEMA,
-      effort: "medium",
-    });
-    if (refused) throw new AnalysisRefused("The analysis was declined");
-    if (!text) throw new Error("No analysis returned");
-    return Result.parse(JSON.parse(text));
-  }
-
-  client ??= new Anthropic();
-  const response = await client.beta.messages.create({
-    model: "claude-opus-5-5",
-    max_tokens: 16000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
+  const { text, refused } = await chatJson({
+    model: "anthropic/claude-opus-5.5",
     system: SYSTEM,
-    messages: [
-      {
-        role: "user",
-        content: [
-          ...photos.map((data) => ({
-            type: "image" as const,
-            source: { type: "base64" as const, media_type: "image/jpeg" as const, data },
-          })),
-          { type: "text", text: answersText(answers) },
-        ],
-      },
-    ],
+    photos,
+    text: answersText(answers),
+    schema: SCHEMA,
+    effort: "medium",
   });
-
-  if (response.stop_reason === "refusal") throw new AnalysisRefused("The analysis was declined");
-  const text = response.content.find((b) => b.type === "text");
-  if (!text || text.type !== "text") throw new Error("No analysis returned");
-  return Result.parse(JSON.parse(text.text));
+  if (refused) throw new AnalysisRefused("The analysis was declined");
+  if (!text) throw new Error("No analysis returned");
+  return Result.parse(JSON.parse(text));
 }
 
 export function fakeAnalysis(): AnalysisResult {

@@ -21,7 +21,21 @@ export class OpenRouterError extends Error {
  */
 const PRIVATE = { zdr: true, data_collection: "deny" } as const;
 
-export const hasOpenRouter = () => Boolean(process.env.OPENROUTER_API_KEY);
+/** A plain-English reason for the terminal / Vercel logs, followed by OpenRouter's own message. */
+export function explainOpenRouterError(e: OpenRouterError) {
+  const why: Record<number, string> = {
+    400: "OpenRouter did not accept the request.",
+    401: "The OpenRouter key is missing or wrong. Check OPENROUTER_API_KEY, then restart the site.",
+    402: "Your OpenRouter account is out of credits. Add credits at openrouter.ai/settings/credits.",
+    403: "OpenRouter blocked this request. Check the key's limits and your privacy settings at openrouter.ai/settings/privacy.",
+    404: "No model matched our privacy rules (zero data retention). Check openrouter.ai/settings/privacy, or pick another model.",
+    408: "The AI took too long. Try again.",
+    429: "Too many requests right now. Wait a minute and try again.",
+  };
+  const reason = why[e.status] ?? (e.status >= 500 ? "The AI provider is having trouble. Try again soon." : "Unexpected error.");
+  return `${reason} (${e.message})`;
+}
+
 
 async function call<T>(path: string, body: unknown, timeoutMs: number): Promise<T> {
   const key = process.env.OPENROUTER_API_KEY;

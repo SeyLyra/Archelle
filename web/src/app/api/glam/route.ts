@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { previewAllowed } from "@/lib/preview";
 import { EYE_SHAPE_KEYS } from "@/lib/report-features";
-import { OpenRouterError, editImage } from "@/lib/openrouter";
+import { OpenRouterError, editImage, explainOpenRouterError } from "@/lib/openrouter";
 import { OUTFITS } from "@/lib/outfits";
 
 export const runtime = "nodejs";
@@ -147,7 +147,7 @@ export async function POST(request: Request) {
     return Response.json({ ok: true, image });
   } catch (error) {
     if (error instanceof OpenRouterError) {
-      console.error("Glam OpenRouter error", error.status, error.message);
+      console.error(`AI picture failed. ${explainOpenRouterError(error)}`);
       if (error.status === 401 || error.status === 402 || error.status === 403) return fail(503, "not_configured");
       if (error.status === 429 || error.status >= 500) return fail(503, "busy");
       return fail(502, "failed");

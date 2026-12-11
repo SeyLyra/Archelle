@@ -1,7 +1,6 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { previewAllowed } from "@/lib/preview";
-import { OpenRouterError } from "@/lib/openrouter";
+import { OpenRouterError, explainOpenRouterError } from "@/lib/openrouter";
 import { AnalysisRefused, QuickAnswers, analysePhotos, fakeAnalysis } from "@/lib/analyze";
 
 export const runtime = "nodejs";
@@ -66,18 +65,11 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof AnalysisRefused) return Response.json({ ok: false, issues: ["not_suitable"] });
     if (error instanceof OpenRouterError) {
-      console.error("Analysis OpenRouter error", error.status, error.message);
+      console.error(`Analysis failed. ${explainOpenRouterError(error)}`);
       if (error.status === 401 || error.status === 402 || error.status === 403) return fail(503, "not_configured");
       if (error.status === 429 || error.status >= 500) return fail(503, "busy");
       return fail(502, "failed");
     }
-    if (error instanceof Anthropic.AuthenticationError) return fail(503, "not_configured");
-    if (error instanceof Anthropic.RateLimitError || error instanceof Anthropic.InternalServerError) return fail(503, "busy");
-    if (error instanceof Anthropic.APIError) {
-      console.error("Analysis API error", error.status, error.message);
-      return fail(502, "failed");
-    }
-    if (error instanceof Anthropic.AnthropicError) return fail(503, "not_configured"); // e.g. no API key
     console.error("Analysis failed", error);
     return fail(500, "failed");
   }
