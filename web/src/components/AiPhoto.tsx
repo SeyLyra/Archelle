@@ -55,7 +55,6 @@ function AiPhotoPrint({ kind, eyebrow, title, reportId }: Props) {
           </figure>
         ))}
       </div>
-      <p className="mt-4 text-[13px] text-taupe">Made by AI from your photo, so small details can change.</p>
     </section>
   );
 }
@@ -159,7 +158,7 @@ function AiPhotoLive({ kind, photo, subject, eyebrow, title, body, payload, onUs
           )}
 
           <p className="mt-4 text-[14px] text-taupe">
-            Made by AI from your photo, so small details can change. Your photo is sent to our image partner only to make this
+            Your photo is sent to our image partner only to make this
             picture and is never used for training. Archelle doesn&apos;t keep it. The picture stays in this browser and goes into your PDF.
           </p>
         </div>

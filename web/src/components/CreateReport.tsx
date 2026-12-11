@@ -267,9 +267,9 @@ export function CreateReport() {
           </p>
           <ul className="mt-8 grid gap-3 text-[16px]">
             {[
-              "Your photos are sent securely to our AI partner only to make your report. Archelle never stores them, and they are never used to train AI.",
+              "Your photos are sent securely to our partners only to make your report. Archelle never stores them, and they are never used for training.",
               "Your report, with a small copy of your photo for your colour drape, is saved on this device only.",
-              "Results are an estimate made by AI from your photos and answers. Lighting can change them.",
+              "Results are an estimate from your photos and answers. Lighting can change them.",
             ].map((t) => (
               <li key={t} className="flex gap-3">
                 <span className="mt-[10px] size-[5px] shrink-0 rounded-full bg-gold" aria-hidden="true" />

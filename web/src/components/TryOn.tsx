@@ -67,7 +67,6 @@ function TryOnPrint({ report, data, glam }: TryOnProps) {
           </div>
         );
       })}
-      <p className="mt-6 text-[14px] text-taupe">Made by AI from your photo, so small details can change.</p>
     </div>
   );
 }
@@ -132,8 +131,7 @@ function TryOnLive({ report, data, glam }: TryOnProps) {
             </a>
           )}
           <p className="mt-4 text-[14px] text-taupe">
-            Made by AI from your photo, so small details can change. Real products look a little different on skin; use it to
-            choose, then trust the mirror.
+            Real products look a little different on skin; use it to choose, then trust the mirror.
           </p>
         </div>
       </div>
