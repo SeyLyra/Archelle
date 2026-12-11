@@ -56,6 +56,28 @@ export function ArchetypeCard({
   priority?: boolean;
   className?: string;
 }) {
+  // A finished card illustration (frame and name drawn in) is shown as the whole card.
+  if (art) {
+    return (
+      <div className={className}>
+        <div className="group/card relative aspect-[2/3] overflow-hidden rounded-[4%/2.7%] shadow-[0_10px_30px_rgba(43,36,32,0.22)]">
+          <Image
+            src={art}
+            alt={`${a.title} card: ${a.name}`}
+            fill
+            sizes={sizes}
+            priority={priority}
+            className="object-cover"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_30%,rgba(255,248,230,0.28)_45%,transparent_60%)] bg-[length:250%_100%] bg-[position:100%_0] opacity-0 transition-[opacity,background-position] duration-700 group-hover/card:bg-[position:0%_0] group-hover/card:opacity-100"
+          />
+        </div>
+      </div>
+    );
+  }
+
   const byLight = [...a.palette].sort((x, y) => luminance(y) - luminance(x));
   const [light, mid, deep] = byLight;
   const frame = luminance(mid) > 0.45 ? deep : mid; // keep the frame rich enough for ivory plates to stand out
