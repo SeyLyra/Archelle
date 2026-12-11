@@ -28,7 +28,9 @@ function validTryOn(t: Partial<TryOnData> | undefined): TryOnData | undefined {
   ) {
     return undefined;
   }
-  return { photo: t.photo, points: t.points };
+  const blur = typeof t.blur === "number" && t.blur >= 0 && t.blur <= 5 ? t.blur : 0;
+  const quality = t.quality === "soft" || t.quality === "small" ? t.quality : "good";
+  return { photo: t.photo, points: t.points, blur, quality };
 }
 
 const isIn = (list: readonly string[], v: unknown) => typeof v === "string" && list.includes(v);

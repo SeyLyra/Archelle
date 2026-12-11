@@ -12,7 +12,7 @@ import type { Analysis } from "@/lib/report";
 
 type Step = "intro" | "questions" | "photos" | "reading" | "retake" | "error";
 type Answers = { jewellery: string; sun: string; veins: string };
-type Photo = { id: string; url: string; data: string };
+type Photo = { id: string; url: string; data: string; file: File };
 
 const QUICK_QUESTIONS: { key: keyof Answers; prompt: string; options: [string, string][] }[] = [
   {
@@ -164,7 +164,7 @@ export function CreateReport() {
     const room = MAX_PHOTOS - photos.length;
     const picked = Array.from(files).slice(0, room);
     try {
-      const made = await Promise.all(picked.map(async (f) => ({ id: crypto.randomUUID(), ...(await toJpeg(f)) })));
+      const made = await Promise.all(picked.map(async (f) => ({ id: crypto.randomUUID(), file: f, ...(await toJpeg(f)) })));
       setPhotos((p) => [...p, ...made].slice(0, MAX_PHOTOS));
       if (files.length > room) setPhotoError(`You can add up to ${MAX_PHOTOS} photos.`);
     } catch {
@@ -182,7 +182,8 @@ export function CreateReport() {
     setStep("reading");
     const started = Date.now();
     // Map her face on this device while the analysis runs.
-    const mapping = makeTryOnData(photos[0].url);
+    // Uses her original, full-quality photo; the AI only gets the smaller copy.
+    const mapping = makeTryOnData(photos[0].file);
     let next: Step = "error";
     try {
       const res = await fetch("/api/analyze", {

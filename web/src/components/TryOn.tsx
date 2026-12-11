@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { TryOnData } from "@/lib/face-map";
 import { boxAround, fitAspect, paintLook, REGION, type LinerStyle } from "@/lib/makeup-render";
+import type { Contrast, EyeShape, Lips } from "@/lib/report-features";
 import type { MakeupLook, Report } from "@/lib/report";
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -33,12 +34,35 @@ const LINER_STYLES: [LinerStyle, string][] = [
   ["smudge", "Smudged"],
 ];
 
-const defaultLiner = (l: MakeupLook): LinerStyle => (l.chart.wing ? "wing" : l.chart.liner ? "line" : "none");
+/** The look's liner, adapted to her eye shape (a smooth monolid shows a soft smudge best). */
+const defaultLiner = (l: MakeupLook, eye?: EyeShape): LinerStyle =>
+  !l.chart.liner ? "none" : l.chart.wing ? "wing" : eye === "monolid" ? "smudge" : "line";
+
+const EYE_WHY: Record<EyeShape, string> = {
+  almond: "Follows your natural almond shape, lifting slightly at the outer corner.",
+  round: "Extended and kept low in angle, to lengthen round eyes.",
+  hooded: "Kept thin and close to the lashes, with a steeper wing, so it still shows when your eyes are open.",
+  monolid: "Drawn thicker so it shows on a smooth lid, and softly smudged upwards.",
+  downturned: "Angled upwards at the outer corner to lift your eyes.",
+  upturned: "Short and nearly level, to balance your natural lift.",
+};
+const LIP_WHY: Record<Lips, string> = {
+  full: "Lined just inside your natural edge for a crisp, polished shape.",
+  balanced: "Following your natural lip line.",
+  thin_upper: "The upper lip line is raised a touch to balance your fuller lower lip.",
+  thin: "Gently overlined for a softly fuller look.",
+};
+const CONTRAST_WHY: Record<Contrast, string> = {
+  low: "Kept soft and sheer to suit your low contrast.",
+  medium: "Medium strength, to match your medium contrast.",
+  high: "A little stronger, to match your high contrast.",
+};
 
 export function TryOn({ report, data }: { report: Report; data: TryOnData }) {
+  const keys = report.features?.keys;
   const [lookIndex, setLookIndex] = useState(0);
   const look = report.looks[lookIndex];
-  const [liner, setLiner] = useState<LinerStyle>(defaultLiner(look));
+  const [liner, setLiner] = useState<LinerStyle>(defaultLiner(look, keys?.eyeShape));
   const [lip, setLip] = useState<"everyday" | "statement">(look.chart.lips === report.tryOn.statement.hex ? "statement" : "everyday");
   const [after, setAfter] = useState<string | null>(null);
   const [split, setSplit] = useState(50);
@@ -56,7 +80,7 @@ export function TryOn({ report, data }: { report: Report; data: TryOnData }) {
   function chooseLook(i: number) {
     setLookIndex(i);
     const l = report.looks[i];
-    setLiner(defaultLiner(l));
+    setLiner(defaultLiner(l, keys?.eyeShape));
     setLip(l.chart.lips === report.tryOn.statement.hex ? "statement" : "everyday");
   }
 
@@ -86,6 +110,10 @@ export function TryOn({ report, data }: { report: Report; data: TryOnData }) {
         contour: look.chart.contour,
         highlight: look.chart.highlight,
         faceShape: report.faceShape.key,
+        eyeShape: keys?.eyeShape,
+        lipShape: keys?.lips,
+        contrast: keys?.contrast,
+        photoBlur: data.blur ?? 0,
       });
       if (!cancelled) setAfter(canvas.toDataURL("image/jpeg", 0.9));
     })().catch(() => {
@@ -94,7 +122,7 @@ export function TryOn({ report, data }: { report: Report; data: TryOnData }) {
     return () => {
       cancelled = true;
     };
-  }, [data, look, liner, lip, report]);
+  }, [data, look, liner, lip, report, keys]);
 
   const lipShade = lip === "statement" ? report.tryOn.statement : report.tryOn.everyday;
   const eyeShape = report.features?.readings.find((r) => r.label === "Eyes")?.result;
@@ -146,6 +174,12 @@ export function TryOn({ report, data }: { report: Report; data: TryOnData }) {
         />
       </div>
       <p className="mt-2 text-[14px] text-taupe">Drag across your photo to compare.</p>
+      {data.quality && data.quality !== "good" && (
+        <p className="mt-4 rounded-card bg-cream p-4 text-[15px] text-espresso">
+          {data.quality === "small" ? "Your face is quite small in this photo" : "This photo is a little soft"}, so the makeup is
+          softened to match it. For a crisper try-on, make your report again with a closer selfie in daylight.
+        </p>
+      )}
 
       {after && (
         <div className="mt-10 grid gap-6">
@@ -158,6 +192,7 @@ export function TryOn({ report, data }: { report: Report; data: TryOnData }) {
               <figure><Crop src={data.photo} box={boxes.eyes} label="Your eyes before" /><figcaption className="mt-1 text-[13px] text-taupe">Before</figcaption></figure>
               <figure><Crop src={after} box={boxes.eyes} label="Your eyes after" /><figcaption className="mt-1 text-[13px] text-taupe">After</figcaption></figure>
             </div>
+            {keys && <p className="mt-4 text-[16px]">{EYE_WHY[keys.eyeShape]}</p>}
             <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Liner style">
               {LINER_STYLES.map(([k, label]) => (
                 <button key={k} type="button" aria-pressed={liner === k} className={chip(liner === k)} onClick={() => setLiner(k)}>
@@ -174,6 +209,7 @@ export function TryOn({ report, data }: { report: Report; data: TryOnData }) {
               <figure><Crop src={data.photo} box={boxes.lips} label="Your lips before" /><figcaption className="mt-1 text-[13px] text-taupe">Before</figcaption></figure>
               <figure><Crop src={after} box={boxes.lips} label="Your lips after" /><figcaption className="mt-1 text-[13px] text-taupe">After</figcaption></figure>
             </div>
+            {keys && <p className="mt-4 text-[16px]">{LIP_WHY[keys.lips]}</p>}
             <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Lip shade">
               {(["everyday", "statement"] as const).map((k) => {
                 const s = k === "statement" ? report.tryOn.statement : report.tryOn.everyday;
@@ -191,6 +227,7 @@ export function TryOn({ report, data }: { report: Report; data: TryOnData }) {
             <div className="rounded-card border border-line p-5 sm:p-6">
               <p className="label-caps text-gold-deep">Your cheeks · {report.faceShape.result} face</p>
               <h3 className="mt-1 font-serif text-[26px] font-medium leading-tight">Blush placed for your face shape</h3>
+              {keys && <p className="mt-2 text-[16px]">{CONTRAST_WHY[keys.contrast]}</p>}
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <figure><Crop src={data.photo} box={boxes.cheek} label="Your cheek before" /><figcaption className="mt-1 text-[13px] text-taupe">Before</figcaption></figure>
                 <figure><Crop src={after} box={boxes.cheek} label="Your cheek after" /><figcaption className="mt-1 text-[13px] text-taupe">After</figcaption></figure>

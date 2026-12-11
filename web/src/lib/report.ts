@@ -69,7 +69,12 @@ export type Report = {
   faceShape: { key: FaceShapeKey; result: string; summary: string; tips: { area: string; tip: string }[] };
   /** A personal note from the analysis, shown on the cover. */
   note?: string;
-  features?: { eyeColour: string; hairColour: string; readings: FeatureReading[] };
+  features?: {
+    eyeColour: string;
+    hairColour: string;
+    readings: FeatureReading[];
+    keys: Pick<Features, "eyeShape" | "lips" | "contrast">;
+  };
   drape: { best: Swatch[]; avoid: Swatch[] };
   /** Shades the try-on paints with. */
   tryOn: { everyday: Swatch; statement: Swatch; liner: Swatch };
@@ -152,6 +157,7 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
   const features = f && {
     eyeColour: f.eyeColour,
     hairColour: f.hairColour,
+    keys: { eyeShape: f.eyeShape, lips: f.lips, contrast: f.contrast },
     readings: [
       { label: "Eyes", result: EYE_SHAPES[f.eyeShape].label, summary: EYE_SHAPES[f.eyeShape].summary, tips: EYE_SHAPES[f.eyeShape].tips },
       { label: "Lips", result: LIPS[f.lips].label, summary: LIPS[f.lips].summary, tips: LIPS[f.lips].tips },

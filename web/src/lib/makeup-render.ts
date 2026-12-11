@@ -1,6 +1,7 @@
 // Paints a makeup look onto her photo using MediaPipe face points. Runs in her browser only.
 // Point numbers follow MediaPipe's face mesh. "Left"/"right" here mean as seen in the photo.
 
+import type { Contrast, EyeShape, Lips } from "./report-features";
 import type { FaceShapeKey } from "./report-library";
 
 export type LinerStyle = "wing" | "line" | "smudge" | "none";
@@ -15,7 +16,43 @@ export type MakeupPlan = {
   contour?: string;
   highlight: boolean;
   faceShape: FaceShapeKey;
+  /** Her features, so the liner, lip line and strength suit her face. */
+  eyeShape?: EyeShape;
+  lipShape?: Lips;
+  contrast?: Contrast;
+  /** How soft her photo is (px); crisp makeup edges are softened to match. */
+  photoBlur?: number;
 };
+
+/** Wing angle and length for each eye shape (lift: 0 = flat, 1 = straight up). */
+const WING: Record<EyeShape, { lift: number; length: number }> = {
+  almond: { lift: 0.53, length: 0.3 },
+  round: { lift: 0.42, length: 0.38 }, // longer and flatter, to elongate
+  hooded: { lift: 0.62, length: 0.26 }, // steeper so it shows above the fold
+  monolid: { lift: 0.5, length: 0.32 },
+  downturned: { lift: 0.72, length: 0.3 }, // lifts the outer corner
+  upturned: { lift: 0.32, length: 0.22 }, // short and nearly level
+};
+
+/** Liner thickness for each eye shape (hooded: thin so it doesn't vanish; monolid: thicker so it shows). */
+const LINER_WEIGHT: Record<EyeShape, number> = {
+  almond: 1,
+  round: 1,
+  hooded: 0.75,
+  monolid: 1.45,
+  downturned: 1,
+  upturned: 0.9,
+};
+
+/** How far to move the lip line outwards (+) or inwards (−), as a share of lip height. */
+const LIP_LINE: Record<Lips, { upper: number; lower: number }> = {
+  full: { upper: -0.03, lower: -0.03 },
+  balanced: { upper: 0, lower: 0 },
+  thin_upper: { upper: 0.1, lower: 0 },
+  thin: { upper: 0.07, lower: 0.06 },
+};
+
+const STRENGTH: Record<Contrast, number> = { low: 0.82, medium: 1, high: 1.15 };
 
 const LIPS_OUTER = [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146];
 const LIPS_INNER = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95];
@@ -110,6 +147,12 @@ export function paintLook(ctx: CanvasRenderingContext2D, points: number[], plan:
   const { width: W, height: H } = ctx.canvas;
   const P = (i: number): Pt => [points[i * 2] * W, points[i * 2 + 1] * H];
   const faceW = dist(P(234), P(454));
+  // Her contrast sets the strength; her photo's softness sets how soft every edge is.
+  const strength = STRENGTH[plan.contrast ?? "medium"];
+  const photoBlur = plan.photoBlur ?? 0;
+  const put = (draw: (g: CanvasRenderingContext2D) => void, o: { blur: number; alpha: number; blend: GlobalCompositeOperation }) =>
+    paint(ctx, draw, { blur: Math.hypot(o.blur, photoBlur), alpha: Math.min(1, o.alpha * strength), blend: o.blend });
+  const eyeShape = plan.eyeShape ?? "almond";
 
   for (const s of SIDES) {
     const eyeW = dist(P(s.inner), P(s.outer));
@@ -128,8 +171,7 @@ export function paintLook(ctx: CanvasRenderingContext2D, points: number[], plan:
       const c = lerp(a, b, 0.3);
       const centre: Pt = [c[0], c[1] + faceW * 0.03];
       const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
-      paint(
-        ctx,
+      put(
         (g) => {
           g.fillStyle = plan.contour!;
           g.beginPath();
@@ -152,15 +194,14 @@ export function paintLook(ctx: CanvasRenderingContext2D, points: number[], plan:
         g.ellipse(centre[0], centre[1], faceW * bp.rx, faceW * bp.ry, tilt, 0, Math.PI * 2);
         g.fill();
       };
-      paint(ctx, draw, { blur: faceW * 0.06, alpha: 0.22, blend: "multiply" });
-      paint(ctx, draw, { blur: faceW * 0.06, alpha: 0.3, blend: "soft-light" });
+      put(draw, { blur: faceW * 0.06, alpha: 0.22, blend: "multiply" });
+      put(draw, { blur: faceW * 0.06, alpha: 0.3, blend: "soft-light" });
     }
 
     // Highlight on top of the cheekbone.
     if (plan.highlight) {
       const c = lerp(P(s.cheekbone), P(s.cheek), 0.35);
-      paint(
-        ctx,
+      put(
         (g) => {
           g.fillStyle = "#FFF1DC";
           g.beginPath();
@@ -175,8 +216,7 @@ export function paintLook(ctx: CanvasRenderingContext2D, points: number[], plan:
     if (plan.lid) {
       const h = eyeW * 0.32;
       const top = lid.map(([x, y]) => [x + up[0] * h, y + up[1] * h] as Pt).reverse();
-      paint(
-        ctx,
+      put(
         (g) => {
           g.fillStyle = plan.lid!;
           polygon(g, [...lid, ...top]);
@@ -189,8 +229,7 @@ export function paintLook(ctx: CanvasRenderingContext2D, points: number[], plan:
     // Crease: a deeper line of shadow in the socket.
     if (plan.crease) {
       const h = eyeW * 0.3;
-      paint(
-        ctx,
+      put(
         (g) => {
           g.strokeStyle = plan.crease!;
           g.lineWidth = eyeW * 0.12;
@@ -209,7 +248,7 @@ export function paintLook(ctx: CanvasRenderingContext2D, points: number[], plan:
 
     // Liner along the upper lashes, thicker towards the outer corner.
     if (plan.liner && plan.linerStyle !== "none") {
-      const base = { wing: 0.055, line: 0.03, smudge: 0.075 }[plan.linerStyle] * eyeW;
+      const base = { wing: 0.055, line: 0.03, smudge: 0.075 }[plan.linerStyle] * eyeW * LINER_WEIGHT[eyeShape];
       const n = lid.length;
       const topEdge = lid.map(([x, y], i) => {
         const t = base * (0.35 + 0.65 * (i / (n - 1)));
@@ -218,45 +257,61 @@ export function paintLook(ctx: CanvasRenderingContext2D, points: number[], plan:
       const shape: Pt[] = [...lid, ...topEdge.slice().reverse()];
       if (plan.linerStyle === "wing") {
         const outer = P(s.outer);
-        const dir = norm([axis[0] * 0.85 + up[0] * 0.53, axis[1] * 0.85 + up[1] * 0.53]);
-        const tip: Pt = [outer[0] + dir[0] * eyeW * 0.3, outer[1] + dir[1] * eyeW * 0.3];
+        const wing = WING[eyeShape];
+        const across = Math.sqrt(1 - wing.lift * wing.lift);
+        const dir = norm([axis[0] * across + up[0] * wing.lift, axis[1] * across + up[1] * wing.lift]);
+        const tip: Pt = [outer[0] + dir[0] * eyeW * wing.length, outer[1] + dir[1] * eyeW * wing.length];
         // Lid → wing tip → back along the top edge.
         shape.splice(n, 0, tip);
       }
-      paint(
-        ctx,
+      put(
         (g) => {
           g.fillStyle = plan.liner!;
           polygon(g, shape);
           g.fill();
-          if (plan.linerStyle === "smudge") {
-            g.strokeStyle = plan.liner!;
-            g.lineWidth = base * 0.8;
-            g.beginPath();
-            s.lowerLid.slice(4).map(P).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-            g.stroke();
-          }
         },
         plan.linerStyle === "smudge"
           ? { blur: eyeW * 0.05, alpha: 0.7, blend: "multiply" }
-          : { blur: eyeW * 0.012, alpha: 0.88, blend: "source-over" },
+          : { blur: eyeW * 0.012, alpha: 0.9, blend: "multiply" },
       );
+      // Smudged: a soft touch under the outer third of the lower lashes only.
+      if (plan.linerStyle === "smudge") {
+        put(
+          (g) => {
+            g.strokeStyle = plan.liner!;
+            g.lineWidth = base * 0.6;
+            g.lineCap = "round";
+            g.beginPath();
+            s.lowerLid.slice(6).map(P).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+            g.stroke();
+          },
+          { blur: eyeW * 0.05, alpha: 0.35, blend: "multiply" },
+        );
+      }
     }
   }
 
   // Lips: the colour inside the lip outline, leaving the mouth opening alone.
   if (plan.lips) {
+    // Follow her lip line, or gently over- or under-line it for her lip shape.
+    const line = LIP_LINE[plan.lipShape ?? "balanced"];
+    const lipH = dist(P(0), P(17));
+    const lipOutline = LIPS_OUTER.map((id, i): Pt => {
+      const [x, y] = P(id);
+      if (id === 61 || id === 291) return [x, y];
+      return i < 11 ? [x, y - line.upper * lipH] : [x, y + line.lower * lipH];
+    });
     const draw = (g: CanvasRenderingContext2D) => {
       g.fillStyle = plan.lips!;
-      polygon(g, LIPS_OUTER.map(P));
+      polygon(g, lipOutline);
       g.fill();
       g.globalCompositeOperation = "destination-out";
       polygon(g, LIPS_INNER.map(P));
       g.fill();
     };
     const lipW = dist(P(61), P(291));
-    paint(ctx, draw, { blur: lipW * 0.025, alpha: 0.5, blend: "multiply" });
-    paint(ctx, draw, { blur: lipW * 0.025, alpha: 0.45, blend: "color" });
+    put(draw, { blur: lipW * 0.025, alpha: 0.5, blend: "multiply" });
+    put(draw, { blur: lipW * 0.025, alpha: 0.45, blend: "color" });
   }
 }
 
