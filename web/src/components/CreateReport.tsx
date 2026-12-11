@@ -192,31 +192,42 @@ export function CreateReport() {
     const started = Date.now();
     // Map her face on this device while the analysis runs.
     // Uses her original, full-quality photo; the AI only gets the smaller copy.
-    const mapping = makeTryOnData(photos[0].file);
+    const mapping = makeTryOnData(photos[0].file).catch(() => null);
     let next: Step = "error";
     try {
-      const res = await fetch("/api/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...previewHeaders() },
-        body: JSON.stringify({ photos: photos.map((p) => p.data), answers }),
-      });
-      const body = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        analysis?: Analysis;
-        faceBox?: FaceBox;
-        issues?: string[];
-        error?: string;
-        detail?: string;
-      };
+      // The same photos and answers as a paid analysis that already came back: use it again, don't pay twice.
+      const cacheKey = await analysisKey(photos.map((p) => p.data), answers);
+      const cached = loadCachedAnalysis(cacheKey);
+      let res: { ok: boolean } = { ok: true };
+      let body: AnalyzeBody = cached ? { ok: true, analysis: cached.analysis, faceBox: cached.faceBox } : {};
+      if (!cached) {
+        const r = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...previewHeaders() },
+          body: JSON.stringify({ photos: photos.map((p) => p.data), answers }),
+        });
+        res = r;
+        body = (await r.json().catch(() => ({}))) as AnalyzeBody;
+        if (r.ok && body.ok && body.analysis) saveCachedAnalysis(cacheKey, body.analysis, body.faceBox);
+      }
       // Let the reading moment breathe, even when the answer is quick.
       await new Promise((r) => setTimeout(r, Math.max(0, 2400 - (Date.now() - started))));
       if (res.ok && body.ok && body.analysis) {
+        // Save the result first, so nothing after this can lose it.
+        const base = { archetype: archetype!.slug, plan, analysis: body.analysis, createdAt: new Date().toISOString() };
+        saveMyReport(base);
+        // Then add her photo and face map; if any of this fails, the report still opens.
         const tryOn = (await mapping) ?? undefined;
-        const photo = tryOn
-          ? await cropFace(tryOn.photo, boxAround(tryOn.points, [10, 152, 234, 454], 0, 0))
-          : await cropFace(photos[0].url, body.faceBox);
-        await clearAiPhotos();
-        saveMyReport({ archetype: archetype!.slug, plan, analysis: body.analysis, createdAt: new Date().toISOString(), photo, tryOn });
+        let photo: string | undefined;
+        try {
+          photo = tryOn
+            ? await cropFace(tryOn.photo, boxAround(tryOn.points, [10, 152, 234, 454], 0, 0))
+            : await cropFace(photos[0].url, body.faceBox);
+        } catch {
+          photo = tryOn?.photo;
+        }
+        await clearAiPhotos().catch(() => {});
+        saveMyReport({ ...base, photo, tryOn });
         router.push("/report/mine");
         return;
       }
@@ -528,4 +539,45 @@ export function CreateReport() {
       )}
     </div>
   );
+}
+
+type AnalyzeBody = {
+  ok?: boolean;
+  analysis?: Analysis;
+  faceBox?: FaceBox;
+  issues?: string[];
+  error?: string;
+  detail?: string;
+};
+
+const CACHE_KEY = "archelle-last-analysis";
+
+/** A fingerprint of her photos and answers (never sent anywhere). */
+async function analysisKey(photos: string[], answers: unknown) {
+  try {
+    const bytes = new TextEncoder().encode(JSON.stringify([photos, answers]));
+    const hash = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return null;
+  }
+}
+
+function loadCachedAnalysis(key: string | null): { analysis: Analysis; faceBox?: FaceBox } | null {
+  if (!key) return null;
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "null");
+    return c?.key === key && c.analysis ? { analysis: c.analysis, faceBox: c.faceBox } : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveCachedAnalysis(key: string | null, analysis: Analysis, faceBox?: FaceBox) {
+  if (!key) return;
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ key, analysis, faceBox, at: Date.now() }));
+  } catch {
+    /* storage full: nothing to keep */
+  }
 }
