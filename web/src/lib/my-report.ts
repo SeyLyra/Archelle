@@ -1,4 +1,5 @@
 // The visitor's own report lives in this browser only (no accounts yet).
+import { isPlan, type PlanKey } from "./plans";
 import { getArchetype } from "./archetypes";
 import type { Analysis } from "./report";
 import { POINT_COUNT, type TryOnData } from "./face-map";
@@ -10,6 +11,10 @@ export const MY_REPORT_KEY = "archelle-report";
 /** photo: a small face crop for the colour drape, kept only in this browser. */
 export type SavedReport = {
   archetype: string;
+  /** Which report she chose. Older saved reports have none and count as Essential. */
+  plan?: PlanKey;
+  /** AI pictures already made for this report. */
+  used?: { glam: number; outfit: number };
   analysis: Analysis;
   createdAt: string;
   photo?: string;
@@ -63,6 +68,11 @@ export function loadMyReport(): SavedReport | null {
     }
     return {
       ...r,
+      plan: isPlan(r.plan) ? r.plan : "essential",
+      used: {
+        glam: Number.isInteger(r.used?.glam) ? Math.max(0, r.used!.glam) : 0,
+        outfit: Number.isInteger(r.used?.outfit) ? Math.max(0, r.used!.outfit) : 0,
+      },
       photo: typeof r.photo === "string" && r.photo.startsWith("data:image/jpeg;base64,") ? r.photo : undefined,
       tryOn: validTryOn(r.tryOn),
       analysis: {

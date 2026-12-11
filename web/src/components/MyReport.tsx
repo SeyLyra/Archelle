@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ReportView } from "@/components/ReportView";
-import { loadMyReport, type SavedReport } from "@/lib/my-report";
+import { loadMyReport, saveMyReport, type SavedReport } from "@/lib/my-report";
 import { buildReport } from "@/lib/report";
 
 export function MyReport() {
@@ -34,5 +34,24 @@ export function MyReport() {
     );
   }
 
-  return <ReportView report={buildReport(saved.archetype, saved.analysis)} createdAt={saved.createdAt} photo={saved.photo} tryOn={saved.tryOn} />;
+  const update = (next: SavedReport) => {
+    setSaved(next);
+    saveMyReport(next);
+  };
+  const used = saved.used ?? { glam: 0, outfit: 0 };
+
+  return (
+    <ReportView
+      report={buildReport(saved.archetype, saved.analysis)}
+      createdAt={saved.createdAt}
+      photo={saved.photo}
+      tryOn={saved.tryOn}
+      plan={saved.plan ?? "essential"}
+      ai={{
+        used,
+        onUsed: (kind) => update({ ...saved, used: { ...used, [kind]: used[kind] + 1 } }),
+        onUpgrade: () => update({ ...saved, plan: "signature" }),
+      }}
+    />
+  );
 }

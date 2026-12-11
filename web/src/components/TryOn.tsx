@@ -1,6 +1,6 @@
 "use client";
 
-import { GlamPhoto } from "@/components/GlamPhoto";
+import { AiPhoto } from "@/components/AiPhoto";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { TryOnData } from "@/lib/face-map";
 import { boxAround, fitAspect, paintLook, REGION, type LinerStyle } from "@/lib/makeup-render";
@@ -59,7 +59,16 @@ const CONTRAST_WHY: Record<Contrast, string> = {
   high: "A little stronger, to match your high contrast.",
 };
 
-export function TryOn({ report, data }: { report: Report; data: TryOnData }) {
+export function TryOn({
+  report,
+  data,
+  glam,
+}: {
+  report: Report;
+  data: TryOnData;
+  /** Signature reports: how many glam photos are left, and a callback when one is made. */
+  glam?: { remaining: number; onUsed: () => void };
+}) {
   const keys = report.features?.keys;
   const [lookIndex, setLookIndex] = useState(0);
   const look = report.looks[lookIndex];
@@ -238,15 +247,26 @@ export function TryOn({ report, data }: { report: Report; data: TryOnData }) {
         </div>
       )}
 
-      <GlamPhoto
-        photo={data.photo}
-        look={look.name}
-        lips={lipShade}
-        liner={liner}
-        linerShade={report.tryOn.liner}
-        shades={look.shades.filter((s) => s.hex !== lipShade.hex)}
-        eyeShape={keys?.eyeShape}
-      />
+      {glam && (
+        <AiPhoto
+          kind="glam"
+          photo={data.photo}
+          subject={look.name}
+          eyebrow="Full glam photo"
+          title={`See ${look.name} done properly.`}
+          body="Our AI makeup artist applies the whole look to your selfie, photo-real: skin, eyes, cheeks and lips together, in your shades. Your face stays your face."
+          payload={{
+            look: look.name,
+            lips: lipShade,
+            liner,
+            linerShade: report.tryOn.liner,
+            shades: look.shades.filter((x) => x.hex !== lipShade.hex).slice(0, 6),
+            eyeShape: keys?.eyeShape,
+          }}
+          remaining={glam.remaining}
+          onUsed={glam.onUsed}
+        />
+      )}
 
       <p className="mt-6 text-[14px] text-taupe">
         A digital preview made on your device. Real products look a little different on skin; use it to choose, then trust the mirror.

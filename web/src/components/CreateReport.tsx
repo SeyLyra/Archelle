@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { PLANS, PLAN_KEYS, isPlan, type PlanKey } from "@/lib/plans";
 import { useEffect, useId, useRef, useState } from "react";
 import { RESULT_KEY } from "@/components/Quiz";
 import { getArchetype, type Archetype } from "@/lib/archetypes";
@@ -101,6 +102,7 @@ export function CreateReport() {
   const params = useSearchParams();
   const [archetype, setArchetype] = useState<Archetype | null | undefined>(undefined);
   const [step, setStep] = useState<Step>("intro");
+  const [plan, setPlan] = useState<PlanKey>("signature");
   const [consent, setConsent] = useState(false);
   const [showConsentError, setShowConsentError] = useState(false);
   const [answers, setAnswers] = useState<Answers>({ jewellery: "", sun: "", veins: "" });
@@ -125,6 +127,8 @@ export function CreateReport() {
       }
     }
     setArchetype((slug && getArchetype(slug)) || null);
+    const p = params.get("plan");
+    if (isPlan(p)) setPlan(p);
   }, [params]);
 
   // Start loading the face-mapping engine as soon as she reaches the photo step.
@@ -205,7 +209,7 @@ export function CreateReport() {
         const photo = tryOn
           ? await cropFace(tryOn.photo, boxAround(tryOn.points, [10, 152, 234, 454], 0, 0))
           : await cropFace(photos[0].url, body.faceBox);
-        saveMyReport({ archetype: archetype!.slug, analysis: body.analysis, createdAt: new Date().toISOString(), photo, tryOn });
+        saveMyReport({ archetype: archetype!.slug, plan, analysis: body.analysis, createdAt: new Date().toISOString(), photo, tryOn });
         router.push("/report/mine");
         return;
       }
@@ -251,6 +255,39 @@ export function CreateReport() {
               </li>
             ))}
           </ul>
+          <fieldset className="mt-10">
+            <legend className="font-serif text-[26px] font-medium leading-snug">Choose your report</legend>
+            <p className="mt-1 text-[15px] text-taupe">Early preview: both are free while we test. Prices start at launch.</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {PLAN_KEYS.map((k) => {
+                const p = PLANS[k];
+                const on = plan === k;
+                return (
+                  <label
+                    key={k}
+                    className={`relative flex cursor-pointer flex-col rounded-card border p-5 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold-deep ${on ? "border-espresso bg-ivory shadow-soft" : "border-line hover:border-espresso/40"}`}
+                  >
+                    <input type="radio" name="plan" value={k} checked={on} onChange={() => setPlan(k)} aria-label={`${p.short}, $${p.price}`} aria-describedby={`${uid}-plan-${k}`} className="sr-only" />
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="font-serif text-[24px] font-semibold leading-tight">{p.short}</span>
+                      <span className="font-serif text-[28px] font-medium">${p.price}</span>
+                    </span>
+                    {k === "signature" && (
+                      <span className="label-caps mt-2 w-fit rounded-chip bg-espresso px-2 py-1 text-ivory">With AI photos</span>
+                    )}
+                    <ul id={`${uid}-plan-${k}`} className="mt-3 grid gap-1.5 text-[15px]">
+                      {p.includes.map((t) => (
+                        <li key={t} className="flex gap-2">
+                          <span className="mt-[9px] size-[5px] shrink-0 rounded-full bg-gold" aria-hidden="true" />
+                          {t}
+                        </li>
+                      ))}
+                    </ul>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
           <label className="mt-8 flex min-h-[48px] cursor-pointer items-start gap-3 rounded-card border border-line p-4 text-[16px]">
             <input
               type="checkbox"

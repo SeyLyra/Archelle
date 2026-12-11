@@ -90,18 +90,6 @@ export type Report = {
   rules: { title: string; body: string }[];
 };
 
-export const REPORT_CONTENTS = [
-  "Your undertone and colour season",
-  "Your colour drape: your own photo in your best and worst colours",
-  "Your face shape, eyes, lips, brows and contrast, read from your photo",
-  "Your 12-colour palette",
-  "3 makeup looks with face charts in your shades",
-  "Try each look on your own photo: liner, lips and blush",
-  "A photo-real full-glam picture of you, made by AI",
-  "3 hairstyles for your face",
-  "Your shade list for shopping",
-];
-
 const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 
 export function buildReport(archetypeSlug: string, analysis: Analysis, isSample = false): Report {

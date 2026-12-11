@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { REPORT_CONTENTS, SAMPLE_REPORT } from "@/lib/report";
+import { PLANS, PLAN_KEYS } from "@/lib/plans";
+import { SAMPLE_REPORT } from "@/lib/report";
 
 /** Locked preview of the paid report on the free result page (DESIGN.md §6.5, item 6). */
 export function LockedReport({ archetype }: { archetype: string }) {
@@ -39,30 +40,46 @@ export function LockedReport({ archetype }: { archetype: string }) {
           Your personal photo analysis
         </h2>
         <p className="mt-2 text-[16px]">
-          Your archetype is the start. Upload a selfie and get the details that are yours alone:
+          Your archetype is the start. Upload a selfie and get the details that are yours alone.
         </p>
-        <ul className="mt-4 grid gap-2 text-[16px]">
-          {REPORT_CONTENTS.map((item) => (
-            <li key={item} className="flex gap-3">
-              <span className="mt-[10px] size-[5px] shrink-0 rounded-full bg-gold" aria-hidden="true" />
-              {item}
-            </li>
-          ))}
-        </ul>
-        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-8">
-          <Link
-            href={`/report/create?archetype=${archetype}`}
-            className="flex min-h-[52px] w-full items-center justify-center rounded-card bg-gold px-8 text-[16px] font-medium text-espresso transition-[background-color,transform] duration-150 ease-out hover:bg-gold/90 active:scale-[0.98] sm:inline-flex sm:w-auto"
-          >
-            Create my report
-          </Link>
-          <Link
-            href="/report/sample"
-            className="inline-flex min-h-[48px] items-center justify-center text-[16px] text-espresso underline decoration-gold underline-offset-4"
-          >
-            See a sample report
-          </Link>
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          {PLAN_KEYS.map((k) => {
+            const p = PLANS[k];
+            const featured = k === "signature";
+            return (
+              <div key={k} className={`flex flex-col rounded-card border bg-ivory p-5 ${featured ? "border-espresso shadow-soft" : "border-line"}`}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 className="font-serif text-[24px] font-semibold leading-tight">{p.short}</h3>
+                  <p className="font-serif text-[30px] font-medium leading-none">${p.price}</p>
+                </div>
+                {featured && <p className="label-caps mt-2 w-fit rounded-chip bg-espresso px-2 py-1 text-ivory">With AI photos</p>}
+                <p className="mt-2 text-[15px] text-taupe">{p.pitch}</p>
+                <ul className="mt-4 mb-6 grid gap-2 text-[15px]">
+                  {p.includes.map((item) => (
+                    <li key={item} className="flex gap-3">
+                      <span className="mt-[9px] size-[5px] shrink-0 rounded-full bg-gold" aria-hidden="true" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  href={`/report/create?archetype=${archetype}&plan=${k}`}
+                  className={`mt-auto flex min-h-[52px] w-full items-center justify-center rounded-card px-6 text-[16px] font-medium transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] ${
+                    featured ? "bg-gold text-espresso hover:bg-gold/90" : "border border-espresso/25 text-espresso hover:border-espresso"
+                  }`}
+                >
+                  Get {p.short}
+                </Link>
+              </div>
+            );
+          })}
         </div>
+        <Link
+          href="/report/sample"
+          className="mt-5 inline-flex min-h-[48px] items-center text-[16px] text-espresso underline decoration-gold underline-offset-4"
+        >
+          See a sample Signature report
+        </Link>
       </div>
     </section>
   );

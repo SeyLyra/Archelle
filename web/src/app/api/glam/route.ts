@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { EYE_SHAPE_KEYS } from "@/lib/report-features";
 import { OpenRouterError, editImage } from "@/lib/openrouter";
+import { OUTFITS } from "@/lib/outfits";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -12,9 +13,11 @@ const Name = z.string().regex(/^[A-Za-z][A-Za-z' -]{0,39}$/);
 const Hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
 const Shade = z.object({ name: Name, hex: Hex });
 
-const Body = z.object({
-  // The try-on photo: a JPEG data URL, about 1200px tall.
-  photo: z.string().max(3_000_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/),
+const Photo = z.string().max(3_000_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/); // the try-on photo
+
+const Glam = z.object({
+  kind: z.literal("glam"),
+  photo: Photo,
   look: Name,
   lips: Shade,
   liner: z.enum(["wing", "line", "smudge", "none"]),
@@ -23,26 +26,36 @@ const Body = z.object({
   eyeShape: z.enum(EYE_SHAPE_KEYS).optional(),
 });
 
+const Outfit = z.object({
+  kind: z.literal("outfit"),
+  photo: Photo,
+  archetype: z.string().refine((s) => Object.hasOwn(OUTFITS, s)),
+  colours: z.array(Shade).min(1).max(6),
+  metal: Name,
+});
+
+const Body = z.discriminatedUnion("kind", [Glam, Outfit]);
+
 const fakeMode = () => process.env.ARCHELLE_FAKE_SERVICES === "1" && !process.env.VERCEL;
 
-// Image calls cost money: 3 per visitor per hour until payment gates this route.
+// Image calls cost money: 6 per visitor per hour until payment gates this route.
 const hits = new Map<string, number[]>();
 function tooMany(ip: string) {
   const now = Date.now();
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < 3_600_000);
   recent.push(now);
   hits.set(ip, recent);
-  return recent.length > 3;
+  return recent.length > 6;
 }
 
-const LINER: Record<z.infer<typeof Body>["liner"], string> = {
+const LINER: Record<z.infer<typeof Glam>["liner"], string> = {
   wing: "a soft, fine winged eyeliner that follows the natural lift of her outer eye",
   line: "a thin, close-to-the-lashes eyeliner with no wing",
   smudge: "a softly smudged eyeliner along the upper lash line and the outer third of the lower lashes",
   none: "no eyeliner, only mascara",
 };
 
-function prompt(b: z.infer<typeof Body>) {
+function glamPrompt(b: z.infer<typeof Glam>) {
   const shades = b.shades.map((s) => `${s.name} (${s.hex})`).join(", ");
   return [
     "Edit this photo: apply professional, polished makeup to this exact woman, as a beauty editorial retouch.",
@@ -56,6 +69,18 @@ function prompt(b: z.infer<typeof Body>) {
   ]
     .filter(Boolean)
     .join(" ");
+}
+
+function outfitPrompt(b: z.infer<typeof Outfit>) {
+  const guide = OUTFITS[b.archetype];
+  const colours = b.colours.map((c) => `${c.name} (${c.hex})`).join(", ");
+  return [
+    "Edit this photo into a fashion editorial portrait of this exact woman, framed from the waist up, as if the camera stepped back.",
+    "Keep her identity exactly the same: the same face, features, skin tone, hair, expression and makeup. Do not slim, reshape, age, de-age or change her ethnicity.",
+    `Dress her in ${guide.photoOutfit}.`,
+    `Use colours from her palette: ${colours}. Jewellery in ${b.metal.toLowerCase()}.`,
+    "Tasteful and fully clothed. Soft, flattering studio light, a plain warm neutral background, photorealistic, high resolution, sharp focus on her face.",
+  ].join(" ");
 }
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
@@ -77,7 +102,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const image = await editImage({ model: MODEL, prompt: prompt(body), photoDataUrl: body.photo, aspectRatio: "4:5" });
+    const prompt = body.kind === "glam" ? glamPrompt(body) : outfitPrompt(body);
+    const image = await editImage({ model: MODEL, prompt, photoDataUrl: body.photo, aspectRatio: "4:5" });
     if (!image) return fail(422, "no_image");
     return Response.json({ ok: true, image });
   } catch (error) {

@@ -3,7 +3,12 @@ import { BeginButton } from "@/components/BeginButton";
 import { ColourDrape } from "@/components/ColourDrape";
 import { FaceChart } from "@/components/FaceChart";
 import { ForgetReport } from "@/components/ForgetReport";
+import { AiPhoto, type AiPhotoKind } from "@/components/AiPhoto";
+import { OutfitGuideView } from "@/components/OutfitGuideView";
 import { TryOn } from "@/components/TryOn";
+import { UpgradeCard } from "@/components/UpgradeCard";
+import { OUTFITS } from "@/lib/outfits";
+import { AI_PHOTOS_PER_REPORT, PLANS, type PlanKey } from "@/lib/plans";
 import type { TryOnData } from "@/lib/face-map";
 import { getArchetype } from "@/lib/archetypes";
 import type { FaceChartPlan, Report, Swatch } from "@/lib/report";
@@ -18,6 +23,7 @@ const ALL_SECTIONS = [
   ["looks", "Three makeup looks"],
   ["tryon", "Try it on"],
   ["hair", "Hair: cuts and colour"],
+  ["style", "Your outfits"],
   ["shades", "Your shade list"],
   ["rules", "Your golden rules"],
 ] as const;
@@ -66,12 +72,19 @@ export function ReportView({
   createdAt,
   photo,
   tryOn,
+  plan = "signature",
+  ai,
 }: {
   report: Report;
   createdAt?: string;
   photo?: string;
   tryOn?: TryOnData;
+  plan?: PlanKey;
+  /** Her own report: AI pictures used so far, and what to do when one is made or she upgrades. */
+  ai?: { used: { glam: number; outfit: number }; onUsed: (kind: AiPhotoKind) => void; onUpgrade: () => void };
 }) {
+  const signature = plan === "signature";
+  const guide = OUTFITS[report.archetypeSlug];
   const a = getArchetype(report.archetypeSlug);
   if (!a) return null;
   // Reports made before the features reading was added simply skip that section.
@@ -83,7 +96,7 @@ export function ReportView({
     <article className="mx-auto max-w-[720px] px-6">
       {/* Cover */}
       <section className="pt-10 pb-14 sm:pt-16" aria-labelledby="report-title">
-        <p className="label-caps text-gold-deep">The Archelle Report</p>
+        <p className="label-caps text-gold-deep">{PLANS[plan].name}</p>
         <h1 id="report-title" className="mt-4 font-serif text-[52px] font-medium leading-none tracking-[-0.01em] sm:text-[72px]">
           {a.title}
         </h1>
@@ -339,7 +352,18 @@ export function ReportView({
             <p className="mt-4 text-[17px]">
               Each look painted onto your photo: liner shaped for your eyes, lips in your shades, blush placed for your face shape.
             </p>
-            <TryOn report={report} data={tryOn} />
+            <TryOn
+              report={report}
+              data={tryOn}
+              glam={signature && ai ? { remaining: Math.max(0, AI_PHOTOS_PER_REPORT - ai.used.glam), onUsed: () => ai.onUsed("glam") } : undefined}
+            />
+            {!signature && (
+              <UpgradeCard
+                title="See yourself in full glam"
+                body={`A photo-real picture of you wearing each look, made by AI from your selfie. ${AI_PHOTOS_PER_REPORT} pictures included.`}
+                onUpgrade={ai?.onUpgrade}
+              />
+            )}
           </>
         ) : (
           <div className="mt-6 rounded-card border border-line p-6">
@@ -383,6 +407,47 @@ export function ReportView({
           </ul>
           <p className="mt-4 text-[15px] text-taupe">Skip: {report.hairColour.avoid}</p>
         </div>
+      </section>
+
+      {/* Outfits */}
+      <section id="style" className={sec}>
+        <SectionHead n={num("style")} id="style-h" title="Your outfits" result={`Dressing ${a.title}`} />
+        {signature && guide ? (
+          <>
+            <OutfitGuideView guide={guide} report={report} />
+            {report.isSample ? (
+              <p className="mt-8 rounded-card border border-line p-6 text-[16px]">
+                In a Signature report, you also get {AI_PHOTOS_PER_REPORT} AI pictures of yourself dressed in this style and your
+                colours, made from your own selfie.
+              </p>
+            ) : (
+              tryOn &&
+              ai && (
+                <AiPhoto
+                  kind="outfit"
+                  photo={tryOn.photo}
+                  subject={`dressed as ${a.title}`}
+                  eyebrow="Your outfit photo"
+                  title={`You, dressed as ${a.title}.`}
+                  body="Our AI stylist dresses you in your archetype's signature look, in your own colours. Your face stays your face."
+                  payload={{
+                    archetype: a.slug,
+                    colours: report.palette.flatMap((g) => g.colours).slice(0, 6),
+                    metal: report.metals.best[0].replace(/[^A-Za-z' -]/g, ""),
+                  }}
+                  remaining={Math.max(0, AI_PHOTOS_PER_REPORT - ai.used.outfit)}
+                  onUsed={() => ai.onUsed("outfit")}
+                />
+              )
+            )}
+          </>
+        ) : (
+          <UpgradeCard
+            title="Dress like your archetype"
+            body={`Your outfit style guide (shapes, necklines, fabrics and key pieces in your colours), plus ${AI_PHOTOS_PER_REPORT} AI pictures of you wearing it.`}
+            onUpgrade={ai?.onUpgrade}
+          />
+        )}
       </section>
 
       {/* 07 Shades */}
