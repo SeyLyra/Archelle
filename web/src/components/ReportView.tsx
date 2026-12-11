@@ -4,11 +4,11 @@ import { ColourDrape, DrapePortrait } from "@/components/ColourDrape";
 import { LookPhoto } from "@/components/LookPhoto";
 import { DownloadPdf } from "@/components/DownloadPdf";
 import { ForgetReport } from "@/components/ForgetReport";
-import { AiPhoto, type AiPhotoKind } from "@/components/AiPhoto";
+import type { AiPhotoKind } from "@/components/AiPhoto";
 import { ArchetypeCard } from "@/components/ArchetypeCard";
 import { OutfitGuideView } from "@/components/OutfitGuideView";
 import { PdfCapture } from "@/components/PdfCapture";
-import { OutfitPhotoPicker } from "@/components/OutfitPhotoPicker";
+import { OutfitMakeover } from "@/components/OutfitMakeover";
 import { TryOn } from "@/components/TryOn";
 import { UpgradeCard } from "@/components/UpgradeCard";
 import { OUTFITS } from "@/lib/outfits";
@@ -463,11 +463,11 @@ export function ReportView({
                 {look.occasion}
               </p>
               <div
-                className={`mt-6 grid items-center gap-6 ${tryOn ? "sm:grid-cols-[220px_1fr]" : ""}`}
+                className={`mt-6 grid items-center gap-6 ${tryOn && ai ? "sm:grid-cols-[220px_1fr]" : ""}`}
               >
-                {tryOn && (
+                {tryOn && ai && (
                   <div className="mx-auto w-[240px] sm:w-[220px]">
-                    <LookPhoto report={report} data={tryOn} look={look} />
+                    <LookPhoto photo={tryOn.photo} look={look} reportId={ai.reportId} />
                   </div>
                 )}
                 <div>
@@ -529,10 +529,9 @@ export function ReportView({
         {report.isSample ? (
           <>
             <p className="mt-4 text-[17px]">
-              In a personal report, each look is painted onto your own selfie:
-              liner shaped for your eyes, lips in your shades, blush placed for
-              your face shape. Drag to compare before and after, and tap to
-              switch shades.
+              In a personal report, you get a full makeover in each look, on
+              your own selfie: glowing skin, brows, liner, lashes, your colours
+              and a hairstyle for your face. Drag to compare before and after.
             </p>
             {art && (
               <figure className="mt-8 grid items-center gap-6 rounded-card bg-cream p-5 sm:grid-cols-[180px_1fr] sm:p-6">
@@ -542,38 +541,21 @@ export function ReportView({
                 <figcaption className="text-[16px]">
                   <span className="label-caps block text-gold-deep">In your report</span>
                   <span className="mt-2 block">
-                    Your own selfie, with {report.looks.map((l) => l.name).join(", ").replace(/, ([^,]*)$/, " and $1")}{" "}
-                    painted on, plus close-ups of your eyes, lips and cheeks.
+                    Your own selfie, made over in {report.looks.map((l) => l.name).join(", ").replace(/, ([^,]*)$/, " and $1")},
+                    with every step written down so you can do it yourself.
                   </span>
                 </figcaption>
               </figure>
             )}
           </>
-        ) : tryOn ? (
+        ) : tryOn && ai ? (
           <>
             <p className="mt-4 text-[17px]">
-              Each look painted onto your photo: liner shaped for your eyes,
-              lips in your shades, blush placed for your face shape.
+              Your full makeover in each look: glowing skin, brows, liner,
+              lashes, your colours and a hairstyle for your face. Drag to
+              compare before and after.
             </p>
-            <TryOn
-              report={report}
-              data={tryOn}
-              glam={
-                signature && ai
-                  ? {
-                      onUsed: () => ai.onUsed("glam"),
-                      reportId: ai.reportId,
-                    }
-                  : undefined
-              }
-            />
-            {!signature && (
-              <UpgradeCard
-                title="See yourself in full glam"
-                body="A photo-real picture of you wearing each of your 3 looks, made from your own selfie."
-                onUpgrade={ai?.onUpgrade}
-              />
-            )}
+            <TryOn report={report} data={tryOn} glam={{ onUsed: () => ai.onUsed("glam"), reportId: ai.reportId }} />
           </>
         ) : (
           <div className="mt-6 rounded-card border border-line p-6">
@@ -654,30 +636,15 @@ export function ReportView({
             ) : (
               tryOn &&
               ai && (
-                <>
-                  <OutfitPhotoPicker
-                    current={ai.outfitPhoto}
-                    onPick={ai.onOutfitPhoto}
-                  />
-                  <AiPhoto
-                    kind="outfit"
-                    photo={ai.outfitPhoto ?? tryOn.photo}
-                    subject={`dressed as ${a.title}`}
-                    eyebrow="Your outfit photo"
-                    title={`You, dressed as ${a.title}.`}
-                    body="Our AI stylist dresses you in your archetype's signature look, in your own colours. Your face stays your face."
-                    payload={{
-                      archetype: a.slug,
-                      colours: report.palette
-                        .flatMap((g) => g.colours)
-                        .slice(0, 6),
-                      metal: report.metals.best[0].replace(/[^A-Za-z' -]/g, ""),
-                      fullBody: Boolean(ai.outfitPhoto),
-                    }}
-                    onUsed={() => ai.onUsed("outfit")}
-                    reportId={ai.reportId}
-                  />
-                </>
+                <OutfitMakeover
+                  report={report}
+                  title={a.title}
+                  archetype={a.slug}
+                  selfie={tryOn.photo}
+                  fullLength={ai.outfitPhoto}
+                  reportId={ai.reportId}
+                  onUsed={() => ai.onUsed("outfit")}
+                />
               )
             )}
           </>

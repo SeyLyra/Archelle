@@ -112,13 +112,13 @@ export async function chatJson(opts: {
 type ImageResponse = { data?: { b64_json?: string; media_type?: string }[]; error?: { code?: number; message?: string } };
 
 /** Edit one photo with an image model. Returns a data URL, or null if the model made no image. */
-export async function editImage(opts: { model: string; prompt: string; photoDataUrl: string; aspectRatio?: string }) {
+export async function editImage(opts: { model: string; prompt: string; photoDataUrl: string; references?: string[]; aspectRatio?: string }) {
   const data = await call<ImageResponse>(
     "/images",
     {
       model: opts.model,
       prompt: opts.prompt,
-      input_references: [{ type: "image_url", image_url: { url: opts.photoDataUrl } }],
+      input_references: [opts.photoDataUrl, ...(opts.references ?? [])].map((url) => ({ type: "image_url", image_url: { url } })),
       aspect_ratio: opts.aspectRatio ?? "4:5",
       response_format: "b64_json",
       n: 1,

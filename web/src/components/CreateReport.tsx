@@ -6,6 +6,7 @@ import { clearAiPhotos } from "@/lib/ai-photos";
 import { previewHeaders } from "@/lib/preview";
 import { PLANS, PLAN_KEYS, isPlan, type PlanKey } from "@/lib/plans";
 import { useEffect, useId, useRef, useState } from "react";
+import { OutfitPhotoPicker } from "@/components/OutfitPhotoPicker";
 import { RESULT_KEY } from "@/components/Quiz";
 import { getArchetype, type Archetype } from "@/lib/archetypes";
 import { loadFaceMapper, makeTryOnData } from "@/lib/face-map";
@@ -111,6 +112,8 @@ export function CreateReport() {
   const [answers, setAnswers] = useState<Answers>({ jewellery: "", sun: "", veins: "" });
   const [showAnswerError, setShowAnswerError] = useState(false);
   const [photos, setPhotos] = useState<Photo[]>([]);
+  /** Signature: an optional head-to-toe photo for her outfit picture. */
+  const [fullLength, setFullLength] = useState<string | undefined>(undefined);
   const [photoError, setPhotoError] = useState("");
   const [issues, setIssues] = useState<string[]>([]);
   const [errorCode, setErrorCode] = useState("failed");
@@ -227,7 +230,7 @@ export function CreateReport() {
           photo = tryOn?.photo;
         }
         await clearAiPhotos().catch(() => {});
-        saveMyReport({ ...base, photo, tryOn });
+        saveMyReport({ ...base, photo, tryOn, outfitPhoto: plan === "signature" ? fullLength : undefined });
         router.push("/report/mine");
         return;
       }
@@ -484,6 +487,7 @@ export function CreateReport() {
             aria-hidden="true"
             onChange={(e) => addPhotos(e.target.files)}
           />
+          {plan === "signature" && <OutfitPhotoPicker current={fullLength} onPick={setFullLength} />}
           {photoError && (
             <p role="alert" className="mt-3 text-[15px] text-espresso">
               {photoError}

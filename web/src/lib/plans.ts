@@ -3,7 +3,7 @@
 export type PlanKey = "essential" | "signature";
 export const PLAN_KEYS: readonly PlanKey[] = ["essential", "signature"];
 
-/** A Signature report makes each AI picture once: one full-glam picture per look, and one outfit picture. */
+/** Each AI picture is made once: one makeover per look (every report), and one outfit picture (Signature). */
 export const GLAM_PHOTOS = 3;
 export const OUTFIT_PHOTOS = 1;
 
@@ -12,14 +12,14 @@ export const PLANS: Record<PlanKey, { name: string; short: string; price: number
     name: "The Essential Report",
     short: "Essential",
     price: 9,
-    pitch: "Your colours, features and makeup, read from your photo.",
+    pitch: "Your colours and features, and your makeover in 3 looks.",
     includes: [
       "Your undertone and colour season",
       "Your colour drape: your own photo in your best and worst colours",
       "Your face shape, eyes, lips, brows and contrast",
       "Your 12-colour palette",
-      "3 makeup looks, painted onto your own photo",
-      "Try each look on your own photo",
+      "Your makeover in 3 looks, on your own photo: skin, brows, liner, lashes and hair",
+      "Every step of each look, so you can do it yourself",
       "3 hairstyles for your face, and your shopping shade list",
     ],
   },
@@ -27,12 +27,11 @@ export const PLANS: Record<PlanKey, { name: string; short: string; price: number
     name: "The Signature Report",
     short: "Signature",
     price: 15,
-    pitch: "Everything in Essential, plus photos of you in full glam and in your signature outfit.",
+    pitch: "Everything in Essential, plus your outfit guide and a photo of you, made over and dressed in your archetype's style.",
     includes: [
       "Everything in the Essential Report",
-      "A photo-real full-glam picture of you in each of your 3 looks",
       "Your outfit style guide: shapes, necklines, fabrics and pieces",
-      "A picture of you, head to toe, dressed in your archetype's style",
+      "A photo of you, made over and dressed in your archetype's signature look",
     ],
   },
 };

@@ -1,28 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { TryOnData } from "@/lib/face-map";
-import type { MakeupLook as Look, Report } from "@/lib/report";
-import { paintLookImage } from "@/lib/tryon-image";
+import type { MakeupLook as Look } from "@/lib/report";
+import { useMakeovers } from "@/lib/use-makeovers";
 
-/** Her own photo with one look painted on: shows where everything goes, on her face. */
-export function LookPhoto({ report, data, look }: { report: Report; data: TryOnData; look: Look }) {
-  const [src, setSrc] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    paintLookImage(report, data, look)
-      .then((url) => live && setSrc(url))
-      .catch(() => live && setSrc(data.photo));
-    return () => {
-      live = false;
-    };
-  }, [report, data, look]);
-
+/** Her makeover in one look; her own photo with a soft "doing your makeup" while it is being made. */
+export function LookPhoto({ photo, look, reportId }: { photo: string; look: Look; reportId: string }) {
+  const m = useMakeovers(reportId);
+  const now = m.get(look.name);
   return (
-    <div className="aspect-[4/5] overflow-hidden rounded-card bg-ivory" data-pdf-pending={src ? undefined : ""}>
-      {src && (
-        // eslint-disable-next-line @next/next/no-img-element -- painted in her browser from her own photo
-        <img src={src} alt={`You wearing ${look.name}`} className="size-full object-cover" />
+    <div className="relative aspect-[4/5] overflow-hidden rounded-card bg-ivory" data-pdf-pending={m.loaded ? undefined : ""}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- her own photo or makeover, kept in her browser */}
+      <img
+        src={now.image ?? photo}
+        alt={now.image ? `You wearing ${look.name}` : "You"}
+        className={`size-full object-cover ${!now.image && now.making ? "scale-105 opacity-60 blur-[3px]" : ""}`}
+      />
+      {!now.image && now.making && (
+        <p className="absolute inset-x-3 bottom-3 rounded-chip bg-ivory/90 px-3 py-1.5 text-center text-[13px]" data-pdf-hide>
+          Doing your makeup…
+        </p>
       )}
     </div>
   );

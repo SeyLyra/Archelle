@@ -22,7 +22,10 @@ const Name = z.string().regex(/^[A-Za-z][A-Za-z' -]{0,39}$/);
 const Hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
 const Shade = z.object({ name: Name, hex: Hex });
 
-const Photo = z.string().max(3_000_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/); // the try-on photo
+/** Free text from our own report data (hairstyle names and notes). */
+const Text = z.string().max(240).regex(/^[A-Za-z0-9 ,.'’:;()&/+-]+$/);
+
+const Photo = z.string().max(3_000_000).regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/); // the try-on photo
 
 const Glam = z.object({
   kind: z.literal("glam"),
@@ -40,6 +43,8 @@ const Glam = z.object({
   /** Older clients sent a plain list of shades. */
   shades: z.array(Shade).max(6).optional(),
   eyeShape: z.enum(EYE_SHAPE_KEYS).optional(),
+  /** A hairstyle from her report, to style her hair for this look. */
+  hair: z.object({ name: Text, how: Text }).optional(),
 });
 
 const Outfit = z.object({
@@ -51,6 +56,8 @@ const Outfit = z.object({
   /** True when the photo is her own waist-up photo, not the face close-up. */
   /** She added a head-to-toe photo for outfits, so the AI keeps her real body and shows the whole look. */
   fullBody: z.boolean().optional(),
+  /** Her finished makeover photo: the outfit picture keeps this face, makeup and hair. */
+  makeover: Photo.optional(),
 });
 
 const Body = z.discriminatedUnion("kind", [Glam, Outfit]);
@@ -68,42 +75,53 @@ function tooMany(ip: string) {
 }
 
 const LINER: Record<z.infer<typeof Glam>["liner"], string> = {
-  wing: "a soft, fine winged eyeliner that follows the natural lift of her outer eye",
-  line: "a thin, close-to-the-lashes eyeliner with no wing",
-  smudge: "a softly smudged eyeliner along the upper lash line and the outer third of the lower lashes",
-  none: "no eyeliner, only mascara",
+  wing: "a defined winged eyeliner that follows the natural lift of her outer eye",
+  line: "a clean eyeliner along the upper lash line, slightly thicker at the outer corner",
+  smudge: "a softly smoked eyeliner along the upper lash line and the outer third of the lower lashes",
+  none: "a fine eyeliner tightlining the upper lashes, so her eyes look defined but natural",
 };
 
 const SAME_FACE =
-  "This is an edit of a real photo of a real person, not a new picture. Her face must stay exactly as it is: the same bone structure, face shape, jaw, eye shape and size, nose, lip shape, brows, skin tone, skin texture, pores, freckles, moles and asymmetries, the same age and expression, the same head angle. Do not beautify, slim, smooth, enlarge the eyes, refine the nose or make her look like a model. Someone who knows her must recognise her instantly.";
+  "This is a real photo of a real person, and she must stay unmistakably herself: the same bone structure, face shape, jaw, eye shape and size, nose, lip shape, natural skin tone (never lighter, whiter or a different undertone), freckles, moles, age and expression, and the same head angle. Do not slim her face, enlarge her eyes, reshape her nose or turn her into a model. Someone who knows her must recognise her instantly.";
 
 const STRENGTH = {
-  1: "Everyday, no-makeup makeup: very sheer and skin-like, as if she is wearing almost nothing. Colour is barely there.",
-  2: "Soft day-to-evening makeup: a little more definition than everyday, still sheer and blended, nothing harsh.",
-  3: "Evening makeup: more depth on the eyes and a richer lip, but still elegant and refined, like a red-carpet makeup artist, never theatrical.",
+  1: "Natural glam: she looks like herself on her very best day, fresh and polished.",
+  2: "Soft glam: polished and defined, ready for a date or a dinner.",
+  3: "Full evening glam: red-carpet polished, still elegant and right for her, never theatrical.",
+} as const;
+
+const LASHES = {
+  1: "curled lashes with two coats of lengthening mascara",
+  2: "full, fluttery lashes: mascara plus a few individual lashes at the outer corners",
+  3: "soft, wispy false lashes that suit her eye shape, fuller at the outer corners",
 } as const;
 
 function glamPrompt(b: z.infer<typeof Glam>) {
+  const step = (b.step ?? 2) as 1 | 2 | 3;
   const p = b.placement;
   const where = [
-    p?.lid && `a sheer wash of ${p.lid.name.toLowerCase()} on the eyelids only`,
-    p?.crease && `a soft ${p.crease.name.toLowerCase()} shadow blended into the crease`,
-    p?.blush && `a light sheer flush of ${p.blush.name.toLowerCase()} on the apples of the cheeks, diffused into the skin with no edges`,
-    p?.contour && `a barely visible soft shadow of ${p.contour.name.toLowerCase()} just under the cheekbones`,
-    p?.highlight && "a subtle glow on the tops of the cheekbones",
+    p?.lid && `${p.lid.name.toLowerCase()} eyeshadow on the lids`,
+    p?.crease && `${p.crease.name.toLowerCase()} blended softly into the crease`,
+    p?.blush && `${p.blush.name.toLowerCase()} blush on the cheeks, blended with no edges`,
+    p?.contour && `a soft ${p.contour.name.toLowerCase()} contour under the cheekbones, blended invisibly`,
+    p?.highlight && "a soft glow on the tops of the cheekbones",
   ].filter(Boolean);
-  const oldList = !p && b.shades?.length ? `Softly use these shades on the eyes and cheeks: ${b.shades.map((x) => x.name).join(", ")}.` : "";
+  const oldList = !p && b.shades?.length ? `Use these shades on the eyes and cheeks: ${b.shades.map((x) => x.name).join(", ")}.` : "";
   return [
-    "Retouch this photo so this exact woman is wearing beautiful, wearable makeup, the way a top makeup artist would do it for a natural-light beauty photo.",
+    "Give this woman a complete professional makeover, as a top makeup artist and hairstylist would for a beauty shoot, then show the finished result in this same photo.",
     SAME_FACE,
-    "Also keep her hair (including strands across her face), pose, clothing, lighting, background and framing exactly the same. Only add makeup.",
-    STRENGTH[(b.step ?? 2) as 1 | 2 | 3],
-    `Lips: ${b.lips.name.toLowerCase()}, following her natural lip line, soft satin finish.`,
-    `Eyes: ${LINER[b.liner]} in ${b.linerShade.name.toLowerCase()}, natural-looking mascara and her own brows, gently groomed.`,
-    where.length ? `Cheeks and eyes: ${where.join("; ")}.` : oldList,
-    "Each colour stays only in its own place. Keep her real skin texture and pores visible: thin, skin-like base, no heavy foundation, no plastic smoothing, no airbrushed look.",
-    "Avoid: bright or saturated circles of blush, stripes of contour, thick or graphic liner, false lashes, glitter, colour on the brow bone, overdrawn lips, and anything costume-like.",
-    "Photorealistic, high resolution, sharp focus on the eyes, same framing as the original.",
+    STRENGTH[step],
+    "Skin: prep and a light foundation exactly matched to her own skin tone, with concealer under the eyes and over any redness or dark spots. Even, bright, healthy and luminous, never dull, grey or flat; real skin, not plastic or airbrushed.",
+    "Brows: groomed, brushed up and softly filled in a shade that matches her hair, keeping her natural brow shape.",
+    `Eyes: ${LINER[b.liner]} in ${b.linerShade.name.toLowerCase()}, and ${LASHES[step]}.`,
+    where.length ? `Colour: ${where.join("; ")}.` : oldList,
+    `Lips: ${b.lips.name.toLowerCase()}, neatly defined along her natural lip line, satin finish.`,
+    b.hair
+      ? `Hair: restyle her hair as "${b.hair.name}" (${b.hair.how}), keeping her natural hair colour. Her face is fully visible, with no strands across it.`
+      : "Hair: style her hair beautifully, smooth and polished with movement, keeping her natural colour and length. Her face is fully visible, with no strands across it.",
+    "Keep her pose, clothing and framing. Soft, flattering beauty lighting on her face; the background can be tidied but stays the same place.",
+    "Avoid: lighter or whiter skin, harsh contour stripes, round blush circles, glitter, costume-like or clown-like colour.",
+    "Photorealistic, high resolution, sharp focus on the eyes.",
   ]
     .filter(Boolean)
     .join(" ");
@@ -117,7 +135,9 @@ function outfitPrompt(b: z.infer<typeof Outfit>) {
       ? "Edit this full-length photo: change only her clothes, shoes and jewellery, as a head-to-toe fashion editorial photo of this exact woman. Keep her body shape, height, proportions and pose exactly as they are, and show the whole outfit from head to toe."
       : "Edit this photo into a fashion editorial portrait of this exact woman, framed from the waist up, as if the camera stepped back.",
     SAME_FACE,
-    "Keep her hair and her makeup as they are; do not add makeup.",
+    b.makeover
+      ? "The second image is her after her makeover: give her exactly that face, makeup and hairstyle."
+      : "Keep her hair and her makeup as they are.",
     `Dress her in ${guide.photoOutfit}.`,
     `Use colours from her palette: ${colours}. Jewellery in ${b.metal.toLowerCase()}.`,
     "Real, wearable clothes in natural fabrics that drape and fit like real garments, styled like a quiet-luxury fashion brand lookbook: simple, refined, not a costume. Tasteful and fully clothed. Soft, flattering natural light, a plain warm neutral background, photorealistic, real skin texture, high resolution, sharp focus on her face.",
@@ -129,7 +149,8 @@ const fail = (status: number, error: string) => Response.json({ error }, { statu
 export async function POST(request: Request) {
   if (!previewAllowed(request)) return fail(403, "invite_only");
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  if (tooMany(ip)) return fail(429, "busy");
+  // The visitor limit only applies on the live site, not while you test on your own computer.
+  if (process.env.VERCEL && tooMany(ip)) return fail(429, "busy");
 
   let body: z.infer<typeof Body>;
   try {
@@ -147,7 +168,8 @@ export async function POST(request: Request) {
     const prompt = body.kind === "glam" ? glamPrompt(body) : outfitPrompt(body);
     const model = body.kind === "glam" ? MAKEUP_MODEL : OUTFIT_MODEL;
     const aspectRatio = body.kind === "outfit" && body.fullBody ? "2:3" : portrait(model);
-    const image = await editImage({ model, prompt, photoDataUrl: body.photo, aspectRatio });
+    const extra = body.kind === "outfit" && body.makeover ? [body.makeover] : [];
+    const image = await editImage({ model, prompt, photoDataUrl: body.photo, references: extra, aspectRatio });
     if (!image) return fail(422, "no_image");
     return Response.json({ ok: true, image });
   } catch (error) {

@@ -114,11 +114,25 @@ function sharpen(canvas: HTMLCanvasElement, amount: number) {
   ctx.putImageData(img, 0, 0);
 }
 
+/** MediaPipe prints harmless "INFO: ..." notes through console.error; keep them out of the error overlay. */
+function quietly<T>(fn: () => T): T {
+  const original = console.error;
+  console.error = (...args: unknown[]) => {
+    if (typeof args[0] === "string" && args[0].startsWith("INFO:")) return;
+    original(...args);
+  };
+  try {
+    return fn();
+  } finally {
+    console.error = original;
+  }
+}
+
 /** Returns null when no single, clear face is found. */
 export async function makeTryOnData(file: Blob): Promise<TryOnData | null> {
   try {
     const [mapper, img] = await Promise.all([loadFaceMapper(), loadSource(file)]);
-    const face = mapper.detect(img).faceLandmarks[0];
+    const face = quietly(() => mapper.detect(img)).faceLandmarks[0];
     if (!face || face.length < POINT_COUNT) return null;
 
     const W = img.width;

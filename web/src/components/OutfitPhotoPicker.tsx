@@ -44,9 +44,9 @@ export function OutfitPhotoPicker({ current, onPick }: { current?: string; onPic
         )}
       </div>
       <div className="min-w-0">
-        <p className="font-medium">{current ? "Your outfit photo is ready" : "For the best outfit pictures, add a full-length photo"}</p>
+        <p className="font-medium">{current ? "Your full-length photo is added" : "Optional: a full-length photo for your outfit picture"}</p>
         <p id={`${id}-hint`} className="mt-1 text-[15px] text-taupe">
-          Head to toe, facing the camera, in good light and fitted clothes (ask a friend, or use a mirror or timer). Without it, we use your selfie.
+          Head to toe, facing the camera, in good light and fitted clothes (ask a friend, or use a mirror or timer). Without it, we dress you from your selfie.
         </p>
         <div className="mt-2 flex flex-wrap gap-x-5">
           <button

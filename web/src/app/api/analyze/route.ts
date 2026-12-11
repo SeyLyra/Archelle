@@ -30,7 +30,8 @@ const fail = (status: number, error: string) => Response.json({ error }, { statu
 export async function POST(request: Request) {
   if (!previewAllowed(request)) return fail(403, "invite_only");
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  if (tooMany(ip)) return fail(429, "busy");
+  // The visitor limit only applies on the live site, not while you test on your own computer.
+  if (process.env.VERCEL && tooMany(ip)) return fail(429, "busy");
 
   let body: z.infer<typeof Body>;
   try {
