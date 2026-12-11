@@ -301,7 +301,8 @@ function TryOnLive({
             lips: lipShade,
             liner,
             linerShade: report.tryOn.liner,
-            shades: look.shades.filter((x) => x.hex !== lipShade.hex).slice(0, 6),
+            step: lookIndex + 1,
+            placement: placementFor(look),
             eyeShape: keys?.eyeShape,
           }}
           onUsed={glam.onUsed}
@@ -314,4 +315,11 @@ function TryOnLive({
       </p>
     </div>
   );
+}
+
+/** Where each shade of a look goes, so the AI paints one colour per spot instead of guessing. */
+function placementFor(look: Report["looks"][number]) {
+  const named = (hex?: string) => (hex ? look.shades.find((x) => x.hex === hex) ?? { name: "Soft", hex } : undefined);
+  const c = look.chart;
+  return { blush: named(c.blush), contour: named(c.contour), lid: named(c.lid), crease: named(c.crease), highlight: c.highlight };
 }

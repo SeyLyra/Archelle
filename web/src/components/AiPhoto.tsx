@@ -31,7 +31,7 @@ const MESSAGES: Record<string, string> = {
   no_image: "This photo didn't work. Try making your report again with a clear, front-facing selfie.",
 };
 
-/** An AI picture of her, made from her own selfie through Gemini: full glam or an outfit. */
+/** An AI picture of her, made from her own selfie through an AI image model: full glam or an outfit. */
 export function AiPhoto(props: Props) {
   return usePdfMode() ? <AiPhotoPrint {...props} /> : <AiPhotoLive {...props} />;
 }

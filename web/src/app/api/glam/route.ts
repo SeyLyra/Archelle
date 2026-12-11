@@ -7,8 +7,16 @@ import { OUTFITS } from "@/lib/outfits";
 export const runtime = "nodejs";
 export const maxDuration = 120;
 
-/** Gemini image model on OpenRouter. About 4–7 US cents per picture. */
-const MODEL = process.env.GLAM_MODEL || "google/gemini-3.1-flash-image";
+/**
+ * Image models on OpenRouter. Only models with a zero-data-retention endpoint work here,
+ * because every call asks for one (see PRIVATE in lib/openrouter). Without one the call is refused.
+ * Today that is Krea and Microsoft MAI (besides Google, which we avoid).
+ */
+const MAKEUP_MODEL = process.env.GLAM_MODEL || "krea/k3-edit";
+const OUTFIT_MODEL = process.env.OUTFIT_MODEL || process.env.GLAM_MODEL || "krea/k3-edit";
+
+/** Microsoft MAI has no 4:5, so it gets the nearest portrait shape. */
+const portrait = (model: string) => (model.startsWith("microsoft/") ? "3:4" : "4:5");
 
 const Name = z.string().regex(/^[A-Za-z][A-Za-z' -]{0,39}$/);
 const Hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
@@ -23,7 +31,14 @@ const Glam = z.object({
   lips: Shade,
   liner: z.enum(["wing", "line", "smudge", "none"]),
   linerShade: Shade,
-  shades: z.array(Shade).max(6),
+  /** 1 everyday, 2 day-to-night, 3 evening: how strong the makeup should be. */
+  step: z.number().int().min(1).max(3).optional(),
+  /** One shade per spot, from the look's face chart. */
+  placement: z
+    .object({ blush: Shade.optional(), contour: Shade.optional(), lid: Shade.optional(), crease: Shade.optional(), highlight: z.boolean() })
+    .optional(),
+  /** Older clients sent a plain list of shades. */
+  shades: z.array(Shade).max(6).optional(),
   eyeShape: z.enum(EYE_SHAPE_KEYS).optional(),
 });
 
@@ -59,16 +74,31 @@ const LINER: Record<z.infer<typeof Glam>["liner"], string> = {
   none: "no eyeliner, only mascara",
 };
 
+const STRENGTH = {
+  1: "Everyday, no-makeup makeup: very sheer and skin-like, as if she is wearing almost nothing. Colour is barely there.",
+  2: "Soft day-to-evening makeup: a little more definition than everyday, still sheer and blended, nothing harsh.",
+  3: "Evening makeup: more depth on the eyes and a richer lip, but still elegant and refined, like a red-carpet makeup artist, never theatrical.",
+} as const;
+
 function glamPrompt(b: z.infer<typeof Glam>) {
-  const shades = b.shades.map((s) => `${s.name} (${s.hex})`).join(", ");
+  const p = b.placement;
+  const where = [
+    p?.lid && `a sheer wash of ${p.lid.name.toLowerCase()} on the eyelids only`,
+    p?.crease && `a soft ${p.crease.name.toLowerCase()} shadow blended into the crease`,
+    p?.blush && `a light sheer flush of ${p.blush.name.toLowerCase()} on the apples of the cheeks, diffused into the skin with no edges`,
+    p?.contour && `a barely visible soft shadow of ${p.contour.name.toLowerCase()} just under the cheekbones`,
+    p?.highlight && "a subtle glow on the tops of the cheekbones",
+  ].filter(Boolean);
+  const oldList = !p && b.shades?.length ? `Softly use these shades on the eyes and cheeks: ${b.shades.map((x) => x.name).join(", ")}.` : "";
   return [
-    "Edit this photo: apply professional, polished makeup to this exact woman, as a beauty editorial retouch.",
-    "Keep her identity exactly the same: the same face shape, eye shape, nose, lips shape, skin tone, freckles and moles, hair, expression, pose, clothing, lighting and background. Do not slim, reshape, age, de-age or change her ethnicity. Keep real skin texture; no plastic smoothing.",
-    `The look is "${b.look}".`,
-    `Lips: ${b.lips.name} (${b.lips.hex}), neatly defined, satin finish.`,
-    `Eyes: ${LINER[b.liner]} in ${b.linerShade.name} (${b.linerShade.hex}), with defined lashes and groomed brows.`,
-    shades ? `Use these shades for eyeshadow, blush and contour, softly blended: ${shades}.` : "",
-    "Even, luminous skin with a natural finish, soft highlight on the top of the cheekbones.",
+    "Retouch this photo so this exact woman is wearing beautiful, wearable makeup, the way a top makeup artist would do it for a natural-light beauty photo.",
+    "Keep her identity exactly the same: the same face shape, eye shape, nose, lip shape, skin tone, freckles and moles, hair, expression, pose, clothing, lighting and background. Do not slim, reshape, age, de-age or change her ethnicity.",
+    STRENGTH[(b.step ?? 2) as 1 | 2 | 3],
+    `Lips: ${b.lips.name.toLowerCase()}, following her natural lip line, soft satin finish.`,
+    `Eyes: ${LINER[b.liner]} in ${b.linerShade.name.toLowerCase()}, natural-looking mascara and her own brows, gently groomed.`,
+    where.length ? `Cheeks and eyes: ${where.join("; ")}.` : oldList,
+    "Each colour stays only in its own place. Keep her real skin texture and pores visible: thin, skin-like base, no heavy foundation, no plastic smoothing, no airbrushed look.",
+    "Avoid: bright or saturated circles of blush, stripes of contour, thick or graphic liner, false lashes, glitter, colour on the brow bone, overdrawn lips, and anything costume-like.",
     "Photorealistic, high resolution, sharp focus on the eyes, same framing as the original.",
   ]
     .filter(Boolean)
@@ -82,10 +112,10 @@ function outfitPrompt(b: z.infer<typeof Outfit>) {
     b.fullBody
       ? "Edit this full-length photo: change only her clothes, shoes and jewellery, as a head-to-toe fashion editorial photo of this exact woman. Keep her body shape, height, proportions and pose exactly as they are, and show the whole outfit from head to toe."
       : "Edit this photo into a fashion editorial portrait of this exact woman, framed from the waist up, as if the camera stepped back.",
-    "Keep her identity exactly the same: the same face, features, skin tone, hair, expression and makeup. Do not slim, reshape, age, de-age or change her ethnicity.",
+    "Keep her identity exactly the same: the same face, features, skin tone, hair, expression and makeup. Do not slim, reshape, age, de-age or change her ethnicity. Do not add or change makeup.",
     `Dress her in ${guide.photoOutfit}.`,
     `Use colours from her palette: ${colours}. Jewellery in ${b.metal.toLowerCase()}.`,
-    "Tasteful and fully clothed. Soft, flattering studio light, a plain warm neutral background, photorealistic, high resolution, sharp focus on her face.",
+    "Real, wearable clothes in natural fabrics that drape and fit like real garments, styled like a quiet-luxury fashion brand lookbook: simple, refined, not a costume. Tasteful and fully clothed. Soft, flattering natural light, a plain warm neutral background, photorealistic, real skin texture, high resolution, sharp focus on her face.",
   ].join(" ");
 }
 
@@ -110,7 +140,9 @@ export async function POST(request: Request) {
 
   try {
     const prompt = body.kind === "glam" ? glamPrompt(body) : outfitPrompt(body);
-    const image = await editImage({ model: MODEL, prompt, photoDataUrl: body.photo, aspectRatio: body.kind === "outfit" && body.fullBody ? "2:3" : "4:5" });
+    const model = body.kind === "glam" ? MAKEUP_MODEL : OUTFIT_MODEL;
+    const aspectRatio = body.kind === "outfit" && body.fullBody ? "2:3" : portrait(model);
+    const image = await editImage({ model, prompt, photoDataUrl: body.photo, aspectRatio });
     if (!image) return fail(422, "no_image");
     return Response.json({ ok: true, image });
   } catch (error) {

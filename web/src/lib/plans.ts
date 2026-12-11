@@ -18,7 +18,7 @@ export const PLANS: Record<PlanKey, { name: string; short: string; price: number
       "Your colour drape: your own photo in your best and worst colours",
       "Your face shape, eyes, lips, brows and contrast",
       "Your 12-colour palette",
-      "3 makeup looks with face charts in your shades",
+      "3 makeup looks, painted onto your own photo",
       "Try each look on your own photo",
       "3 hairstyles for your face, and your shopping shade list",
     ],

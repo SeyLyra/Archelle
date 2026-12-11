@@ -1,4 +1,4 @@
-// Small client for OpenRouter (https://openrouter.ai), which runs both Claude and Gemini for Archelle.
+// Small client for OpenRouter (https://openrouter.ai), which runs Claude and the image models for Archelle.
 // The key comes from the OPENROUTER_API_KEY environment variable and never reaches the browser.
 
 const BASE = "https://openrouter.ai/api/v1";
@@ -16,8 +16,8 @@ export class OpenRouterError extends Error {
  * Privacy for every call: only providers that don't train on the data (data_collection: deny)
  * and only Zero Data Retention endpoints (zdr). If no such endpoint is up, the call fails
  * rather than falling back to one that keeps photos.
- * For Claude this means Google Vertex (no retention). For Gemini images, Google's ZDR endpoint
- * keeps a "safety retention" copy only for abuse checks, unless the account is set to "ZDR only".
+ * For Claude this means Google Vertex (no retention). For pictures, only image models listed at
+ * openrouter.ai/api/v1/endpoints/zdr work (Krea and Microsoft MAI as of December 2026).
  */
 const PRIVATE = { zdr: true, data_collection: "deny" } as const;
 

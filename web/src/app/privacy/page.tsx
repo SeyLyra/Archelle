@@ -45,7 +45,7 @@ export default function PrivacyPage() {
       <ul>
         <li>OpenRouter, which routes the request to the AI provider,</li>
         <li>Anthropic (Claude), which writes your analysis,</li>
-        <li>Google (Gemini), which makes the AI pictures.</li>
+        <li>an AI image service (currently Krea or Microsoft), which makes the AI pictures.</li>
       </ul>
       <p>
         We ask these services not to store your photos or use them for training, and to use only providers that do not
