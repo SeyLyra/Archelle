@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "prebuild": "node scripts/copy-mediapipe.mjs",
-    "predev": "node scripts/copy-mediapipe.mjs"
+    "predev": "node scripts/copy-mediapipe.mjs",
+    "check-ai": "node scripts/check-ai.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",

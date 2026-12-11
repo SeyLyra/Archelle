@@ -22,6 +22,13 @@ npm run dev
 
 Then open http://localhost:3000.
 
+If photo analysis says it isn't switched on, run this in the `web` folder. It checks your key, credits and
+privacy settings and tells you what to fix (it never prints your key):
+
+```bash
+npm run check-ai
+```
+
 To try the paid report without a payment step, open
 http://localhost:3000/report/create?archetype=velvet-siren&plan=signature
 (change `velvet-siren` to any archetype).
