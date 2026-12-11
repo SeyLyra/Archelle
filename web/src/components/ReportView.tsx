@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BeginButton } from "@/components/BeginButton";
-import { ColourDrape } from "@/components/ColourDrape";
-import { FaceChart } from "@/components/FaceChart";
+import { ColourDrape, DrapePortrait } from "@/components/ColourDrape";
+import { LookPhoto } from "@/components/LookPhoto";
 import { DownloadPdf } from "@/components/DownloadPdf";
 import { ForgetReport } from "@/components/ForgetReport";
 import { AiPhoto, type AiPhotoKind } from "@/components/AiPhoto";
@@ -315,8 +315,8 @@ export function ReportView({
         <ColourDrape
           best={report.drape.best}
           avoid={report.drape.avoid}
-          photo={photo}
-          shape={report.faceShape.key}
+          face={photo ? { src: photo, kind: "photo" } : art ? { src: art, kind: "art" } : null}
+          own={Boolean(photo)}
         />
       </section>
 
@@ -462,14 +462,14 @@ export function ReportView({
               <p className="mt-1 text-[15px] text-espresso/80">
                 {look.occasion}
               </p>
-              <div className="mt-6 grid items-center gap-6 sm:grid-cols-[200px_1fr]">
-                <div className="mx-auto w-[230px] rounded-card bg-ivory p-3 sm:w-[200px]">
-                  <FaceChart
-                    shape={report.faceShape.key}
-                    plan={look.chart}
-                    label={`Face chart for ${look.name}`}
-                  />
-                </div>
+              <div
+                className={`mt-6 grid items-center gap-6 ${tryOn ? "sm:grid-cols-[220px_1fr]" : ""}`}
+              >
+                {tryOn && (
+                  <div className="mx-auto w-[240px] sm:w-[220px]">
+                    <LookPhoto report={report} data={tryOn} look={look} />
+                  </div>
+                )}
                 <div>
                   <p className="label-caps text-espresso">Where it goes</p>
                   <ul className="mt-3 grid gap-1.5 text-[15px]">
@@ -534,24 +534,20 @@ export function ReportView({
               your face shape. Drag to compare before and after, and tap to
               switch shades.
             </p>
-            <div className="mt-8 grid grid-cols-2 gap-4">
-              <figure className="rounded-card bg-cream p-4">
-                <FaceChart shape={report.faceShape.key} label="Before" />
-                <figcaption className="mt-2 text-center text-[14px] text-espresso">
-                  Before
+            {art && (
+              <figure className="mt-8 grid items-center gap-6 rounded-card bg-cream p-5 sm:grid-cols-[180px_1fr] sm:p-6">
+                <div className="mx-auto w-[180px]">
+                  <DrapePortrait hex={report.looks[2].shades[0].hex} face={{ src: art, kind: "art" }} />
+                </div>
+                <figcaption className="text-[16px]">
+                  <span className="label-caps block text-gold-deep">In your report</span>
+                  <span className="mt-2 block">
+                    Your own selfie, with {report.looks.map((l) => l.name).join(", ").replace(/, ([^,]*)$/, " and $1")}{" "}
+                    painted on, plus close-ups of your eyes, lips and cheeks.
+                  </span>
                 </figcaption>
               </figure>
-              <figure className="rounded-card bg-cream p-4">
-                <FaceChart
-                  shape={report.faceShape.key}
-                  plan={report.looks[2].chart}
-                  label={`After: ${report.looks[2].name}`}
-                />
-                <figcaption className="mt-2 text-center text-[14px] text-espresso">
-                  After · {report.looks[2].name}
-                </figcaption>
-              </figure>
-            </div>
+            )}
           </>
         ) : tryOn ? (
           <>

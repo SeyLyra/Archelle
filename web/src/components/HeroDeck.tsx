@@ -1,7 +1,5 @@
 import Image from "next/image";
-import { archetypePlan } from "@/components/ArchetypePlate";
 import { artFor } from "@/components/ArchetypeArt";
-import { FaceChart } from "@/components/FaceChart";
 import { getArchetype } from "@/lib/archetypes";
 
 const FAN = [
@@ -19,9 +17,11 @@ export function HeroDeck({ className = "" }: { className?: string }) {
     const a = getArchetype("champagne-classic")!;
     return (
       <div className={`relative flex items-center justify-center overflow-hidden bg-cream ${className}`}>
-        <div className="flex aspect-square h-[70%] items-center justify-center rounded-full bg-ivory shadow-soft">
-          <FaceChart shape="oval" plan={archetypePlan(a)} label="Illustrated face chart wearing The Heiress look" className="w-[62%]" />
-        </div>
+        <div
+          className="aspect-square h-[60%] rounded-full shadow-soft"
+          style={{ background: `conic-gradient(${a.palette.join(", ")}, ${a.palette[0]})` }}
+          aria-hidden="true"
+        />
       </div>
     );
   }

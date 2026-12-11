@@ -1,6 +1,4 @@
 import Image from "next/image";
-import { FaceChart } from "@/components/FaceChart";
-import { archetypePlan, luminance } from "@/components/ArchetypePlate";
 import { ARCHETYPES, type Archetype } from "@/lib/archetypes";
 
 const NUMERALS = [
@@ -42,6 +40,15 @@ function Gem({ on, colour }: { on: boolean; colour: string }) {
  * type line and text box. Uses the character art when it has been added; until then,
  * the archetype's face chart in its own shades.
  */
+export function luminance(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** The archetype's own makeup, drawn in its palette. */
 export function ArchetypeCard({
   archetype: a,
   art,
@@ -121,9 +128,10 @@ export function ArchetypeCard({
             ) : (
               <div className="flex size-full items-center justify-center">
                 <Sparkles />
-                <div className="relative flex aspect-square w-[72%] items-center justify-center overflow-hidden rounded-full bg-ivory/90 p-[5%] shadow-[0_0_0_0.5cqw_rgba(184,151,106,0.7)]">
-                  <FaceChart shape="oval" plan={archetypePlan(a)} label="" className="!h-full !w-auto" />
-                </div>
+                <div
+                  className="relative aspect-square w-[56%] rounded-full shadow-[0_0_0_0.5cqw_rgba(184,151,106,0.7)]"
+                  style={{ background: `conic-gradient(${a.palette.join(", ")}, ${a.palette[0]})` }}
+                />
               </div>
             )}
             {/* foil shine */}
