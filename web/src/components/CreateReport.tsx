@@ -193,11 +193,11 @@ export function CreateReport() {
       {step === "intro" && (
         <section className="rise">
           <h1 ref={headingRef} tabIndex={-1} className="mt-4 font-serif text-[44px] font-medium leading-[1.05] outline-none sm:text-[56px]">
-            Your colours, read from your photos.
+            Your personal report, made from your photos.
           </h1>
           <p className="mt-4 max-w-[46ch] text-[17px] text-taupe">
-            Three quick questions and a selfie or two. We read your undertone, colour season and face shape, and build a
-            report around your archetype.
+            Three quick questions and a selfie or two. From them we find your undertone, colour season and face shape,
+            then build your whole report: palette, makeup looks, hairstyles, shade list and golden rules.
           </p>
           <ul className="mt-8 grid gap-3 text-[16px]">
             {[
@@ -388,7 +388,7 @@ export function CreateReport() {
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-8">
             <button type="button" className={primary} onClick={analyse}>
-              Read my colours
+              Create my report
             </button>
             <button type="button" className={quiet} onClick={() => setStep("questions")}>
               Back
@@ -400,9 +400,9 @@ export function CreateReport() {
       {step === "reading" && (
         <section className="fade-in flex min-h-[50vh] flex-col items-center justify-center text-center" aria-live="polite">
           <h1 ref={headingRef} tabIndex={-1} className="font-serif text-[36px] font-medium italic leading-tight outline-none">
-            Reading your colours…
+            Creating your report…
           </h1>
-          <p className="mt-3 text-[17px] text-taupe">Undertone, season, face shape. This takes about half a minute.</p>
+          <p className="mt-3 text-[17px] text-taupe">Reading your undertone, season and face shape, then choosing your palette, looks and hair. About half a minute.</p>
           <div className="mt-10 h-px w-40 overflow-hidden bg-line" aria-hidden="true">
             <div className="reading-line h-full w-1/3 bg-gold" />
           </div>
