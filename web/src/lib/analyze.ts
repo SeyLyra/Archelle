@@ -3,6 +3,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import { chatJson, hasOpenRouter } from "./openrouter";
 import { BROW_KEYS, CONTRAST_KEYS, EYE_SHAPE_KEYS, LIP_KEYS } from "./report-features";
 import { FACE_SHAPE_KEYS, SEASON_KEYS, UNDERTONE_KEYS } from "./report-library";
 
@@ -117,9 +118,27 @@ export class AnalysisRefused extends Error {}
 
 let client: Anthropic | null = null;
 
-export async function analysePhotos(photos: string[], answers: QuickAnswers): Promise<AnalysisResult> {
-  client ??= new Anthropic();
+function answersText(answers: QuickAnswers) {
+  return `Her answers:\n- ${ANSWER_TEXT[answers.jewellery]}\n- ${ANSWER_TEXT[answers.sun]}\n- ${ANSWER_TEXT[answers.veins]}`;
+}
 
+/** Reads the photos with Claude: through OpenRouter when OPENROUTER_API_KEY is set, otherwise the Anthropic API. */
+export async function analysePhotos(photos: string[], answers: QuickAnswers): Promise<AnalysisResult> {
+  if (hasOpenRouter()) {
+    const { text, refused } = await chatJson({
+      model: "anthropic/claude-opus-5.5",
+      system: SYSTEM,
+      photos,
+      text: answersText(answers),
+      schema: SCHEMA,
+      effort: "medium",
+    });
+    if (refused) throw new AnalysisRefused("The analysis was declined");
+    if (!text) throw new Error("No analysis returned");
+    return Result.parse(JSON.parse(text));
+  }
+
+  client ??= new Anthropic();
   const response = await client.beta.messages.create({
     model: "claude-opus-5-5",
     max_tokens: 16000,
@@ -135,10 +154,7 @@ export async function analysePhotos(photos: string[], answers: QuickAnswers): Pr
             type: "image" as const,
             source: { type: "base64" as const, media_type: "image/jpeg" as const, data },
           })),
-          {
-            type: "text",
-            text: `Her answers:\n- ${ANSWER_TEXT[answers.jewellery]}\n- ${ANSWER_TEXT[answers.sun]}\n- ${ANSWER_TEXT[answers.veins]}`,
-          },
+          { type: "text", text: answersText(answers) },
         ],
       },
     ],
@@ -150,7 +166,6 @@ export async function analysePhotos(photos: string[], answers: QuickAnswers): Pr
   return Result.parse(JSON.parse(text.text));
 }
 
-/** Deterministic result for local tests (ARCHELLE_FAKE_SERVICES=1). */
 export function fakeAnalysis(): AnalysisResult {
   return {
     photo_ok: true,

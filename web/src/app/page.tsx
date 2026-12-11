@@ -1,6 +1,7 @@
 import { BeginButton } from "@/components/BeginButton";
-import { EditorialPhoto } from "@/components/EditorialPhoto";
 import { ExampleResult } from "@/components/ExampleResult";
+import { HeroDeck } from "@/components/HeroDeck";
+import { ReportPeek } from "@/components/ReportPeek";
 import { NameStrip } from "@/components/NameStrip";
 import { Wordmark } from "@/components/Wordmark";
 import { ESSENCES, INTENSITIES } from "@/lib/archetypes";
@@ -30,13 +31,7 @@ export default function Home() {
       <main>
         {/* First viewport */}
         <section className="mx-auto grid max-w-[1200px] lg:min-h-[calc(100svh-64px)] lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-16 lg:px-12 lg:pb-12">
-          <EditorialPhoto
-            src="/images/hero.jpg"
-            alt="Close-up portrait of a woman in soft natural light"
-            priority
-            sizes="(min-width: 1024px) 560px, 100vw"
-            className="fade-in h-[40svh] min-h-[280px] max-h-[440px] w-full lg:order-2 lg:h-[min(76svh,720px)] lg:max-h-none lg:rounded-card"
-          />
+          <HeroDeck className="fade-in h-[46svh] min-h-[320px] max-h-[460px] w-full lg:order-2 lg:h-[min(76svh,720px)] lg:max-h-none lg:rounded-card" />
 
           <div className="px-6 pt-8 pb-12 sm:px-12 lg:order-1 lg:p-0">
             <h1
@@ -101,6 +96,8 @@ export default function Home() {
             <ExampleResult slug="champagne-classic" />
           </div>
         </section>
+
+        <ReportPeek />
 
         {/* Close */}
         <section className="border-t border-line">

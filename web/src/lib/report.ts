@@ -97,6 +97,7 @@ export const REPORT_CONTENTS = [
   "Your 12-colour palette",
   "3 makeup looks with face charts in your shades",
   "Try each look on your own photo: liner, lips and blush",
+  "A photo-real full-glam picture of you, made by AI",
   "3 hairstyles for your face",
   "Your shade list for shopping",
 ];

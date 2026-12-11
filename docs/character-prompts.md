@@ -4,21 +4,25 @@ Make one picture per archetype. Copy the **style line** and the **character line
 
 ## How to use
 
-- **ChatGPT (image) or Gemini:** paste the style line, then the character line. Ask for a **tall portrait (2:3)**.
-- **Midjourney:** paste both lines, then add `--ar 2:3 --style raw --v 7`.
+These pictures go inside the **art window of each collector card**, so they are **square**.
+
+- **ChatGPT (image) or Gemini:** paste the style line, then the character line. Ask for a **square picture (1:1)**.
+- **Midjourney:** paste both lines, then add `--ar 1:1 --niji 6` (anime look) or `--ar 1:1 --v 7` (painted look).
 - Make 4 versions of each and pick your favourite. Use the same tool for all 12 so the style matches.
-- Check each picture: no text, no extra fingers, no logos, and no one who looks like a famous person.
-  If someone looks like a celebrity, make it again.
-- Save each as the file name shown (JPG or PNG, at least 1200 px tall) and send them to Claude.
-  They go in `web/public/images/archetypes/`.
+- Check each picture: no text, no extra fingers, no logos, no card frame, and no one who looks like a
+  famous person or a known game or anime character. If they do, make it again.
+- Save each as the file name shown (JPG or PNG, at least 1200 × 1200 px) and send them to Claude.
+  They go in `web/public/images/archetypes/` and appear on the cards by themselves.
 
 ## Style line (use with every character)
 
-> Dreamy ethereal fantasy portrait of one adult woman, waist-up, facing the viewer, soft painterly
-> realism like a modern tarot illustration, quiet luxury mood, warm ivory and espresso tones with
-> soft antique-gold light, delicate gold celestial details (tiny stars, fine gold line ornaments),
-> soft focus, gentle film grain, elegant and calm, plain softly lit background, no text, no letters,
-> no logo, no frame.
+> Original anime-style fantasy trading-card illustration of one adult woman as a powerful magical
+> heroine, glossy cel-shaded anime art with painterly detail, dramatic dynamic pose with one hand
+> reaching toward the viewer, ornate fantasy costume with flowing fabric, feathers, jewellery and
+> metallic armour details, glowing magical effects around her hands, swirling sparks, embers and
+> light particles, dramatic sky background with magical bursts of light, strong rim lighting, rich
+> saturated colours, highly detailed collectible game-card art, striking glamorous makeup clearly
+> visible, fully clothed and tasteful, no text, no letters, no logo, no card frame, no border.
 
 ## The 12 characters
 

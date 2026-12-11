@@ -1,5 +1,6 @@
 "use client";
 
+import { GlamPhoto } from "@/components/GlamPhoto";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { TryOnData } from "@/lib/face-map";
 import { boxAround, fitAspect, paintLook, REGION, type LinerStyle } from "@/lib/makeup-render";
@@ -236,6 +237,16 @@ export function TryOn({ report, data }: { report: Report; data: TryOnData }) {
           )}
         </div>
       )}
+
+      <GlamPhoto
+        photo={data.photo}
+        look={look.name}
+        lips={lipShade}
+        liner={liner}
+        linerShade={report.tryOn.liner}
+        shades={look.shades.filter((s) => s.hex !== lipShade.hex)}
+        eyeShape={keys?.eyeShape}
+      />
 
       <p className="mt-6 text-[14px] text-taupe">
         A digital preview made on your device. Real products look a little different on skin; use it to choose, then trust the mirror.
