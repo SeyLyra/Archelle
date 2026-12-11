@@ -71,6 +71,8 @@ export type Report = {
   note?: string;
   features?: { eyeColour: string; hairColour: string; readings: FeatureReading[] };
   drape: { best: Swatch[]; avoid: Swatch[] };
+  /** Shades the try-on paints with. */
+  tryOn: { everyday: Swatch; statement: Swatch; liner: Swatch };
   palette: { group: string; colours: Swatch[] }[];
   avoidColours: Swatch[];
   metals: { best: string[]; note: string };
@@ -89,6 +91,7 @@ export const REPORT_CONTENTS = [
   "Your face shape, eyes, lips, brows and contrast, read from your photo",
   "Your 12-colour palette",
   "3 makeup looks with face charts in your shades",
+  "Try each look on your own photo: liner, lips and blush",
   "3 hairstyles for your face",
   "Your shade list for shopping",
 ];
@@ -214,6 +217,7 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
     faceShape: { key: analysis.faceShape, result: face.label, summary: face.summary, tips: face.tips },
     note: f?.note,
     features,
+    tryOn: { everyday: sw.nude, statement: sw.bold, liner: sw.liner },
     drape: {
       best: [season.palette.signature[0], season.palette.signature[1], season.palette.statement[0], season.palette.neutrals[1]],
       avoid: season.avoidColours,

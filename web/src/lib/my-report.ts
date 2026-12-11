@@ -1,13 +1,35 @@
 // The visitor's own report lives in this browser only (no accounts yet).
 import { getArchetype } from "./archetypes";
 import type { Analysis } from "./report";
+import { POINT_COUNT, type TryOnData } from "./face-map";
 import { BROW_KEYS, CONTRAST_KEYS, EYE_SHAPE_KEYS, LIP_KEYS, type Features } from "./report-features";
 import { FACE_SHAPE_KEYS, SEASON_KEYS, UNDERTONE_KEYS } from "./report-library";
 
 export const MY_REPORT_KEY = "archelle-report";
 
 /** photo: a small face crop for the colour drape, kept only in this browser. */
-export type SavedReport = { archetype: string; analysis: Analysis; createdAt: string; photo?: string };
+export type SavedReport = {
+  archetype: string;
+  analysis: Analysis;
+  createdAt: string;
+  photo?: string;
+  /** Face-centred photo and face points for the try-on. Only on this device. */
+  tryOn?: TryOnData;
+};
+
+function validTryOn(t: Partial<TryOnData> | undefined): TryOnData | undefined {
+  if (
+    !t ||
+    typeof t.photo !== "string" ||
+    !t.photo.startsWith("data:image/jpeg;base64,") ||
+    !Array.isArray(t.points) ||
+    t.points.length !== POINT_COUNT * 2 ||
+    !t.points.every((n) => typeof n === "number" && n >= -0.5 && n <= 1.5)
+  ) {
+    return undefined;
+  }
+  return { photo: t.photo, points: t.points };
+}
 
 const isIn = (list: readonly string[], v: unknown) => typeof v === "string" && list.includes(v);
 
@@ -40,6 +62,7 @@ export function loadMyReport(): SavedReport | null {
     return {
       ...r,
       photo: typeof r.photo === "string" && r.photo.startsWith("data:image/jpeg;base64,") ? r.photo : undefined,
+      tryOn: validTryOn(r.tryOn),
       analysis: {
         ...r.analysis,
         signs: (r.analysis.signs ?? []).filter((x) => typeof x === "string"),
@@ -57,7 +80,7 @@ export function saveMyReport(report: SavedReport) {
   } catch {
     // Storage nearly full: keep the report without the photo.
     try {
-      localStorage.setItem(MY_REPORT_KEY, JSON.stringify({ ...report, photo: undefined }));
+      localStorage.setItem(MY_REPORT_KEY, JSON.stringify({ ...report, photo: undefined, tryOn: undefined }));
     } catch {
       /* storage blocked: the report page will say so */
     }

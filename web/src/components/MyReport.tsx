@@ -34,5 +34,5 @@ export function MyReport() {
     );
   }
 
-  return <ReportView report={buildReport(saved.archetype, saved.analysis)} createdAt={saved.createdAt} photo={saved.photo} />;
+  return <ReportView report={buildReport(saved.archetype, saved.analysis)} createdAt={saved.createdAt} photo={saved.photo} tryOn={saved.tryOn} />;
 }

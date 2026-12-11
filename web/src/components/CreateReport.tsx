@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { RESULT_KEY } from "@/components/Quiz";
 import { getArchetype, type Archetype } from "@/lib/archetypes";
+import { loadFaceMapper, makeTryOnData } from "@/lib/face-map";
+import { boxAround } from "@/lib/makeup-render";
 import { saveMyReport } from "@/lib/my-report";
 import type { Analysis } from "@/lib/report";
 
@@ -125,6 +127,11 @@ export function CreateReport() {
     setArchetype((slug && getArchetype(slug)) || null);
   }, [params]);
 
+  // Start loading the face-mapping engine as soon as she reaches the photo step.
+  useEffect(() => {
+    if (step === "photos") loadFaceMapper().catch(() => {});
+  }, [step]);
+
   // Move focus to each step's heading so screen readers announce it.
   useEffect(() => {
     if (firstStep.current) {
@@ -174,6 +181,8 @@ export function CreateReport() {
     }
     setStep("reading");
     const started = Date.now();
+    // Map her face on this device while the analysis runs.
+    const mapping = makeTryOnData(photos[0].url);
     let next: Step = "error";
     try {
       const res = await fetch("/api/analyze", {
@@ -191,8 +200,11 @@ export function CreateReport() {
       // Let the reading moment breathe, even when the answer is quick.
       await new Promise((r) => setTimeout(r, Math.max(0, 2400 - (Date.now() - started))));
       if (res.ok && body.ok && body.analysis) {
-        const photo = await cropFace(photos[0].url, body.faceBox);
-        saveMyReport({ archetype: archetype!.slug, analysis: body.analysis, createdAt: new Date().toISOString(), photo });
+        const tryOn = (await mapping) ?? undefined;
+        const photo = tryOn
+          ? await cropFace(tryOn.photo, boxAround(tryOn.points, [10, 152, 234, 454], 0, 0))
+          : await cropFace(photos[0].url, body.faceBox);
+        saveMyReport({ archetype: archetype!.slug, analysis: body.analysis, createdAt: new Date().toISOString(), photo, tryOn });
         router.push("/report/mine");
         return;
       }

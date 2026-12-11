@@ -3,6 +3,8 @@ import { BeginButton } from "@/components/BeginButton";
 import { ColourDrape } from "@/components/ColourDrape";
 import { FaceChart } from "@/components/FaceChart";
 import { ForgetReport } from "@/components/ForgetReport";
+import { TryOn } from "@/components/TryOn";
+import type { TryOnData } from "@/lib/face-map";
 import { getArchetype } from "@/lib/archetypes";
 import type { FaceChartPlan, Report, Swatch } from "@/lib/report";
 
@@ -14,6 +16,7 @@ const ALL_SECTIONS = [
   ["features", "Your features"],
   ["palette", "Your palette"],
   ["looks", "Three makeup looks"],
+  ["tryon", "Try it on"],
   ["hair", "Hair: cuts and colour"],
   ["shades", "Your shade list"],
   ["rules", "Your golden rules"],
@@ -58,7 +61,17 @@ function SectionHead({ n, id, title, result }: { n: number; id: string; title: s
   );
 }
 
-export function ReportView({ report, createdAt, photo }: { report: Report; createdAt?: string; photo?: string }) {
+export function ReportView({
+  report,
+  createdAt,
+  photo,
+  tryOn,
+}: {
+  report: Report;
+  createdAt?: string;
+  photo?: string;
+  tryOn?: TryOnData;
+}) {
   const a = getArchetype(report.archetypeSlug);
   if (!a) return null;
   // Reports made before the features reading was added simply skip that section.
@@ -299,6 +312,49 @@ export function ReportView({ report, createdAt, photo }: { report: Report; creat
             </div>
           ))}
         </div>
+      </section>
+
+      {/* Try it on */}
+      <section id="tryon" className={sec}>
+        <SectionHead n={num("tryon")} id="tryon-h" title="Try it on" result={report.isSample ? "Her looks, on her" : "Your looks, on you"} />
+        {report.isSample ? (
+          <>
+            <p className="mt-4 text-[17px]">
+              In a personal report, each look is painted onto your own selfie: liner shaped for your eyes, lips in your shades,
+              blush placed for your face shape. Drag to compare before and after, and tap to switch shades.
+            </p>
+            <div className="mt-8 grid grid-cols-2 gap-4">
+              <figure className="rounded-card bg-cream p-4">
+                <FaceChart shape={report.faceShape.key} label="Before" />
+                <figcaption className="mt-2 text-center text-[14px] text-espresso">Before</figcaption>
+              </figure>
+              <figure className="rounded-card bg-cream p-4">
+                <FaceChart shape={report.faceShape.key} plan={report.looks[2].chart} label={`After: ${report.looks[2].name}`} />
+                <figcaption className="mt-2 text-center text-[14px] text-espresso">After · {report.looks[2].name}</figcaption>
+              </figure>
+            </div>
+          </>
+        ) : tryOn ? (
+          <>
+            <p className="mt-4 text-[17px]">
+              Each look painted onto your photo: liner shaped for your eyes, lips in your shades, blush placed for your face shape.
+            </p>
+            <TryOn report={report} data={tryOn} />
+          </>
+        ) : (
+          <div className="mt-6 rounded-card border border-line p-6">
+            <p className="text-[17px]">
+              We couldn&apos;t map your face clearly enough in this photo to try the looks on. A front-facing selfie in daylight,
+              with your hair off your face, works best.
+            </p>
+            <Link
+              href={`/report/create?archetype=${a.slug}`}
+              className="mt-4 inline-flex min-h-[48px] items-center text-[16px] text-espresso underline decoration-gold underline-offset-4"
+            >
+              Make it again with a new photo
+            </Link>
+          </div>
+        )}
       </section>
 
       {/* 06 Hair */}
