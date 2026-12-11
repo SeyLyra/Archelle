@@ -5,15 +5,15 @@ import { OpenRouterError, editImage, explainOpenRouterError } from "@/lib/openro
 import { OUTFITS } from "@/lib/outfits";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+export const maxDuration = 180;
 
 /**
- * Image models on OpenRouter. Only models with a zero-data-retention endpoint work here,
- * because every call asks for one (see PRIVATE in lib/openrouter). Without one the call is refused.
- * Today that is Krea and Microsoft MAI (besides Google, which we avoid).
+ * Image models on OpenRouter. Default: OpenAI GPT Image 2.6 Sunburst, the one that keeps faces and details
+ * most consistent in edits. About 15–25 US cents per picture at high quality.
+ * Other models must offer zero data retention (see lib/openrouter); OpenAI is the one exception.
  */
-const MAKEUP_MODEL = process.env.GLAM_MODEL || "krea/k3-edit";
-const OUTFIT_MODEL = process.env.OUTFIT_MODEL || process.env.GLAM_MODEL || "krea/k3-edit";
+const MAKEUP_MODEL = process.env.GLAM_MODEL || "openai/gpt-image-2.6-sunburst";
+const OUTFIT_MODEL = process.env.OUTFIT_MODEL || process.env.GLAM_MODEL || "openai/gpt-image-2.6-sunburst";
 
 /** Microsoft MAI has no 4:5, so it gets the nearest portrait shape. */
 const portrait = (model: string) => (model.startsWith("microsoft/") ? "3:4" : "4:5");
@@ -57,14 +57,14 @@ const Body = z.discriminatedUnion("kind", [Glam, Outfit]);
 
 const fakeMode = () => process.env.ARCHELLE_FAKE_SERVICES === "1" && !process.env.VERCEL;
 
-// Image calls cost money: 6 per visitor per hour until payment gates this route.
+// Image calls cost money: 10 per visitor per hour (a Signature report makes 4) until payment gates this route.
 const hits = new Map<string, number[]>();
 function tooMany(ip: string) {
   const now = Date.now();
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < 3_600_000);
   recent.push(now);
   hits.set(ip, recent);
-  return recent.length > 6;
+  return recent.length > 10;
 }
 
 const LINER: Record<z.infer<typeof Glam>["liner"], string> = {
@@ -73,6 +73,9 @@ const LINER: Record<z.infer<typeof Glam>["liner"], string> = {
   smudge: "a softly smudged eyeliner along the upper lash line and the outer third of the lower lashes",
   none: "no eyeliner, only mascara",
 };
+
+const SAME_FACE =
+  "This is an edit of a real photo of a real person, not a new picture. Her face must stay exactly as it is: the same bone structure, face shape, jaw, eye shape and size, nose, lip shape, brows, skin tone, skin texture, pores, freckles, moles and asymmetries, the same age and expression, the same head angle. Do not beautify, slim, smooth, enlarge the eyes, refine the nose or make her look like a model. Someone who knows her must recognise her instantly.";
 
 const STRENGTH = {
   1: "Everyday, no-makeup makeup: very sheer and skin-like, as if she is wearing almost nothing. Colour is barely there.",
@@ -92,7 +95,8 @@ function glamPrompt(b: z.infer<typeof Glam>) {
   const oldList = !p && b.shades?.length ? `Softly use these shades on the eyes and cheeks: ${b.shades.map((x) => x.name).join(", ")}.` : "";
   return [
     "Retouch this photo so this exact woman is wearing beautiful, wearable makeup, the way a top makeup artist would do it for a natural-light beauty photo.",
-    "Keep her identity exactly the same: the same face shape, eye shape, nose, lip shape, skin tone, freckles and moles, hair, expression, pose, clothing, lighting and background. Do not slim, reshape, age, de-age or change her ethnicity.",
+    SAME_FACE,
+    "Also keep her hair (including strands across her face), pose, clothing, lighting, background and framing exactly the same. Only add makeup.",
     STRENGTH[(b.step ?? 2) as 1 | 2 | 3],
     `Lips: ${b.lips.name.toLowerCase()}, following her natural lip line, soft satin finish.`,
     `Eyes: ${LINER[b.liner]} in ${b.linerShade.name.toLowerCase()}, natural-looking mascara and her own brows, gently groomed.`,
@@ -112,7 +116,8 @@ function outfitPrompt(b: z.infer<typeof Outfit>) {
     b.fullBody
       ? "Edit this full-length photo: change only her clothes, shoes and jewellery, as a head-to-toe fashion editorial photo of this exact woman. Keep her body shape, height, proportions and pose exactly as they are, and show the whole outfit from head to toe."
       : "Edit this photo into a fashion editorial portrait of this exact woman, framed from the waist up, as if the camera stepped back.",
-    "Keep her identity exactly the same: the same face, features, skin tone, hair, expression and makeup. Do not slim, reshape, age, de-age or change her ethnicity. Do not add or change makeup.",
+    SAME_FACE,
+    "Keep her hair and her makeup as they are; do not add makeup.",
     `Dress her in ${guide.photoOutfit}.`,
     `Use colours from her palette: ${colours}. Jewellery in ${b.metal.toLowerCase()}.`,
     "Real, wearable clothes in natural fabrics that drape and fit like real garments, styled like a quiet-luxury fashion brand lookbook: simple, refined, not a costume. Tasteful and fully clothed. Soft, flattering natural light, a plain warm neutral background, photorealistic, real skin texture, high resolution, sharp focus on her face.",

@@ -17,9 +17,16 @@ export class OpenRouterError extends Error {
  * and only Zero Data Retention endpoints (zdr). If no such endpoint is up, the call fails
  * rather than falling back to one that keeps photos.
  * For Claude this means Google Vertex (no retention). For pictures, only image models listed at
- * openrouter.ai/api/v1/endpoints/zdr work (Krea and Microsoft MAI as of December 2026).
+ * openrouter.ai/api/v1/endpoints/zdr work, except OpenAI (see imageProvider).
  */
 const PRIVATE = { zdr: true, data_collection: "deny" } as const;
+
+/**
+ * OpenAI's image models have no zero-retention endpoint on OpenRouter: OpenAI never trains on API data
+ * but may keep requests up to 30 days for abuse checks (the Privacy page says so). Every other image
+ * model keeps the full zero-retention rule.
+ */
+const imageProvider = (model: string) => (model.startsWith("openai/") ? { data_collection: "deny" as const } : PRIVATE);
 
 /** A plain-English reason for the terminal / Vercel logs, followed by OpenRouter's own message. */
 export function explainOpenRouterError(e: OpenRouterError) {
@@ -115,9 +122,10 @@ export async function editImage(opts: { model: string; prompt: string; photoData
       aspect_ratio: opts.aspectRatio ?? "4:5",
       response_format: "b64_json",
       n: 1,
-      provider: PRIVATE,
+      ...(opts.model.startsWith("openai/") ? { quality: "high", output_format: "jpeg" } : {}),
+      provider: imageProvider(opts.model),
     },
-    110_000,
+    170_000,
   );
   if (data.error) throw new OpenRouterError(data.error.code ?? 502, data.error.message ?? "OpenRouter error");
   const img = data.data?.[0];

@@ -34,10 +34,14 @@ export function MyReport({ art }: { art: Record<string, string | null> }) {
     );
   }
 
-  const update = (next: SavedReport) => {
-    setSaved(next);
-    saveMyReport(next);
-  };
+  // Always build on the latest saved report: several pictures can finish close together.
+  const update = (change: (r: SavedReport) => SavedReport) =>
+    setSaved((prev) => {
+      if (!prev) return prev;
+      const next = change(prev);
+      saveMyReport(next);
+      return next;
+    });
   const used = saved.used ?? { glam: 0, outfit: 0 };
 
   return (
@@ -51,10 +55,14 @@ export function MyReport({ art }: { art: Record<string, string | null> }) {
       ai={{
         reportId: saved.createdAt,
         outfitPhoto: saved.outfitPhoto,
-        onOutfitPhoto: (photo) => update({ ...saved, outfitPhoto: photo }),
+        onOutfitPhoto: (photo) => update((r) => ({ ...r, outfitPhoto: photo })),
         used,
-        onUsed: (kind) => update({ ...saved, used: { ...used, [kind]: used[kind] + 1 } }),
-        onUpgrade: () => update({ ...saved, plan: "signature" }),
+        onUsed: (kind) =>
+          update((r) => {
+            const u = r.used ?? { glam: 0, outfit: 0 };
+            return { ...r, used: { ...u, [kind]: u[kind] + 1 } };
+          }),
+        onUpgrade: () => update((r) => ({ ...r, plan: "signature" })),
       }}
     />
   );

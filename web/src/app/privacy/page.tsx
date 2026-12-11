@@ -45,12 +45,12 @@ export default function PrivacyPage() {
       <ul>
         <li>OpenRouter, which routes the request to the AI provider,</li>
         <li>Anthropic (Claude), which writes your analysis,</li>
-        <li>an AI image service (currently Krea or Microsoft), which makes the AI pictures.</li>
+        <li>OpenAI, which makes the AI pictures in the Signature report.</li>
       </ul>
       <p>
-        We ask these services not to store your photos or use them for training, and to use only providers that do not
-        keep the data. Some providers may still hold a request for a short time for safety and abuse checks, as their own
-        privacy policies explain.
+        None of these services may use your photos for training. For your analysis, we only use providers that keep
+        nothing. OpenAI, which makes the AI pictures, may keep a request for up to 30 days to check for abuse, then
+        deletes it, as its own privacy policy explains.
       </p>
       <p>
         Our server does not save your photos. Once your report is made, they are gone from our side. We never sell your

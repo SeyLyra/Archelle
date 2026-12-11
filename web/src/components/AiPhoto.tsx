@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { usePdfMode } from "@/lib/pdf-mode";
-import { previewHeaders } from "@/lib/preview";
-import { listAiPhotos, saveAiPhoto, type AiPhotoRecord } from "@/lib/ai-photos";
+import { listAiPhotos, type AiPhotoRecord } from "@/lib/ai-photos";
+import { aiMakeState, makeAiPhoto, subscribeAiMake } from "@/lib/ai-make";
 
 export type AiPhotoKind = "glam" | "outfit";
 
@@ -21,15 +21,10 @@ type Props = {
   onUsed: () => void;
   /** Her report's id: pictures are kept in this browser under it. */
   reportId: string;
+  /** Made by itself when the report opens (makeup looks): no button, just the picture. */
+  auto?: boolean;
 };
 
-
-const MESSAGES: Record<string, string> = {
-  invite_only: "AI pictures are invite-only during our early preview.",
-  busy: "Lots of pictures are being made right now. Please try again in a few minutes.",
-  not_configured: "AI pictures aren't switched on yet. Please check back soon.",
-  no_image: "This photo didn't work. Try making your report again with a clear, front-facing selfie.",
-};
 
 /** An AI picture of her, made from her own selfie through an AI image model: full glam or an outfit. */
 export function AiPhoto(props: Props) {
@@ -65,55 +60,39 @@ function AiPhotoPrint({ kind, eyebrow, title, reportId }: Props) {
   );
 }
 
-function AiPhotoLive({ kind, photo, subject, eyebrow, title, body, payload, onUsed, reportId }: Props) {
+function AiPhotoLive({ kind, photo, subject, eyebrow, title, body, payload, onUsed, reportId, auto }: Props) {
   const [album, setAlbum] = useState<AiPhotoRecord[]>([]);
-  const [status, setStatus] = useState<{ step: "idle" | "making" } | { step: "error"; message: string }>({ step: "idle" });
+  const [, rerender] = useState(0);
 
   useEffect(() => {
     let live = true;
-    listAiPhotos(reportId).then((all) => {
-      if (live) setAlbum(all.filter((p) => p.kind === kind));
+    const load = () =>
+      listAiPhotos(reportId).then((all) => {
+        if (live) setAlbum(all.filter((p) => p.kind === kind));
+      });
+    load();
+    const off = subscribeAiMake(() => {
+      rerender((n) => n + 1);
+      load();
     });
     return () => {
       live = false;
+      off();
     };
   }, [reportId, kind]);
 
+  const state = aiMakeState(reportId, kind, subject);
   // One picture per look (or one outfit picture): once made, it is part of the report.
-  const made = album.find((p) => p.subject === subject);
+  const made = state?.record ?? album.find((p) => p.subject === subject);
+  // Makeup pictures are made by themselves as soon as the report opens; this only shows "waiting" until then.
+  const making = Boolean(state?.making) || (auto && !made && !state?.error);
   const headingId = `ai-${kind}-h`;
 
   async function make() {
     if (made) return;
-    setStatus({ step: "making" });
-    try {
-      const res = await fetch("/api/glam", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...previewHeaders() },
-        body: JSON.stringify({ kind, photo, ...payload }),
-      });
-      const data = (await res.json().catch(() => ({}))) as { image?: string; error?: string; detail?: string };
-      if (!res.ok || !data.image) {
-        setStatus({ step: "error", message: [MESSAGES[data.error ?? ""] ?? "Something went wrong. Please try again.", data.detail].filter(Boolean).join(" ") });
-        return;
-      }
-      onUsed();
-      const record = (await saveAiPhoto({ report: reportId, kind, subject, image: data.image })) ?? {
-        id: `unsaved-${Date.now()}`,
-        report: reportId,
-        kind,
-        subject,
-        image: data.image,
-        createdAt: Date.now(),
-      };
-      setAlbum((a) => [...a, record]);
-      setStatus({ step: "idle" });
-    } catch {
-      setStatus({ step: "error", message: "We couldn't reach the studio. Check your connection and try again." });
-    }
+    if (await makeAiPhoto({ reportId, kind, subject, photo, payload, retry: true })) onUsed();
   }
 
-  const making = status.step === "making";
   return (
     <section aria-labelledby={headingId} className="mt-10 overflow-hidden rounded-card border border-line">
       <div className="grid md:grid-cols-[1fr_1.1fr]">
@@ -132,7 +111,7 @@ function AiPhotoLive({ kind, photo, subject, eyebrow, title, body, payload, onUs
               {making && (
                 <div className="absolute inset-0 flex items-center justify-center" role="status">
                   <p className="rounded-chip bg-ivory px-4 py-2 text-[15px] shadow-soft">
-                    {kind === "glam" ? "Doing your makeup…" : "Dressing you…"} about 20 seconds
+                    {kind === "glam" ? "Doing your makeup…" : "Dressing you…"} about a minute
                   </p>
                 </div>
               )}
@@ -147,9 +126,9 @@ function AiPhotoLive({ kind, photo, subject, eyebrow, title, body, payload, onUs
           </h3>
           <p className="mt-3 text-[16px]">{body}</p>
 
-          {status.step === "error" && (
+          {state?.error && !made && (
             <p role="alert" className="mt-4 rounded-chip bg-cream px-4 py-3 text-[15px] text-espresso">
-              {status.message}
+              {state.error}
             </p>
           )}
 
@@ -163,27 +142,25 @@ function AiPhotoLive({ kind, photo, subject, eyebrow, title, body, payload, onUs
                 Save photo
               </a>
             ) : (
-              <button
-                type="button"
-                onClick={make}
-                disabled={making}
-                className="min-h-[48px] rounded-card bg-gold px-6 text-[16px] font-medium text-espresso shadow-soft transition-colors hover:bg-gold/90 disabled:opacity-60"
-              >
-                {making ? "Creating…" : kind === "glam" ? `Create my ${subject} photo` : "Create my outfit photo"}
-              </button>
+              (!auto || state?.error) && (
+                <button
+                  type="button"
+                  onClick={make}
+                  disabled={making}
+                  className="min-h-[48px] rounded-card bg-gold px-6 text-[16px] font-medium text-espresso shadow-soft transition-colors hover:bg-gold/90 disabled:opacity-60"
+                >
+                  {making ? "Creating…" : state?.error ? "Try again" : "Create my outfit photo"}
+                </button>
+              )
             )}
           </div>
-          {!made && (
-            <p className="mt-3 text-[15px]">
-              {kind === "glam"
-                ? "One picture for each look, made once. Choose your liner and lip above first."
-                : "One picture, made once. Add your full-length photo above first for the best result."}
-            </p>
+          {!made && !auto && (
+            <p className="mt-3 text-[15px]">One picture, made once. Add your full-length photo above first for the best result.</p>
           )}
 
           <p className="mt-4 text-[14px] text-taupe">
             Made by AI from your photo, so small details can change. Your photo is sent to our image partner only to make this
-            picture. It is never used for training and Archelle doesn&apos;t keep it. The picture stays in this browser and goes into your PDF.
+            picture and is never used for training. Archelle doesn&apos;t keep it. The picture stays in this browser and goes into your PDF.
           </p>
         </div>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { AiPhoto } from "@/components/AiPhoto";
+import { makeAiPhoto } from "@/lib/ai-make";
 import { defaultLip, defaultLiner, paintLookImage } from "@/lib/tryon-image";
 import { CONTRAST_WHY, EYE_WHY, LIP_WHY } from "@/lib/tryon-copy";
 import { useEffect, useMemo, useState } from "react";
@@ -153,6 +154,18 @@ function TryOnLive({
 
   const boxes = useCloseUps(data);
 
+  // Signature: all three full-glam photos are made as soon as the report opens, no button needed.
+  const glamReport = glam?.reportId;
+  const glamUsed = glam?.onUsed;
+  useEffect(() => {
+    if (!glamReport || !glamUsed) return;
+    report.looks.forEach((l, i) =>
+      makeAiPhoto({ reportId: glamReport, kind: "glam", subject: l.name, photo: data.photo, payload: glamPayload(report, i) }).then(
+        (made) => made && glamUsed(),
+      ),
+    );
+  }, [glamReport, glamUsed, report, data.photo]);
+
   function chooseLook(i: number) {
     setLookIndex(i);
     const l = report.looks[i];
@@ -295,18 +308,11 @@ function TryOnLive({
           subject={look.name}
           eyebrow="Full glam photo"
           title={`See ${look.name} done properly.`}
-          body="Our AI makeup artist applies the whole look to your selfie, photo-real: skin, eyes, cheeks and lips together, in your shades. Your face stays your face."
-          payload={{
-            look: look.name,
-            lips: lipShade,
-            liner,
-            linerShade: report.tryOn.liner,
-            step: lookIndex + 1,
-            placement: placementFor(look),
-            eyeShape: keys?.eyeShape,
-          }}
+          body="The whole look done properly on your own selfie, photo-real: skin, eyes, cheeks and lips together, in your shades. Your face stays your face."
+          payload={glamPayload(report, lookIndex)}
           onUsed={glam.onUsed}
           reportId={glam.reportId}
+          auto
         />
       )}
 
@@ -322,4 +328,19 @@ function placementFor(look: Report["looks"][number]) {
   const named = (hex?: string) => (hex ? look.shades.find((x) => x.hex === hex) ?? { name: "Soft", hex } : undefined);
   const c = look.chart;
   return { blush: named(c.blush), contour: named(c.contour), lid: named(c.lid), crease: named(c.crease), highlight: c.highlight };
+}
+
+/** What the full-glam photo of a look asks for: the look's own lip and liner, adapted to her eyes. */
+function glamPayload(report: Report, i: number) {
+  const look = report.looks[i];
+  const keys = report.features?.keys;
+  return {
+    look: look.name,
+    lips: defaultLip(report, look) === "statement" ? report.tryOn.statement : report.tryOn.everyday,
+    liner: defaultLiner(look, keys?.eyeShape),
+    linerShade: report.tryOn.liner,
+    step: i + 1,
+    placement: placementFor(look),
+    eyeShape: keys?.eyeShape,
+  };
 }
