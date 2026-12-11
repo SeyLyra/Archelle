@@ -5,28 +5,40 @@ import { SAMPLE_REPORT } from "@/lib/report";
 /** Landing-page peek at what the personal report adds, drawn from the real sample report. */
 export function ReportPeek() {
   const r = SAMPLE_REPORT;
-  const best = r.drape.best.slice(0, 4);
+  const drape = [
+    ...r.drape.best.slice(0, 2).map((c) => ({ ...c, good: true })),
+    ...r.drape.avoid.slice(0, 2).map((c) => ({ ...c, good: false })),
+  ];
   const art = artFor(r.archetypeSlug);
   const shades = r.shades.filter((s) => ["Blush", "Lips: everyday", "Lips: statement", "Eyeliner"].includes(s.category));
 
   const tiles = [
     {
       title: "Colours on your face",
-      body: "Your best shades held up against your own selfie, and the ones that dim you.",
+      body: "Your own selfie draped in your best colours, side by side with the ones that dim you.",
       art: (
-        <div className="grid w-full grid-cols-2 gap-2">
-          {best.map((c) => (
-            <div key={c.hex} className="flex aspect-square items-center justify-center rounded-chip" style={{ backgroundColor: c.hex }}>
-              {art ? (
-                <div
-                  className="aspect-square w-[62%] rounded-full shadow-soft ring-2 ring-ivory/70"
-                  style={{ backgroundImage: `url(${art})`, backgroundSize: "266.7% auto", backgroundPosition: "50% 22%" }}
-                  aria-hidden="true"
-                />
-              ) : (
-                <div className="aspect-square w-[58%] rounded-full bg-ivory" aria-hidden="true" />
-              )}
-            </div>
+        <div className="grid w-full grid-cols-2 gap-x-3 gap-y-4">
+          {drape.map((c) => (
+            <figure key={c.hex}>
+              <div className="relative aspect-square overflow-hidden rounded-chip bg-cream">
+                {/* the fabric, draped across her shoulders */}
+                <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" aria-hidden="true">
+                  <path d="M0 100V80C0 66 15 58 33 56c6 7 11 10 17 10s11-3 17-10c18 2 33 10 33 24v20z" fill={c.hex} stroke="rgba(43,36,32,0.12)" strokeWidth="0.6" />
+                  <path d="M33 56c6 7 11 10 17 10s11-3 17-10" fill="none" stroke="rgba(0,0,0,0.12)" strokeWidth="0.8" />
+                </svg>
+                {art && (
+                  <div
+                    className="absolute top-[8%] left-1/2 aspect-square w-[54%] -translate-x-1/2 rounded-full shadow-soft ring-2 ring-ivory"
+                    style={{ backgroundImage: `url(${art})`, backgroundSize: "266.7% auto", backgroundPosition: "50% 22%" }}
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
+              <figcaption className="mt-1.5 flex items-baseline justify-between gap-2 text-[13px] leading-tight">
+                <span className="truncate text-espresso">{c.name}</span>
+                <span className={`shrink-0 ${c.good ? "font-medium text-espresso" : "text-taupe"}`}>{c.good ? "✓ Lights up" : "✗ Dims"}</span>
+              </figcaption>
+            </figure>
           ))}
         </div>
       ),
