@@ -3,7 +3,22 @@
 // everything else is picked from the written library in report-library.ts.
 
 import { getArchetype } from "./archetypes";
-import { BROW_FOR_FACE, BROWS, CONTRAST, EYE_SHAPES, LIPS, type Features } from "./report-features";
+import { NUANCE } from "./colour-advice";
+import { productsFor, type AffiliateProduct, type ShopKey } from "./affiliate";
+import { CLIMATE_TIP, HEIGHT_TIP, STYLE_TIP, TEXTURE_NOTE, darkBaseAdvice, hairChange } from "./life-advice";
+import {
+  BROW_FOR_FACE,
+  BROWS,
+  CAUTION_NOTE,
+  CONTRAST,
+  EYE_SHAPES,
+  HAIR_LENGTH_LABEL,
+  LIPS,
+  PROPORTIONS,
+  SKIN_DEPTH_LABEL,
+  SPACING,
+  type Features,
+} from "./report-features";
 import {
   ESSENCE_RULES,
   FACE_SHAPES,
@@ -31,6 +46,17 @@ export type Analysis = {
   features?: Features;
   /** She said in the quiz that a bold red lipstick is too much on her: her bold lip is a non-red shade. */
   noRed?: boolean;
+  /** Small things the photo check noticed (headphones, hair over the face…); the report mentions them. */
+  cautions?: string[];
+  /** Her answers about her life: they shape the outfit and hair advice. */
+  life?: Life;
+};
+
+export type Life = {
+  climate?: "tropical" | "four_seasons" | "dry";
+  style?: "casual" | "work" | "modest" | "mixed";
+  height?: "petite" | "average" | "tall";
+  hairTexture?: "straight" | "wavy" | "curly" | "coily";
 };
 
 /** Where colour goes on the face chart of a look. */
@@ -44,6 +70,8 @@ export type FaceChartPlan = {
   wing: boolean;
   tightline?: string;
   nose?: string;
+  /** Under-eye extras that suit her, from look 2 on. */
+  underEye?: { aegyoSal: boolean; lowerLiner: boolean; lowerLashes: boolean };
   lips: string;
 };
 
@@ -57,8 +85,23 @@ export type MakeupLook = {
 };
 
 export type FeatureReading = { label: string; result: string; summary: string; tips: string[] };
-export type Hairstyle = { name: string; why: string; askYourStylist: string };
-export type ShadeRow = { category: string; shade: string; finish: string; tip: string };
+export type Hairstyle = {
+  name: string;
+  why: string;
+  askYourStylist: string;
+  /** Just styling, a haircut, or more length than she has now. */
+  change?: { kind: "styling" | "cut" | "length"; text: string };
+};
+export type ShadeRow = {
+  category: string;
+  shade: string;
+  finish: string;
+  tip: string;
+  /** The exact colours from her looks, shown as swatches with their hex codes. */
+  swatches?: Swatch[];
+  /** Shop links by budget, once affiliate links are set up (see affiliate.ts). */
+  products?: AffiliateProduct[];
+};
 
 export type Report = {
   isSample: boolean;
@@ -74,9 +117,13 @@ export type Report = {
   faceShape: { key: FaceShapeKey; result: string; summary: string; tips: { area: string; tip: string }[] };
   /** A personal note from the analysis, shown on the cover. */
   note?: string;
+  /** What the photo check noticed, in one sentence, so she knows how far to trust the read. */
+  photoNote?: string;
   features?: {
     eyeColour: string;
     hairColour: string;
+    /** More of what the photo showed: skin depth, hair length and texture. */
+    details: { label: string; value: string }[];
     readings: FeatureReading[];
     keys: Pick<Features, "eyeShape" | "lips" | "contrast">;
   };
@@ -85,15 +132,36 @@ export type Report = {
   tryOn: { everyday: Swatch; statement: Swatch; liner: Swatch };
   palette: { group: string; colours: Swatch[] }[];
   avoidColours: Swatch[];
+  /** "This, not that": the shade she should pick over a near neighbour, and why. */
+  nuance: { pick: Swatch; over: string; why: string }[];
+  /** How to wear clothes she already owns in colours outside her palette. */
+  ownedTips: string[];
   metals: { best: string[]; note: string };
   looksIntro: string;
   looks: MakeupLook[];
   hairstyles: Hairstyle[];
   hairNote: string;
-  hairColour: { best: Swatch[]; avoid: string };
+  /** How to wear the styles with her own hair texture. */
+  textureNote?: string;
+  /** Extra colour advice when her natural base is dark. */
+  hairColour: { best: Swatch[]; avoid: string; advice?: string[] };
+  /** Outfit advice for her climate, days and height (from her optional answers). */
+  lifeTips?: { label: string; tip: string }[];
+  /** Her own answers, for the outfit photo. */
+  life?: Life;
   shades: ShadeRow[];
   rules: { title: string; body: string }[];
 };
+
+function lifeTips(life?: Life) {
+  if (!life) return undefined;
+  const tips = [
+    life.climate && { label: "Your climate", tip: CLIMATE_TIP[life.climate] },
+    life.style && { label: "Your days", tip: STYLE_TIP[life.style] },
+    life.height && { label: "Your height", tip: HEIGHT_TIP[life.height] },
+  ].filter((t): t is { label: string; tip: string } => Boolean(t));
+  return tips.length ? tips : undefined;
+}
 
 const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 
@@ -152,6 +220,17 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
       extra.push("Shade softly down both sides of your nose with {bronze}, then touch highlight down the bridge and on the tip.");
       chart.nose = sw.bronze.hex;
     }
+    // Under-eye extras: only the ones that suit her eyes, and only once the looks step up from everyday.
+    const ue = analysis.features?.underEye;
+    const i = looks.length;
+    if (ue && i >= 1) {
+      const pick = { aegyoSal: ue.aegyoSal, lowerLiner: ue.lowerLiner && i >= 2, lowerLashes: ue.lowerLashes };
+      if (pick.aegyoSal)
+        extra.push("Pat a light, soft shimmer just under your lower lashes, then shade a faint line in {bronze} below it, for a gentle under-eye lift (aegyo sal).");
+      if (pick.lowerLiner) extra.push("Smudge a little {liner} under the outer third of your lower lashes.");
+      if (pick.lowerLashes) extra.push("Add one light coat of mascara to your lower lashes.");
+      if (pick.aegyoSal || pick.lowerLiner || pick.lowerLashes) chart.underEye = pick;
+    }
     const steps = [...t.steps];
     const lipAt = steps.findIndex((s) => /\{nude\}|\{bold\}|\blips?\b/i.test(s));
     steps.splice(lipAt < 0 ? steps.length : lipAt, 0, ...extra);
@@ -172,6 +251,11 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
   }
 
   const f = analysis.features;
+  const hairTexture = analysis.life?.hairTexture ?? f?.hairTexture;
+  const noticed = (analysis.cautions ?? []).map((c) => CAUTION_NOTE[c]).filter(Boolean);
+  const photoNote = noticed.length
+    ? `In your photo, ${noticed.join(", ").replace(/, ([^,]*)$/, noticed.length > 1 ? ", and $1" : ", $1")}. Your read allows for it, but a new photo in daylight, with a bare neck and hair back, would make it even surer.`
+    : undefined;
   const features = f && {
     eyeColour: f.eyeColour,
     hairColour: f.hairColour,
@@ -181,9 +265,21 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
       { label: "Lips", result: LIPS[f.lips].label, summary: LIPS[f.lips].summary, tips: LIPS[f.lips].tips },
       { label: "Brows", result: BROWS[f.brows].label, summary: BROWS[f.brows].summary, tips: [BROW_FOR_FACE[analysis.faceShape][f.brows], BROWS[f.brows].tips[1]] },
       { label: "Contrast", result: CONTRAST[f.contrast].label, summary: CONTRAST[f.contrast].summary, tips: CONTRAST[f.contrast].tips },
+      ...(f.proportions ? [{ label: "Face proportions", result: PROPORTIONS[f.proportions].label, summary: PROPORTIONS[f.proportions].summary, tips: PROPORTIONS[f.proportions].tips }] : []),
+      ...(f.eyeSpacing ? [{ label: "Eye spacing", result: SPACING[f.eyeSpacing].label, summary: SPACING[f.eyeSpacing].summary, tips: SPACING[f.eyeSpacing].tips }] : []),
+    ],
+    details: [
+      ...(f.skinDepth ? [{ label: "Skin depth", value: SKIN_DEPTH_LABEL[f.skinDepth] }] : []),
+      ...(f.hairLength || hairTexture
+        ? [{ label: "Hair", value: [f.hairLength && HAIR_LENGTH_LABEL[f.hairLength], hairTexture].filter(Boolean).join(", ").replace(/^./, (c) => c.toUpperCase()) }]
+        : []),
     ],
   };
 
+  const row = (key: ShopKey, category: string, shade: string, fin: string, tip: string, swatches?: Swatch[]): ShadeRow => {
+    const products = productsFor(key, analysis.season);
+    return { category, shade, finish: fin, tip, swatches, ...(products.length ? { products } : {}) };
+  };
   const finish = {
     bronzer: "Matte or cream",
     blush: "Cream or soft powder",
@@ -207,15 +303,15 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
   };
 
   const shades: ShadeRow[] = [
-    { category: "Foundation", shade: undertone.foundation, finish: "Satin", tip: tips.foundation },
-    { category: "Bronzer", shade: season.shop.bronzer, finish: finish.bronzer, tip: tips.bronzer },
-    { category: "Blush", shade: season.shop.blush, finish: finish.blush, tip: tips.blush },
-    { category: "Highlighter", shade: season.shop.highlighter, finish: finish.highlighter, tip: tips.highlighter },
-    { category: "Eyeshadow", shade: season.shop.eyeshadow, finish: finish.eyeshadow, tip: tips.eyeshadow },
-    { category: "Eyeliner", shade: season.shop.liner, finish: finish.liner, tip: tips.liner },
-    { category: "Brows", shade: season.shop.brows, finish: finish.brows, tip: tips.brows },
-    { category: "Lips: everyday", shade: season.shop.lipEveryday, finish: finish.lipEveryday, tip: tips.lipEveryday },
-    { category: "Lips: statement", shade: notRed?.shop ?? season.shop.lipStatement, finish: finish.lipStatement, tip: tips.lipStatement },
+    row("foundation", "Foundation", f?.skinDepth ? `${SKIN_DEPTH_LABEL[f.skinDepth]} shades. ${undertone.foundation}` : undertone.foundation, "Satin", tips.foundation),
+    row("bronzer", "Bronzer", season.shop.bronzer, finish.bronzer, tips.bronzer, [sw.bronze]),
+    row("blush", "Blush", season.shop.blush, finish.blush, tips.blush, [sw.blush]),
+    row("highlighter", "Highlighter", season.shop.highlighter, finish.highlighter, tips.highlighter),
+    row("eyeshadow", "Eyeshadow", season.shop.eyeshadow, finish.eyeshadow, tips.eyeshadow, [sw.shimmer, sw.bronze]),
+    row("liner", "Eyeliner", season.shop.liner, finish.liner, tips.liner, [sw.liner]),
+    row("brows", "Brows", season.shop.brows, finish.brows, tips.brows),
+    row("lipEveryday", "Lips: everyday", season.shop.lipEveryday, finish.lipEveryday, tips.lipEveryday, [sw.nude]),
+    row("lipStatement", "Lips: statement", notRed?.shop ?? season.shop.lipStatement, finish.lipStatement, tips.lipStatement, [sw.bold]),
   ];
 
   return {
@@ -245,6 +341,7 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
       tips: f ? face.tips.map((t) => (t.area === "Brows" ? { ...t, tip: BROW_FOR_FACE[analysis.faceShape][f.brows] } : t)) : face.tips,
     },
     note: f?.note,
+    photoNote,
     features,
     tryOn: { everyday: sw.nude, statement: sw.bold, liner: sw.liner },
     drape: {
@@ -260,9 +357,23 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
     metals: season.metals,
     looksIntro: INTENSITY_NOTES[archetype.intensity].note,
     looks,
-    hairstyles: HAIRSTYLES[archetypeSlug] ?? [],
+    hairstyles: (HAIRSTYLES[archetypeSlug] ?? []).map((h) => ({ ...h, change: f ? hairChange(h.name, h.askYourStylist, f.hairLength) : undefined })),
     hairNote: `For your ${face.label.toLowerCase()} face: ${face.hair}`,
-    hairColour: season.hair,
+    textureNote: hairTexture && TEXTURE_NOTE[hairTexture],
+    hairColour: { ...season.hair, advice: f ? darkBaseAdvice(f.hairColour, analysis.undertone === "warm" || analysis.undertone === "olive" || /spring|autumn/.test(analysis.season)) : undefined },
+    lifeTips: lifeTips(analysis.life),
+    nuance: NUANCE[analysis.season].map((n) => ({
+      pick: [...season.palette.neutrals, ...season.palette.signature, ...season.palette.statement, ...Object.values(sw)].find((x) => x.name === n.pick)!,
+      over: n.over,
+      why: n.why,
+    })),
+    ownedTips: [
+      `Wear it below the waist (trousers, a skirt, shoes), where it's far from your face.`,
+      `Put ${lower(season.bestWhite)} or one of your neutrals (${season.palette.neutrals.filter((c) => !season.bestWhite.toLowerCase().includes(c.name.toLowerCase())).slice(0, 2).map((c) => lower(c.name)).join(" or ")}) between it and your face: a collar, a scarf or a layer underneath.`,
+      `Add ${lower(season.metals.best[0])} jewellery close to your face.`,
+      `Wear your own lip colour, ${lower(sw.nude.name)} or ${lower(sw.bold.name)}, so your face keeps its colour.`,
+    ],
+    life: analysis.life,
     shades,
     rules: [
       undertone.rule,
@@ -310,6 +421,7 @@ export function chartLegend(c: FaceChartPlan): [string, string][] {
     ["Nose: contour, then highlight", c.nose],
     [c.wing ? "Liner with a wing" : "Liner along the lashes", c.liner],
     ["Tightline at the lash roots", c.tightline],
+    ["Under the eyes: soft shimmer (aegyo sal)", c.underEye?.aegyoSal ? "#EAD6C4" : undefined],
     ["Lips", c.lips],
   ];
   return rows.filter((r): r is [string, string] => Boolean(r[1]));

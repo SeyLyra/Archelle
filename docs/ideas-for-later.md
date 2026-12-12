@@ -10,7 +10,20 @@ footer stamp; statement colours note in the outfit guide; no invented shade name
 note; no near-empty PDF pages; makeovers keep her own hair and take off headphones, hats and clips;
 the three looks are told to step up clearly from 1 to 3.
 
-Everything below that is not in that list is still to do.
+**Also done (December 2026, second round):** photo check with "use a new photo / continue"; more
+specific readings (forehead vs jaw, eye spacing, skin depth, hair length and texture); under-eye
+extras (aegyo sal, lower liner, lower lashes) only when they suit her; optional questions (climate,
+everyday style, height, hair texture) shaping outfit and hair advice; dark-base hair colour advice;
+styling vs haircut flags; "this, not that" colours (Warm and Deep Autumn now use chili red); how to
+wear clothes she already owns; archetype × season lines; outfit photo built from the listed pieces;
+shade list with swatches and hex codes, plus affiliate slots (see web/src/lib/affiliate.ts); quick
+card with "Save as image" and a next step; cover card framed like a print; "Email me my summary";
+share card (1080×1920) on the result page.
+
+Still to do: payments (after all features are good), the email gate from PRODUCT.md (needs an email
+service), and a dashboard page for affiliate links.
+
+Everything below is the original list, kept for reference.
 
 ## Makeup looks
 

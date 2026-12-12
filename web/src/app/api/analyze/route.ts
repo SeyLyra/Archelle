@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = fakeMode() ? fakeAnalysis() : await analysePhotos(body.photos, body.answers);
+    const result = fakeMode() ? fakeAnalysis(process.env.ARCHELLE_FAKE_CAUTIONS) : await analysePhotos(body.photos, body.answers);
     if (!result.photo_ok) return Response.json({ ok: false, issues: result.issues });
     return Response.json({
       ok: true,
@@ -58,7 +58,18 @@ export async function POST(request: Request) {
           contrast: result.contrast,
           hairColour: result.hair_colour.slice(0, 40),
           note: result.personal_note.slice(0, 400),
+          proportions: result.proportions,
+          eyeSpacing: result.eye_spacing,
+          skinDepth: result.skin_depth,
+          hairLength: result.hair_length,
+          hairTexture: result.hair_texture,
+          underEye: {
+            aegyoSal: result.under_eye.aegyo_sal,
+            lowerLiner: result.under_eye.lower_liner,
+            lowerLashes: result.under_eye.lower_lashes,
+          },
         },
+        cautions: result.cautions,
       },
       faceBox: result.face_box,
       confidence: result.confidence,

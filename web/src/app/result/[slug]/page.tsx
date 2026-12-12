@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LockedReport } from "@/components/LockedReport";
+import { ShareCard } from "@/components/ShareCard";
 import { ArchetypeArt } from "@/components/ArchetypeArt";
 import { Wordmark } from "@/components/Wordmark";
 import { ARCHETYPES, getArchetype } from "@/lib/archetypes";
@@ -83,6 +84,10 @@ export default async function ResultPage({ params }: { params: Promise<Params> }
               <p className="mt-3 font-serif text-[21px] leading-snug">{s.body}</p>
             </div>
           ))}
+        </section>
+
+        <section aria-label="Share" className="mt-14 text-center">
+          <ShareCard archetype={a} />
         </section>
 
         <div className="mt-14">

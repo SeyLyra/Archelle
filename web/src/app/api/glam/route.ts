@@ -43,6 +43,8 @@ const Glam = z.object({
   /** Older clients sent a plain list of shades. */
   shades: z.array(Shade).max(6).optional(),
   eyeShape: z.enum(EYE_SHAPE_KEYS).optional(),
+  /** Under-eye extras that suit her. */
+  underEye: z.object({ aegyoSal: z.boolean(), lowerLiner: z.boolean(), lowerLashes: z.boolean() }).optional(),
   /** Older clients sent a hairstyle; her own hair is now kept, so it is ignored. */
   hair: z.object({ name: Text, how: Text }).optional(),
 });
@@ -58,6 +60,9 @@ const Outfit = z.object({
   fullBody: z.boolean().optional(),
   /** Her finished makeover photo: the outfit picture keeps this face, makeup and hair. */
   makeover: Photo.optional(),
+  /** Her optional answers: modest dressing and a hot climate change the clothes. */
+  climate: z.enum(["tropical", "four_seasons", "dry"]).optional(),
+  style: z.enum(["casual", "work", "modest", "mixed"]).optional(),
 });
 
 const Body = z.discriminatedUnion("kind", [Glam, Outfit]);
@@ -96,6 +101,17 @@ const LASHES = {
   3: "soft, wispy false lashes that suit her eye shape, fuller at the outer corners",
 } as const;
 
+function underEyePrompt(b: z.infer<typeof Glam>) {
+  const u = b.underEye;
+  if (!u) return "";
+  const parts = [
+    u.aegyoSal && "a soft light shimmer just under the lower lashes with a faint shadow below it, suggesting a gentle under-eye pouch (aegyo sal), subtle and natural",
+    u.lowerLiner && `a soft smudged line of ${b.linerShade.name.toLowerCase()} under the outer third of the lower lashes`,
+    u.lowerLashes && "a light coat of mascara on the lower lashes",
+  ].filter(Boolean);
+  return parts.length ? `Under the eyes: ${parts.join("; ")}.` : "";
+}
+
 function glamPrompt(b: z.infer<typeof Glam>) {
   const step = (b.step ?? 2) as 1 | 2 | 3;
   const p = b.placement;
@@ -116,6 +132,7 @@ function glamPrompt(b: z.infer<typeof Glam>) {
     "Skin: prep and a light foundation exactly matched to her own skin tone, with concealer under the eyes and over any redness or dark spots. Even, bright, healthy and luminous, never dull, grey or flat; real skin, not plastic or airbrushed.",
     "Brows: groomed, brushed up and softly filled in a shade that matches her hair, keeping her natural brow shape.",
     `Eyes: ${LINER[b.liner]} in ${b.linerShade.name.toLowerCase()}, and ${LASHES[step]}.`,
+    underEyePrompt(b),
     where.length ? `Colour: ${where.join("; ")}.` : oldList,
     `Lips: ${b.lips.name.toLowerCase()}, neatly defined along her natural lip line, satin finish.`,
     "Hair: keep her own hairstyle exactly: the same length, cut, texture (straight stays straight, curls stay curls), volume, parting and the way it falls. Do not restyle it, curl it, wave it, put it up or cut it. Only tidy it, as a stylist would before a shoot: smooth frizz and flyaways and add a little shine. Stray strands that cross her eyes, nose, mouth or the middle of her face are tucked behind, but the hair that frames the sides of her face stays where it is, so her face looks exactly as wide as before.",
@@ -139,10 +156,18 @@ function outfitPrompt(b: z.infer<typeof Outfit>) {
     b.makeover
       ? "The second image is her after her makeover: give her exactly that face, makeup and hairstyle."
       : "Keep her hair and her makeup as they are.",
-    `Dress her in ${guide.photoOutfit}.`,
-    `Use colours from her palette: ${colours}. Jewellery in ${b.metal.toLowerCase()}.`,
-    "Real, wearable clothes in natural fabrics that drape and fit like real garments, styled like a quiet-luxury fashion brand lookbook: simple, refined, not a costume. Tasteful and fully clothed. Soft, flattering natural light, a plain warm neutral background, photorealistic, real skin texture, high resolution, sharp focus on her face.",
-  ].join(" ");
+    `Dress her in exactly this outfit from her style guide, piece by piece: ${guide.photo.map((i) => guide.pieces[i]).join("; ").toLowerCase()}. ${
+      b.fullBody ? "Show every piece, shoes included." : "Show the pieces that are in the frame; leave out shoes and anything below it."
+    } Shapes: ${guide.silhouettes.join(", ").toLowerCase()}; neckline: ${guide.necklines[0].toLowerCase()}; fabrics: ${guide.fabrics.join(", ").toLowerCase()}. Do not swap in different garments.`,
+    b.style === "modest"
+      ? "She dresses modestly: long sleeves, a high neckline, a long hemline and loose drape, with no bare shoulders, chest or legs, while keeping the same pieces, colours and fabrics. If she wears a head covering, keep it."
+      : "",
+    b.climate === "tropical" ? "She lives somewhere hot and humid: make every fabric light and breathable (silk crepe, linen, cotton voile), with no heavy layers or fur." : "",
+    `Use colours from her palette: ${colours}. Jewellery: ${guide.jewellery.toLowerCase()} In ${b.metal.toLowerCase()}.`,
+    "Leave off any headphones, earbuds, hats or caps. Real, wearable clothes in natural fabrics that drape and fit like real garments, styled like a quiet-luxury fashion brand lookbook: simple, refined, not a costume. Tasteful and fully clothed. Soft, flattering natural light, a plain warm neutral background, photorealistic, real skin texture, high resolution, sharp focus on her face.",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });

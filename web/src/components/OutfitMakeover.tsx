@@ -54,6 +54,8 @@ export function OutfitMakeover({
     colours: report.palette.flatMap((g) => g.colours).slice(0, 6),
     metal: report.metals.best[0].replace(/[^A-Za-z' -]/g, ""),
     fullBody: Boolean(fullLength),
+    ...(report.life?.climate ? { climate: report.life.climate } : {}),
+    ...(report.life?.style ? { style: report.life.style } : {}),
   };
 
   useEffect(() => {

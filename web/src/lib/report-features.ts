@@ -9,6 +9,14 @@ export const CONTRAST_KEYS = ["low", "medium", "high"] as const;
 export type EyeShape = (typeof EYE_SHAPE_KEYS)[number];
 export type Lips = (typeof LIP_KEYS)[number];
 export type Brows = (typeof BROW_KEYS)[number];
+export const PROPORTION_KEYS = ["forehead_wider", "balanced", "jaw_wider"] as const;
+export const SPACING_KEYS = ["close", "balanced", "wide"] as const;
+export const SKIN_DEPTH_KEYS = ["fair", "light", "light-medium", "medium", "medium-tan", "tan", "deep"] as const;
+export const HAIR_LENGTH_KEYS = ["short", "chin", "shoulder", "long"] as const;
+export const HAIR_TEXTURE_KEYS = ["straight", "wavy", "curly", "coily"] as const;
+export type HairLength = (typeof HAIR_LENGTH_KEYS)[number];
+export type HairTexture = (typeof HAIR_TEXTURE_KEYS)[number];
+export type UnderEye = { aegyoSal: boolean; lowerLiner: boolean; lowerLashes: boolean };
 export type Contrast = (typeof CONTRAST_KEYS)[number];
 
 export type Features = {
@@ -19,6 +27,14 @@ export type Features = {
   contrast: Contrast;
   hairColour: string;
   note: string;
+  /** Added later; missing on older reports. */
+  proportions?: (typeof PROPORTION_KEYS)[number];
+  eyeSpacing?: (typeof SPACING_KEYS)[number];
+  skinDepth?: (typeof SKIN_DEPTH_KEYS)[number];
+  hairLength?: HairLength;
+  hairTexture?: HairTexture;
+  /** Which under-eye extras suit her eyes. */
+  underEye?: UnderEye;
 };
 
 type Advice = { label: string; summary: string; tips: string[] };
@@ -203,4 +219,78 @@ export const BROW_FOR_FACE: Record<"oval" | "round" | "square" | "heart" | "oblo
     high_arch: "Round off the peak a little and let the tails run slightly longer.",
     rounded: "Your rounded brows suit your face. Let the tails run slightly longer.",
   },
+};
+
+export const PROPORTIONS: Record<NonNullable<Features["proportions"]>, Advice> = {
+  forehead_wider: {
+    label: "Wider forehead, narrower jaw",
+    summary: "Your forehead is a little wider than your jaw, so your face tapers gently to the chin.",
+    tips: [
+      "Sweep blush outwards on the cheekbones rather than up to the temples.",
+      "A touch of contour at the temples and the sides of the forehead balances the width.",
+    ],
+  },
+  balanced: {
+    label: "Balanced forehead and jaw",
+    summary: "Your forehead and jaw are about the same width, an even frame for your features.",
+    tips: ["Blush and contour can simply follow your cheekbones.", "No need to correct anything: play up what you love."],
+  },
+  jaw_wider: {
+    label: "Stronger jaw",
+    summary: "Your jaw is a little wider than your forehead, which gives your face a grounded, defined base.",
+    tips: [
+      "Blend a little contour just under the jaw corners to soften them.",
+      "Place blush higher on the cheekbones to draw the eye upwards.",
+    ],
+  },
+};
+
+export const SPACING: Record<NonNullable<Features["eyeSpacing"]>, Advice> = {
+  close: {
+    label: "Closer-set eyes",
+    summary: "The gap between your eyes is a little less than one eye's width.",
+    tips: [
+      "Keep the inner corners light, with a touch of shimmer, and put the deeper shade on the outer half.",
+      "Start your liner a little in from the inner corner and let it thicken outwards.",
+    ],
+  },
+  balanced: {
+    label: "Evenly spaced eyes",
+    summary: "The gap between your eyes is about one eye's width, so most eye looks sit naturally.",
+    tips: ["Place shadow evenly across the lid.", "Liner can follow the whole lash line."],
+  },
+  wide: {
+    label: "Wider-set eyes",
+    summary: "The gap between your eyes is a little more than one eye's width.",
+    tips: [
+      "Bring a soft deeper shade into the inner corners and along the inner crease.",
+      "Run liner all the way to the inner corner to bring your eyes in.",
+    ],
+  },
+};
+
+export const SKIN_DEPTH_LABEL: Record<NonNullable<Features["skinDepth"]>, string> = {
+  fair: "Fair",
+  light: "Light",
+  "light-medium": "Light-medium",
+  medium: "Medium",
+  "medium-tan": "Medium-tan",
+  tan: "Tan",
+  deep: "Deep",
+};
+
+export const HAIR_LENGTH_LABEL: Record<HairLength, string> = {
+  short: "short",
+  chin: "chin-length",
+  shoulder: "shoulder-length",
+  long: "long",
+};
+
+/** What each photo caution means for her report. */
+export const CAUTION_NOTE: Record<string, string> = {
+  accessories: "you wore headphones or a hair accessory that can shade your face",
+  hair_over_face: "hair fell across your face",
+  strong_top: "your top's colour can reflect onto your skin",
+  harsh_shadows: "strong shadows fell across your face",
+  glasses: "glasses can hide some of the colour around your eyes",
 };

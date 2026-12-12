@@ -307,6 +307,16 @@ function Steps({ report, i }: { report: Report; i: number }) {
     ["Brows", "Brushed up and softly filled, keeping your shape"],
     ["Eyes", `${LINER_TEXT[defaultLiner(look, keys?.eyeShape)]} in ${report.tryOn.liner.name.toLowerCase()}${named(look.chart.lid) ? `, ${named(look.chart.lid)} on the lids` : ""}`],
     ["Lashes", LASH_TEXT[Math.min(i, 2)]],
+    ...(look.chart.underEye
+      ? [[
+          "Under eyes",
+          [
+            look.chart.underEye.aegyoSal && "a soft shimmer under the lower lashes (aegyo sal)",
+            look.chart.underEye.lowerLiner && "a smudged line under the outer third",
+            look.chart.underEye.lowerLashes && "mascara on the lower lashes",
+          ].filter(Boolean).join(", "),
+        ] as [string, string]]
+      : []),
     ["Cheeks", named(look.chart.blush) ? `${named(look.chart.blush)!.replace(/ blush$/, "")} blush${look.chart.contour ? ", with a soft contour" : ""}` : "A soft flush"],
     ...(i >= 1
       ? [["Nose", i >= 2 ? "Defined contour down the sides, highlight on the bridge and tip" : "Soft contour down the sides, highlight on the bridge and tip"] as [string, string]]
@@ -345,5 +355,6 @@ export function glamPayload(report: Report, i: number) {
     step: i + 1,
     placement: placementFor(look),
     eyeShape: keys?.eyeShape,
+    ...(look.chart.underEye ? { underEye: look.chart.underEye } : {}),
   };
 }

@@ -9,6 +9,8 @@ import type { AiPhotoKind } from "@/components/AiPhoto";
 import { ArchetypeCard } from "@/components/ArchetypeCard";
 import { OutfitGuideView } from "@/components/OutfitGuideView";
 import { PdfCapture } from "@/components/PdfCapture";
+import { QuickCard } from "@/components/QuickCard";
+import { EmailSummary } from "@/components/EmailSummary";
 import { OutfitMakeover } from "@/components/OutfitMakeover";
 import { TryOn } from "@/components/TryOn";
 import { UpgradeCard } from "@/components/UpgradeCard";
@@ -16,6 +18,8 @@ import { OUTFITS } from "@/lib/outfits";
 import { PLANS, type PlanKey } from "@/lib/plans";
 import type { TryOnData } from "@/lib/face-map";
 import { getArchetype } from "@/lib/archetypes";
+import { AFFILIATE_NOTE, TIER_LABEL } from "@/lib/affiliate";
+import { archetypeSeasonLines } from "@/lib/colour-advice";
 import { chartLegend, type Report, type Swatch } from "@/lib/report";
 
 const ALL_SECTIONS = [
@@ -31,6 +35,7 @@ const ALL_SECTIONS = [
   ["style", "Your outfits"],
   ["shades", "Your shade list"],
   ["rules", "Your golden rules"],
+  ["card", "Your quick card"],
 ] as const;
 type SectionId = (typeof ALL_SECTIONS)[number][0];
 
@@ -118,10 +123,15 @@ export function ReportView({
       />
       {/* Cover */}
       <section className="pt-10 pb-14 sm:pt-16" aria-labelledby="report-title">
-        <div className="grid items-center gap-8 sm:grid-cols-[1fr_210px]">
-          <div className="mx-auto w-[220px] sm:order-2 sm:w-full" data-pdf-card>
-            <ArchetypeCard archetype={a} art={art} sizes="220px" priority />
-          </div>
+        <div className="grid items-center gap-8 sm:grid-cols-[1fr_240px]">
+          <figure className="mx-auto w-[250px] sm:order-2 sm:w-full" data-pdf-card>
+            <div className="rounded-card border border-line bg-cream p-4 sm:p-5">
+              <div className="outline outline-1 outline-offset-[6px] outline-gold/50">
+                <ArchetypeCard archetype={a} art={art} sizes="220px" priority />
+              </div>
+            </div>
+            <figcaption className="label-caps mt-3 text-center text-taupe">{report.isSample ? "Her" : "Your"} archetype card</figcaption>
+          </figure>
           <div>
             <p className="label-caps text-gold-deep">{PLANS[plan].name}</p>
             <h1
@@ -175,6 +185,9 @@ export function ReportView({
             report uses both: {a.title}&apos;s style, always in{" "}
             {report.season.result} colours.
           </p>
+          {archetypeSeasonLines(a.title, a.intensity, report.season.result, !report.isSample).map((t) => (
+            <p key={t} className="mt-2 text-espresso/80">{t}</p>
+          ))}
         </div>
         <p className="mt-4 text-[15px] text-taupe">
           {report.isSample
@@ -234,6 +247,12 @@ export function ReportView({
           result={report.undertone.result}
         />
         <p className="mt-4 text-[17px]">{report.undertone.summary}</p>
+        {report.photoNote && (
+          <p className="mt-4 rounded-card border border-line bg-cream p-4 text-[15px]">
+            <span className="label-caps mr-2 text-gold-deep">About your photo</span>
+            {report.photoNote}
+          </p>
+        )}
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           <div className="rounded-card border border-line p-6">
             <h3 className="label-caps text-espresso">What we saw</h3>
@@ -368,6 +387,12 @@ export function ReportView({
               <dt className="text-taupe">Hair colour</dt>
               <dd className="font-medium">{report.features.hairColour}</dd>
             </div>
+            {report.features.details.map((d) => (
+              <div key={d.label} className="flex gap-2">
+                <dt className="text-taupe">{d.label}</dt>
+                <dd className="font-medium">{d.value}</dd>
+              </div>
+            ))}
           </dl>
           <div className="mt-8 grid gap-5">
             {report.features.readings.map((r) => (
@@ -444,6 +469,33 @@ export function ReportView({
           <h3 className="label-caps mt-6 text-espresso">Your metals</h3>
           <p className="mt-2 text-[16px]">{report.metals.best.join(" · ")}</p>
           <p className="mt-1 text-[15px] text-taupe">{report.metals.note}</p>
+        </div>
+        <div className="mt-8 grid gap-5 sm:grid-cols-2">
+          <div className="rounded-card border border-line p-6" data-pdf-keep>
+            <h3 className="label-caps text-espresso">This, not that</h3>
+            <ul className="mt-4 grid gap-4 text-[16px]">
+              {report.nuance.map((n) => (
+                <li key={n.pick.name} className="flex gap-3">
+                  <Dot swatch={n.pick} size="size-8" />
+                  <span>
+                    <strong className="font-medium">{n.pick.name}</strong>, not {n.over.toLowerCase()}: {n.why}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-card border border-line bg-cream p-6" data-pdf-keep>
+            <h3 className="label-caps text-espresso">Love something outside your palette?</h3>
+            <p className="mt-2 text-[16px] text-espresso/80">Keep wearing it. These make it work:</p>
+            <ol className="mt-3 grid gap-2 text-[16px]">
+              {report.ownedTips.map((t, i) => (
+                <li key={t} className="grid grid-cols-[22px_1fr]">
+                  <span className="font-serif text-[18px] leading-[1.4] text-gold-deep" aria-hidden="true">{i + 1}</span>
+                  {t}
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
       </section>
 
@@ -528,7 +580,7 @@ export function ReportView({
       </section>
 
       {/* Try it on */}
-      <section id="tryon" className={sec} data-pdf-break>
+      <section id="tryon" className={sec}>
         <SectionHead
           n={num("tryon")}
           id="tryon-h"
@@ -592,12 +644,19 @@ export function ReportView({
           result="Three hairstyles for you"
         />
         <p className="mt-4 text-[17px]">{report.hairNote}</p>
+        {report.textureNote && <p className="mt-3 text-[17px]">{report.textureNote}</p>}
         <div className="mt-8 grid gap-5">
           {report.hairstyles.map((h) => (
             <div key={h.name} className="rounded-card border border-line p-6">
               <h3 className="font-serif text-[26px] font-medium leading-tight">
                 {h.name}
               </h3>
+              {h.change && (
+                <p className={`label-caps mt-2 ${h.change.kind === "styling" ? "text-taupe" : "text-gold-deep"}`}>
+                  {h.change.kind === "styling" ? "Styling" : h.change.kind === "cut" ? "Haircut" : "Grow into it"}
+                  <span className="ml-2 normal-case tracking-normal text-[14px] text-espresso/80">{h.change.text}</span>
+                </p>
+              )}
               <p className="mt-2 text-[16px]">{h.why}</p>
               <p className="label-caps mt-5 text-gold-deep">Ask your stylist</p>
               <p className="mt-1 font-serif text-[19px] italic leading-snug">
@@ -622,6 +681,19 @@ export function ReportView({
           <p className="mt-4 text-[15px] text-taupe">
             Skip: {report.hairColour.avoid}
           </p>
+          {report.hairColour.advice && (
+            <div className="mt-6 rounded-card bg-cream p-6" data-pdf-keep>
+              <h4 className="label-caps text-espresso">On your dark base</h4>
+              <ul className="mt-3 grid gap-2 text-[16px]">
+                {report.hairColour.advice.map((t) => (
+                  <li key={t} className="flex gap-3">
+                    <span className="mt-[10px] size-[5px] shrink-0 rounded-full bg-gold" aria-hidden="true" />
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </section>
 
@@ -635,7 +707,7 @@ export function ReportView({
         />
         {signature && guide ? (
           <>
-            <OutfitGuideView guide={guide} report={report} />
+            <OutfitGuideView guide={guide} report={report} photoShown={!report.isSample && Boolean(tryOn && ai)} />
             {report.isSample ? (
               <p className="mt-8 rounded-card border border-line p-6 text-[16px]">
                 In a Signature report, you also get a picture of yourself,
@@ -687,13 +759,45 @@ export function ReportView({
               <dt className="label-caps pt-1 text-gold-deep">{r.category}</dt>
               <dd>
                 <p className="font-serif text-[20px] leading-snug">{r.shade}</p>
+                {r.swatches && (
+                  <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-[14px]">
+                    {r.swatches.map((c) => (
+                      <li key={c.hex} className="flex items-center gap-2">
+                        <Dot swatch={c} size="size-5" />
+                        {c.name} <span className="text-taupe">{c.hex.toUpperCase()}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <p className="mt-1 text-[15px] text-taupe">
                   {r.finish} · {r.tip}
                 </p>
+                {r.products && (
+                  <ul className="mt-3 flex flex-wrap gap-2" data-pdf-hide>
+                    {r.products.map((p) => (
+                      <li key={p.url}>
+                        <a
+                          href={p.url}
+                          target="_blank"
+                          rel="sponsored noopener noreferrer"
+                          className="inline-flex min-h-[44px] items-center gap-2 rounded-chip border border-line px-4 text-[14px] text-espresso hover:border-gold"
+                        >
+                          <span className="label-caps text-gold-deep">{TIER_LABEL[p.tier]}</span>
+                          {p.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </dd>
             </div>
           ))}
         </dl>
+        {report.shades.some((r) => r.products) && (
+          <p className="mt-4 text-[14px] text-taupe" data-pdf-hide>
+            {AFFILIATE_NOTE}
+          </p>
+        )}
       </section>
 
       {/* 08 Rules */}
@@ -724,6 +828,27 @@ export function ReportView({
         </ol>
       </section>
 
+      {/* Quick-reference card and next step */}
+      <section id="card" className={sec} data-pdf-break>
+        <SectionHead n={num("card")} id="card-h" title="Your quick card" result="Everything on one screen" />
+        <p className="mt-4 text-[17px]">
+          Save it as your phone wallpaper, or show it at the beauty counter.
+        </p>
+        {!report.isSample && (
+          <div className="mt-6 rounded-card border border-line p-6" data-pdf-keep>
+            <h3 className="label-caps text-espresso">Your next step</h3>
+            <p className="mt-2 text-[16px]">
+              Try one look this week, starting with {report.looks[0]?.name.toLowerCase()}. If your colours didn&apos;t feel
+              right, the light in your photo may have been off: make your report again with a selfie facing a window in
+              daylight, bare-faced, with your hair back. It&apos;s on the same page you started from.
+            </p>
+          </div>
+        )}
+        <div className="mt-8">
+          <QuickCard report={report} title={a.title} />
+        </div>
+      </section>
+
       {!report.isSample && (
         <section className="border-t border-line py-14 text-center" data-pdf-hide>
           <p className="label-caps text-gold-deep">Keep it close</p>
@@ -748,6 +873,7 @@ export function ReportView({
               Back to your archetype
             </Link>
             <DownloadPdf className="my-2" />
+            <EmailSummary report={report} title={a.title} />
             <ForgetReport />
           </div>
         </section>

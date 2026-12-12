@@ -3,7 +3,17 @@
 
 import { z } from "zod";
 import { chatJson } from "./openrouter";
-import { BROW_KEYS, CONTRAST_KEYS, EYE_SHAPE_KEYS, LIP_KEYS } from "./report-features";
+import {
+  BROW_KEYS,
+  CONTRAST_KEYS,
+  EYE_SHAPE_KEYS,
+  HAIR_LENGTH_KEYS,
+  HAIR_TEXTURE_KEYS,
+  LIP_KEYS,
+  PROPORTION_KEYS,
+  SKIN_DEPTH_KEYS,
+  SPACING_KEYS,
+} from "./report-features";
 import { FACE_SHAPE_KEYS, SEASON_KEYS, UNDERTONE_KEYS, type SeasonKey } from "./report-library";
 
 export const PHOTO_ISSUES = [
@@ -16,6 +26,10 @@ export const PHOTO_ISSUES = [
   "not_suitable",
 ] as const;
 export type PhotoIssue = (typeof PHOTO_ISSUES)[number];
+
+/** Smaller things in a usable photo that can still colour the result or show in every makeover. */
+export const PHOTO_CAUTIONS = ["accessories", "hair_over_face", "strong_top", "harsh_shadows", "glasses"] as const;
+export type PhotoCaution = (typeof PHOTO_CAUTIONS)[number];
 
 export const QuickAnswers = z.object({
   jewellery: z.enum(["gold", "silver", "both"]),
@@ -39,6 +53,13 @@ const Result = z.object({
   contrast: z.enum(CONTRAST_KEYS),
   hair_colour: z.string(),
   personal_note: z.string(),
+  cautions: z.array(z.enum(PHOTO_CAUTIONS)),
+  proportions: z.enum(PROPORTION_KEYS),
+  eye_spacing: z.enum(SPACING_KEYS),
+  skin_depth: z.enum(SKIN_DEPTH_KEYS),
+  hair_length: z.enum(HAIR_LENGTH_KEYS),
+  hair_texture: z.enum(HAIR_TEXTURE_KEYS),
+  under_eye: z.object({ aegyo_sal: z.boolean(), lower_liner: z.boolean(), lower_lashes: z.boolean() }),
   face_box: z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() }),
 });
 export type AnalysisResult = z.infer<typeof Result>;
@@ -98,6 +119,7 @@ const SCHEMA = {
   required: [
     "photo_ok", "issues", "undertone", "warmth", "depth", "clarity", "face_shape", "confidence", "signs",
     "eye_shape", "eye_colour", "lips", "brows", "contrast", "hair_colour", "personal_note", "face_box",
+    "cautions", "proportions", "eye_spacing", "skin_depth", "hair_length", "hair_texture", "under_eye",
   ],
   properties: {
     photo_ok: { type: "boolean" },
@@ -116,6 +138,18 @@ const SCHEMA = {
     contrast: { type: "string", enum: [...CONTRAST_KEYS] },
     hair_colour: { type: "string" },
     personal_note: { type: "string" },
+    cautions: { type: "array", items: { type: "string", enum: [...PHOTO_CAUTIONS] } },
+    proportions: { type: "string", enum: [...PROPORTION_KEYS] },
+    eye_spacing: { type: "string", enum: [...SPACING_KEYS] },
+    skin_depth: { type: "string", enum: [...SKIN_DEPTH_KEYS] },
+    hair_length: { type: "string", enum: [...HAIR_LENGTH_KEYS] },
+    hair_texture: { type: "string", enum: [...HAIR_TEXTURE_KEYS] },
+    under_eye: {
+      type: "object",
+      additionalProperties: false,
+      required: ["aegyo_sal", "lower_liner", "lower_lashes"],
+      properties: { aegyo_sal: { type: "boolean" }, lower_liner: { type: "boolean" }, lower_lashes: { type: "boolean" } },
+    },
     face_box: {
       type: "object",
       additionalProperties: false,
@@ -146,11 +180,20 @@ Her features (for makeup advice):
 - brows: straight, soft_arch, high_arch or rounded (natural shape).
 - contrast: low, medium or high, comparing the depth of her hair, eyes and skin.
 - personal_note: 2 to 3 warm sentences (under 320 characters) in second person about how her colouring and features work together and what to play up, e.g. "Your warm hazel eyes pick up the gold in your skin, so bronze shadow will make them glow." Only colour and makeup observations. Speak of colour families ("warm reds", "soft corals"), never a named or hyphenated shade like "brick-rose": the report names the exact shades elsewhere, and they must match.
+- proportions: forehead_wider, balanced or jaw_wider (forehead width compared with jaw width).
+- eye_spacing: close, balanced or wide (the gap between her eyes compared with one eye's width).
+- skin_depth: fair, light, light-medium, medium, medium-tan, tan or deep (skin alone, allowing for the light).
+- hair_length: short (above the chin), chin, shoulder or long (below the shoulders); hair_texture: straight, wavy, curly or coily, as it looks here.
+- under_eye: for each extra, true only if it would clearly flatter her own eyes and under-eye area, judged from the photo:
+  - aegyo_sal: a soft light shimmer just under the lower lashes to suggest a little "smile pouch". Suits eyes with a natural slight fullness under the lower lashes and smooth under-eyes; false for deep hollows, puffiness or noticeable lines, which it would draw attention to.
+  - lower_liner: a soft smudged line under the outer third. Suits larger, wide-set or almond eyes; false for small, close-set or very hooded eyes, which it would close in.
+  - lower_lashes: mascara on the lower lashes. Suits visible lower lashes and eyes with space below them; false when lower lashes are very sparse or dark circles are pronounced.
 - face_box: where her face (forehead to chin, ear to ear) sits in the FIRST photo, as fractions of the image width and height from the top-left corner: x, y, w, h between 0 and 1.
 
 Photo check:
 - Set photo_ok to false and list issues when the photos cannot give a reliable read: too_dark, coloured_light (strong warm/coloured indoor light), heavy_makeup, filter, face_not_visible, blurry.
 - Use not_suitable (and photo_ok false) if there is no real human face, more than one person, the person appears to be under 18, or the image looks like a professional photo of a public figure.
+- cautions (for a usable photo, list any that apply, otherwise an empty list): accessories (headphones, earbuds, a hat, cap or large hair clip), hair_over_face (hair falling across the forehead, eyes or cheeks), strong_top (a strongly coloured or busy top near the face that may reflect colour onto it), harsh_shadows (strong shadows across part of the face), glasses.
 - If photo_ok is false, still fill the other fields with your best guess; they will not be used.
 Never identify who the person is.`;
 
@@ -190,7 +233,7 @@ export async function analysePhotos(photos: string[], answers: QuickAnswers): Pr
   return { ...rest, ...pickSeason(raw, answers) };
 }
 
-export function fakeAnalysis(): AnalysisResult {
+export function fakeAnalysis(cautions?: string): AnalysisResult {
   return {
     photo_ok: true,
     issues: [],
@@ -209,6 +252,13 @@ export function fakeAnalysis(): AnalysisResult {
     brows: "soft_arch",
     contrast: "medium",
     hair_colour: "ash light brown",
+    cautions: (cautions?.split(",") ?? []).filter((c): c is PhotoCaution => (PHOTO_CAUTIONS as readonly string[]).includes(c)),
+    proportions: "balanced",
+    eye_spacing: "balanced",
+    skin_depth: "light",
+    hair_length: "shoulder",
+    hair_texture: "straight",
+    under_eye: { aegyo_sal: true, lower_liner: false, lower_lashes: true },
     personal_note:
       "Your grey-blue eyes and ash hair share the same cool softness, so dusty rose and mauve make your whole face look rested and clear.",
     face_box: { x: 0.25, y: 0.15, w: 0.5, h: 0.55 },

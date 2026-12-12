@@ -102,11 +102,17 @@ async function buildPdf(article: HTMLElement, label: string, title: string) {
     const big = blocksIn(section, KEEP);
     // Cards marked data-pdf-keep stay whole even when the cut has to fall between lines.
     const small = [...blocksIn(section, KEEP_SMALL), ...blocksIn(section, "[data-pdf-keep]").filter(([a, b]) => b - a < pageHeight * 0.6)];
-    const labels = blocksIn(section, ".label-caps, h2, h3, header");
+    // Labels that sit above what they label (not side labels like a <dt> beside its text).
+    const labels = blocksIn(section, ".label-caps:not(dt), h2, h3, header");
 
     if (used > 0 && (section.hasAttribute("data-pdf-break") || pageHeight - used < 220)) newPage();
     // Where the last words or pictures end; anything below is just padding.
     const contentEnd = Math.max(0, ...small.map(([, bottom]) => bottom));
+    // A section that won't fit, and would only get its heading and a line or two on this page: start it fresh.
+    if (used > 0 && contentEnd > pageHeight - used) {
+      const first = findCut(small, 0, pageHeight - used);
+      if (first < 420) newPage();
+    }
     let start = 0;
     while (start < contentEnd - 1) {
       const room = pageHeight - used;

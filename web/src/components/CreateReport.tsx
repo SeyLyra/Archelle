@@ -12,9 +12,9 @@ import { getArchetype, QUESTIONS, type Archetype } from "@/lib/archetypes";
 import { loadFaceMapper, makeTryOnData } from "@/lib/face-map";
 import { boxAround } from "@/lib/makeup-render";
 import { saveMyReport } from "@/lib/my-report";
-import type { Analysis } from "@/lib/report";
+import type { Analysis, Life } from "@/lib/report";
 
-type Step = "intro" | "questions" | "photos" | "reading" | "retake" | "error";
+type Step = "intro" | "questions" | "photos" | "reading" | "retake" | "check" | "error";
 type Answers = { jewellery: string; sun: string; veins: string };
 type Photo = { id: string; url: string; data: string; file: File };
 
@@ -35,6 +35,23 @@ const QUICK_QUESTIONS: { key: keyof Answers; prompt: string; options: [string, s
     options: [["green", "Greenish"], ["blue", "Blue or purple"], ["mixed", "A mix of both"], ["unsure", "I can't tell"]],
   },
 ];
+
+/** Optional: her days, so outfits and hair fit her real life. */
+const LIFE_QUESTIONS: { key: keyof Life; prompt: string; options: [string, string][] }[] = [
+  { key: "climate", prompt: "Where you live", options: [["tropical", "Hot and humid"], ["four_seasons", "Four seasons"], ["dry", "Warm and dry"]] },
+  { key: "style", prompt: "Most of your days", options: [["casual", "Casual"], ["work", "Office or work"], ["modest", "Modest dressing"], ["mixed", "A mix"]] },
+  { key: "height", prompt: "Your height", options: [["petite", "Petite (under 160 cm)"], ["average", "Average"], ["tall", "Tall (over 172 cm)"]] },
+  { key: "hairTexture", prompt: "Your natural hair", options: [["straight", "Straight"], ["wavy", "Wavy"], ["curly", "Curly"], ["coily", "Coily"]] },
+];
+
+/** Small things in a usable photo: what they can change, so she can decide. */
+const CAUTION_TEXT: Record<string, string> = {
+  accessories: "You're wearing headphones, a hat or a hair accessory. Your makeovers will take it off, but it can shade your face and hairline.",
+  hair_over_face: "Hair falls across your face. It can hide your skin and brows, and make your face shape harder to read.",
+  strong_top: "Your top is a strong colour or pattern. It can reflect onto your skin and change how your colours read.",
+  harsh_shadows: "Strong shadows fall across your face, so part of your skin looks darker than it is.",
+  glasses: "You're wearing glasses. Lens glare and frames can hide your eye shape and the colour around your eyes.",
+};
 
 const ISSUE_TEXT: Record<string, string> = {
   too_dark: "The photo is too dark to see your skin's true colour.",
@@ -116,6 +133,8 @@ export function CreateReport() {
   const [fullLength, setFullLength] = useState<string | undefined>(undefined);
   const [photoError, setPhotoError] = useState("");
   const [issues, setIssues] = useState<string[]>([]);
+  const [cautions, setCautions] = useState<string[]>([]);
+  const [life, setLife] = useState<Life>({});
   const [errorCode, setErrorCode] = useState("failed");
   /** Only sent when running on your own computer: OpenRouter's reason, for fixing the setup. */
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
@@ -186,7 +205,8 @@ export function CreateReport() {
     }
   }
 
-  async function analyse() {
+  /** keepGoing: she saw the photo check and chose to continue with these photos. */
+  async function analyse(keepGoing = false) {
     if (!photos.length) {
       setPhotoError("Add at least one photo to continue.");
       return;
@@ -215,9 +235,16 @@ export function CreateReport() {
       }
       // Let the reading moment breathe, even when the answer is quick.
       await new Promise((r) => setTimeout(r, Math.max(0, 2400 - (Date.now() - started))));
+      // A usable photo with small problems: show them once, and let her choose.
+      const noticed = body.analysis?.cautions ?? [];
+      if (res.ok && body.ok && body.analysis && noticed.length && !keepGoing) {
+        setCautions(noticed);
+        setStep("check");
+        return;
+      }
       if (res.ok && body.ok && body.analysis) {
         // Save the result first, so nothing after this can lose it.
-        const analysis = { ...body.analysis, noRed: quizSaysNoRed(archetype!.slug) || undefined };
+        const analysis = { ...body.analysis, noRed: quizSaysNoRed(archetype!.slug) || undefined, life: Object.keys(life).length ? life : undefined };
         const base = { archetype: archetype!.slug, plan, analysis, createdAt: new Date().toISOString() };
         saveMyReport(base);
         // Then add her photo and face map; if any of this fails, the report still opens.
@@ -248,7 +275,7 @@ export function CreateReport() {
     setStep(next);
   }
 
-  const stepNumber = { intro: 1, questions: 2, photos: 3, reading: 3, retake: 3, error: 3 }[step];
+  const stepNumber = { intro: 1, questions: 2, photos: 3, reading: 3, retake: 3, check: 3, error: 3 }[step];
 
   return (
     <div className="pt-2">
@@ -350,7 +377,7 @@ export function CreateReport() {
       {step === "questions" && (
         <section className="rise">
           <h1 ref={headingRef} tabIndex={-1} className="mt-4 font-serif text-[40px] font-medium leading-[1.08] outline-none sm:text-[52px]">
-            Three quick questions
+            A few quick questions
           </h1>
           <p className="mt-3 text-[17px] text-taupe">These help us read your undertone alongside your photo.</p>
           <div className="mt-8 grid gap-8">
@@ -385,6 +412,35 @@ export function CreateReport() {
                 </div>
               </fieldset>
             ))}
+          </div>
+          <div className="mt-12 border-t border-line pt-8">
+            <h2 className="font-serif text-[28px] font-medium leading-tight">A little about your days</h2>
+            <p className="mt-2 text-[16px] text-taupe">Optional. It makes your outfit and hair advice fit your real life.</p>
+            <div className="mt-6 grid gap-6">
+              {LIFE_QUESTIONS.map((q) => (
+                <fieldset key={q.key}>
+                  <legend className="label-caps text-espresso">{q.prompt}</legend>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {q.options.map(([value, label]) => {
+                      const on = life[q.key] === value;
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => setLife((l) => ({ ...l, [q.key]: on ? undefined : value }))}
+                          className={`min-h-[44px] rounded-chip border px-4 text-[15px] transition-colors duration-150 ${
+                            on ? "border-gold bg-cream text-espresso" : "border-line text-espresso hover:border-gold/60"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              ))}
+            </div>
           </div>
           {showAnswerError && (
             <p role="alert" className="mt-4 text-[15px] text-espresso">
@@ -496,7 +552,7 @@ export function CreateReport() {
           )}
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-8">
-            <button type="button" className={primary} onClick={analyse}>
+            <button type="button" className={primary} onClick={() => analyse()}>
               Create my report
             </button>
             <button type="button" className={quiet} onClick={() => setStep("questions")}>
@@ -518,6 +574,36 @@ export function CreateReport() {
         </section>
       )}
 
+      {step === "check" && (
+        <section className="rise">
+          <h1 ref={headingRef} tabIndex={-1} className="mt-4 font-serif text-[40px] font-medium leading-[1.08] outline-none sm:text-[52px]">
+            One quick photo check
+          </h1>
+          <p className="mt-3 max-w-[48ch] text-[17px] text-taupe">
+            Your photo works, but we noticed {cautions.length === 1 ? "something" : "a few things"} that can change your result.
+          </p>
+          <div className="mt-6 rounded-card border border-line bg-cream p-5" role="status">
+            <p className="label-caps text-espresso">What we noticed</p>
+            <ul className="mt-3 grid gap-3 text-[16px] text-espresso">
+              {cautions.map((c) => (
+                <li key={c}>{CAUTION_TEXT[c] ?? CAUTION_TEXT.accessories}</li>
+              ))}
+            </ul>
+          </div>
+          <p className="mt-6 max-w-[48ch] text-[16px]">
+            For the truest read: a bare neck or a plain light top, hair back, no headphones, facing a window in daylight.
+          </p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-8">
+            <button type="button" className={primary} onClick={() => setStep("photos")}>
+              Use a new photo
+            </button>
+            <button type="button" className={quiet} onClick={() => analyse(true)}>
+              Continue with this photo
+            </button>
+          </div>
+        </section>
+      )}
+
       {step === "error" && (
         <section className="rise">
           <h1 ref={headingRef} tabIndex={-1} className="mt-4 font-serif text-[40px] font-medium leading-tight outline-none">
@@ -533,7 +619,7 @@ export function CreateReport() {
             </p>
           )}
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-8">
-            <button type="button" className={primary} onClick={analyse}>
+            <button type="button" className={primary} onClick={() => analyse()}>
               Try again
             </button>
             <button type="button" className={quiet} onClick={() => setStep("photos")}>

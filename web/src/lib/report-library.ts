@@ -381,7 +381,7 @@ export const SEASONS: Record<SeasonKey, Season> = {
     palette: {
       neutrals: [s("Warm ivory", "#F3E5C8"), s("Camel", "#C19A6B"), s("Olive", "#6B6B2F"), s("Chocolate", "#5C3A21")],
       signature: [s("Terracotta", "#C0603B"), s("Mustard", "#C9992F"), s("Warm teal", "#2F6F6A"), s("Rust", "#A0482A")],
-      statement: [s("Tomato red", "#C8402E"), s("Burnt orange", "#CC6A2A"), s("Forest green", "#2F4F2F"), s("Aubergine brown", "#4E2A2E")],
+      statement: [s("Chili red", "#A8322A"), s("Burnt orange", "#CC6A2A"), s("Forest green", "#2F4F2F"), s("Aubergine brown", "#4E2A2E")],
     },
     avoidColours: [s("Icy pink", "#F4CADB"), s("Optic white", "#FFFFFF"), s("Blue-black", "#1A1C26")],
     metals: { best: ["Yellow gold", "Bronze", "Brass", "Rose gold"], note: "Love silver? Mix it with gold so the warmth stays near your face." },
@@ -418,7 +418,7 @@ export const SEASONS: Record<SeasonKey, Season> = {
     palette: {
       neutrals: [s("Cream", "#F2E3C6"), s("Olive", "#5E5A2A"), s("Chocolate", "#4A2C1C"), s("Espresso", "#2E1F17")],
       signature: [s("Rust", "#A0482A"), s("Pumpkin", "#C8642A"), s("Deep teal", "#1F5A57"), s("Antique gold", "#C9992F")],
-      statement: [s("Tomato red", "#C0392B"), s("Burnt orange", "#CC6A2A"), s("Forest green", "#224A2E"), s("Aubergine", "#4A2236")],
+      statement: [s("Chili red", "#9E2B25"), s("Burnt orange", "#CC6A2A"), s("Forest green", "#224A2E"), s("Aubergine", "#4A2236")],
     },
     avoidColours: [s("Pastel pink", "#F6C6D2"), s("Icy blue", "#CDE6F5"), s("Cool grey", "#9EA3AB")],
     metals: { best: ["Antique gold", "Bronze", "Copper"], note: "Rich, heavier pieces carry your depth beautifully." },

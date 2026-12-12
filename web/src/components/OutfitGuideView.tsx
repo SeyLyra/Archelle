@@ -3,7 +3,7 @@ import { swatchStyle } from "@/lib/swatch-style";
 import type { Report } from "@/lib/report";
 
 /** The written outfit guide: shapes, necklines, fabrics, pieces, in her own colours. */
-export function OutfitGuideView({ guide, report }: { guide: OutfitGuide; report: Report }) {
+export function OutfitGuideView({ guide, report, photoShown }: { guide: OutfitGuide; report: Report; photoShown?: boolean }) {
   const accents = report.palette.find((g) => g.group === "Statement")?.colours ?? [];
   const list = (xs: string[]) => xs.join(", ").replace(/, ([^,]*)$/, " and $1");
   const colours = [...(report.palette.find((g) => g.group === "Neutrals")?.colours ?? []), ...(report.palette.find((g) => g.group === "Signature")?.colours ?? [])];
@@ -60,15 +60,32 @@ export function OutfitGuideView({ guide, report }: { guide: OutfitGuide; report:
       <div className="mt-6 rounded-card bg-cream p-6">
         <h3 className="label-caps text-espresso">Your key pieces</h3>
         <ul className="mt-3 grid gap-2 text-[16px]">
-          {guide.pieces.map((p) => (
+          {guide.pieces.map((p, i) => (
             <li key={p} className="flex gap-3">
               <span className="mt-[11px] h-px w-3 shrink-0 bg-gold-deep" aria-hidden="true" />
-              {p}
+              <span>
+                {p}
+                {photoShown && guide.photo.includes(i) && <span className="label-caps ml-2 text-gold-deep">In your photo</span>}
+              </span>
             </li>
           ))}
         </ul>
         <p className="mt-4 text-[15px] text-espresso">Skip: {guide.skip}</p>
       </div>
+
+      {report.lifeTips && (
+        <div className="mt-6 rounded-card border border-line p-6" data-pdf-keep>
+          <h3 className="label-caps text-espresso">Made for your real life</h3>
+          <dl className="mt-3 grid gap-3 text-[16px]">
+            {report.lifeTips.map((t) => (
+              <div key={t.label} className="grid gap-1 sm:grid-cols-[130px_1fr] sm:gap-4">
+                <dt className="label-caps pt-1 text-gold-deep">{t.label}</dt>
+                <dd>{t.tip}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
     </div>
   );
 }
