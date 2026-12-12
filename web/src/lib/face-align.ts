@@ -263,27 +263,69 @@ function keepHerFace(out: Uint8ClampedArray, her: Uint8ClampedArray, W: number, 
     const d = far([her[i * 4], her[i * 4 + 1], her[i * 4 + 2]], skin);
     skinness[i] = Math.max(0, Math.min(1, (95 - d) / 45));
   }
-  const r = Math.max(2, Math.round(faceW * 0.012));
-  const lowMade = [0, 1, 2].map((c) => blur(channel(out, c), W, H, r));
-  const lowHer = [0, 1, 2].map((c) => blur(channel(her, c), W, H, r));
+  // And where the makeover shows skin (not hair it let fall over the face), measured against its own skin.
+  const madeRefs = [...FOREHEAD_SKIN, 50, 280, 205, 425]
+    .map((i) => colourAt({ data: out, w: W, h: H }, pt(i)[0], pt(i)[1], Math.max(1, faceW * 0.01)))
+    .filter(Boolean) as number[][];
+  if (madeRefs.length < 3) return;
+  const madeSkin = [0, 1, 2].map((c) => madeRefs.reduce((t, v) => t + v[c], 0) / madeRefs.length);
+  const madeSkinness = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    const d = far([out[i * 4], out[i * 4 + 1], out[i * 4 + 2]], madeSkin);
+    madeSkinness[i] = Math.max(0, Math.min(1, (95 - d) / 45));
+  }
+  const rS = Math.max(2, Math.round(faceW * 0.012));
+  const smallMade = [0, 1, 2].map((c) => blur(channel(out, c), W, H, rS));
+  const smallHer = [0, 1, 2].map((c) => blur(channel(her, c), W, H, rS));
   // Thin strands of hair are fine dark lines: much darker than the skin around them.
   for (let i = 0; i < W * H; i++) {
-    const dark = 0.3 * (her[i * 4] - lowHer[0][i]) + 0.59 * (her[i * 4 + 1] - lowHer[1][i]) + 0.11 * (her[i * 4 + 2] - lowHer[2][i]);
+    const dark = 0.3 * (her[i * 4] - smallHer[0][i]) + 0.59 * (her[i * 4 + 1] - smallHer[1][i]) + 0.11 * (her[i * 4 + 2] - smallHer[2][i]);
     skinness[i] *= Math.max(0, Math.min(1, (dark + 28) / 14));
   }
   const isSkin = blur(skinness, W, H, Math.max(1, Math.round(faceW * 0.006)));
+
+  // The makeup as broad colour only (foundation, glow, blush, bronzer): the difference between the two
+  // pictures blurred so wide that no feature shape (nose, lips, eyes) can come through. Measured on clear skin
+  // inside the face only, so hair, eyes and brows don't stain it.
+  const weight = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    weight[i] = (faceMask[i] / 255) * isSkin[i] * madeSkinness[i] * (1 - eyeMask[i] / 255) * (1 - lipMask[i] / 255);
+  }
+  const rB = Math.max(4, Math.round(faceW * 0.05));
+  const wB = blur(weight, W, H, rB);
+  const wide = (d: Uint8ClampedArray, c: number) => {
+    const v = channel(d, c);
+    for (let i = 0; i < v.length; i++) v[i] *= weight[i];
+    const b = blur(v, W, H, rB);
+    for (let i = 0; i < b.length; i++) b[i] = wB[i] > 1e-3 ? b[i] / wB[i] : 0;
+    return b;
+  };
+  const wideMade = [0, 1, 2].map((c) => wide(out, c));
+  const wideHer = [0, 1, 2].map((c) => wide(her, c));
+
+  const lum = (r: number, g: number, b: number) => 0.3 * r + 0.59 * g + 0.11 * b;
+  const real = [0, 0, 0];
   for (let i = 0; i < W * H; i++) {
     const f = faceMask[i] / 255;
     if (f <= 0) continue;
     const e = eyeMask[i] / 255;
-    const k = Math.max(isSkin[i], lipMask[i] / 255) * (1 - e); // how much of her own photo shows here
+    const lip = lipMask[i] / 255;
+    const k = Math.max(isSkin[i], lip); // her own photo here, not a strand of hair
     const d = i * 4;
     for (let c = 0; c < 3; c++) {
-      const made = out[d + c];
-      const real = lowMade[c][i] + 0.9 * (her[d + c] - lowHer[c][i]);
-      const inner = made * (1 - k) + real * k;
-      out[d + c] = made * (1 - f) + inner * f;
+      // Lip colour follows her own lip line closely; everywhere else the colour is broad (and kept gentle).
+      const wideDelta = wB[i] > 0.02 ? Math.max(-45, Math.min(45, wideMade[c][i] - wideHer[c][i])) : 0;
+      const delta = lip * (smallMade[c][i] - smallHer[c][i]) + (1 - lip) * wideDelta;
+      // Her photo with the makeup on; where a strand of her hair crosses her face, the makeover instead.
+      real[c] = k * (her[d + c] + delta) + (1 - k) * out[d + c];
     }
+    // Around the eyes and brows: her own eyes, plus whatever the makeover made darker (liner, lashes, brows, shadow).
+    if (e > 0) {
+      const darker = lum(real[0], real[1], real[2]) - lum(out[d], out[d + 1], out[d + 2]);
+      const w = e * Math.max(0, Math.min(1, (darker - 6) / 30));
+      for (let c = 0; c < 3; c++) real[c] = real[c] * (1 - w) + out[d + c] * w;
+    }
+    for (let c = 0; c < 3; c++) out[d + c] = out[d + c] * (1 - f) + real[c] * f;
   }
 }
 
