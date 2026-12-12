@@ -16,12 +16,12 @@ function useNow() {
   return now;
 }
 
-/** The plan's price, with the normal price struck through while the launch sale runs. */
-export function PlanPrice({ plan, className = "" }: { plan: PlanKey; className?: string }) {
+/** The plan's price, with the normal price struck through during a sale or with a discount code. */
+export function PlanPrice({ plan, withCode, className = "" }: { plan: PlanKey; withCode?: number; className?: string }) {
   const now = useNow();
   const c = useSiteConfig();
   const base = c.plans[plan].price;
-  const current = now === null ? base : priceNow(c, plan, now);
+  const current = withCode ?? (now === null ? base : priceNow(c, plan, now));
   const sale = current < base;
   return (
     <span className={`inline-flex items-baseline gap-2 ${className}`}>
@@ -55,7 +55,7 @@ export function SaleNote({ className = "" }: { className?: string }) {
   const date = new Date(saleEnds).toLocaleDateString(undefined, { day: "numeric", month: "short" });
   return (
     <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] ${className}`}>
-      <span className="label-caps rounded-chip border border-gold px-2 py-0.5 text-espresso">Launch price</span>
+      <span className="label-caps rounded-chip border border-gold px-2 py-0.5 text-espresso">{c.saleLabel}</span>
       <span>
         Until {date} · <span className="tabular-nums">{timeLeft(saleEnds - now)}</span>
       </span>

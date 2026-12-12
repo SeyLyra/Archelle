@@ -7,7 +7,8 @@ import { endAdminSession, passwordMatches, requireAdmin, startAdminSession } fro
 import { db, hasDb } from "@/lib/db";
 import { PLAN_KEYS, type PlanKey } from "@/lib/plans";
 import { SEASON_KEYS } from "@/lib/report-library";
-import { refreshSiteConfig } from "@/lib/site-config-server";
+import { getSiteConfig, refreshSiteConfig } from "@/lib/site-config-server";
+import { cleanCode } from "@/lib/discount";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
@@ -33,27 +34,25 @@ async function guard() {
 
 // ── Plans and the launch sale ─────────────────────────────────────────────
 
-const PlanForm = z
-  .object({
-    name: text(80),
-    short: text(30),
-    price: z.coerce.number().int().min(1).max(999),
-    salePrice: z.union([z.literal("").transform(() => null), z.coerce.number().int().min(1).max(999)]),
-    pitch: text(300),
-    includes: z
-      .string()
-      .transform((s) => s.split("\n").map((l) => l.trim()).filter(Boolean))
-      .pipe(z.array(z.string().max(200)).min(1).max(12)),
-  })
-  .refine((p) => p.salePrice === null || p.salePrice < p.price, { message: "sale" });
+const PlanForm = z.object({
+  name: text(80),
+  short: text(30),
+  price: z.coerce.number().int().min(1).max(999),
+  pitch: text(300),
+  includes: z
+    .string()
+    .transform((s) => s.split("\n").map((l) => l.trim()).filter(Boolean))
+    .pipe(z.array(z.string().max(200)).min(1).max(12)),
+});
 
 export async function savePlan(form: FormData) {
   await guard();
   const key = str(form, "key") as PlanKey;
   if (!PLAN_KEYS.includes(key)) redirect("/admin/pricing?error=bad");
-  const parsed = PlanForm.safeParse(Object.fromEntries(["name", "short", "price", "salePrice", "pitch", "includes"].map((k) => [k, str(form, k)])));
-  if (!parsed.success) redirect(`/admin/pricing?error=${parsed.error.issues.some((i) => i.message === "sale") ? "sale-price" : "plan"}#${key}`);
-  await db().plan.upsert({ where: { key }, create: { key, ...parsed.data }, update: parsed.data });
+  const parsed = PlanForm.safeParse(Object.fromEntries(["name", "short", "price", "pitch", "includes"].map((k) => [k, str(form, k)])));
+  if (!parsed.success) redirect(`/admin/pricing?error=plan#${key}`);
+  const { salePrice } = (await getSiteConfig()).plans[key];
+  await db().plan.upsert({ where: { key }, create: { key, ...parsed.data, salePrice }, update: parsed.data });
   refreshSiteConfig();
   redirect(`/admin/pricing?saved=${key}#${key}`);
 }
@@ -66,15 +65,101 @@ export async function resetPlan(form: FormData) {
   redirect(`/admin/pricing?saved=${key}#${key}`);
 }
 
+const when = (iso: string) => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? undefined : d;
+};
+const salePriceField = z.union([z.literal("").transform(() => null), z.coerce.number().int().min(1).max(999)]);
+
 export async function saveSale(form: FormData) {
   await guard();
-  const end = str(form, "end") === "1";
-  const iso = str(form, "endsAt");
-  const at = end || !iso ? null : new Date(iso);
-  if (at && (Number.isNaN(at.getTime()) || at.getTime() < Date.now())) redirect("/admin/pricing?error=sale-date#sale");
-  await db().settings.upsert({ where: { id: 1 }, create: { id: 1, saleEndsAt: at }, update: { saleEndsAt: at } });
+  const config = await getSiteConfig();
+  if (str(form, "end") === "1") {
+    await db().settings.upsert({ where: { id: 1 }, create: { id: 1, saleEndsAt: null }, update: { saleEndsAt: null } });
+    refreshSiteConfig();
+    redirect("/admin/pricing?saved=sale#sale");
+  }
+  const label = text(40).safeParse(str(form, "saleLabel"));
+  const startsAt = when(str(form, "startsAt"));
+  const endsAt = when(str(form, "endsAt"));
+  if (!label.success) redirect("/admin/pricing?error=sale-label#sale");
+  if (startsAt === undefined || endsAt === undefined || !endsAt || endsAt.getTime() < Date.now() || (startsAt && startsAt >= endsAt))
+    redirect("/admin/pricing?error=sale-date#sale");
+  const sale: Partial<Record<PlanKey, number | null>> = {};
+  for (const k of PLAN_KEYS) {
+    const v = salePriceField.safeParse(str(form, `sale-${k}`));
+    if (!v.success || (v.data !== null && v.data >= config.plans[k].price)) redirect("/admin/pricing?error=sale-price#sale");
+    sale[k] = v.data;
+  }
+  await db().$transaction([
+    db().settings.upsert({
+      where: { id: 1 },
+      create: { id: 1, saleLabel: label.data, saleStartsAt: startsAt, saleEndsAt: endsAt },
+      update: { saleLabel: label.data, saleStartsAt: startsAt, saleEndsAt: endsAt },
+    }),
+    ...PLAN_KEYS.map((k) => {
+      const p = config.plans[k];
+      const salePrice = sale[k] ?? null;
+      const create = { key: k, name: p.name, short: p.short, price: p.price, pitch: p.pitch, includes: p.includes, salePrice };
+      return db().plan.upsert({ where: { key: k }, create, update: { salePrice } });
+    }),
+  ]);
   refreshSiteConfig();
   redirect("/admin/pricing?saved=sale#sale");
+}
+
+// ── Discount codes ────────────────────────────────────────────────────────
+
+const optInt = (min: number, max: number) => z.union([z.literal("").transform(() => null), z.coerce.number().int().min(min).max(max)]);
+
+const CodeForm = z
+  .object({
+    code: z.string().transform(cleanCode).pipe(z.string().min(3)),
+    kind: z.enum(["percent", "amount"]),
+    value: z.coerce.number().int().min(1).max(999),
+    plan: z.enum(["all", ...PLAN_KEYS]),
+    maxUses: optInt(1, 100000),
+    stackWithSale: z.boolean(),
+    active: z.boolean(),
+  })
+  .refine((c) => c.kind === "amount" || c.value <= 90, { message: "percent" });
+
+function codeData(form: FormData) {
+  const parsed = CodeForm.safeParse({
+    ...Object.fromEntries(["code", "kind", "value", "plan", "maxUses"].map((k) => [k, str(form, k)])),
+    stackWithSale: form.get("stackWithSale") === "on",
+    active: form.get("active") === "on",
+  });
+  const startsAt = when(str(form, "startsAt"));
+  const endsAt = when(str(form, "endsAt"));
+  if (!parsed.success || startsAt === undefined || endsAt === undefined || (startsAt && endsAt && startsAt >= endsAt)) return null;
+  const { kind, value, ...rest } = parsed.data;
+  return { ...rest, percentOff: kind === "percent" ? value : null, amountOff: kind === "amount" ? value : null, startsAt, endsAt };
+}
+
+export async function addCode(form: FormData) {
+  await guard();
+  const data = codeData(form);
+  if (!data) redirect("/admin/discounts?error=code#add");
+  if (await db().discountCode.findUnique({ where: { code: data.code } })) redirect("/admin/discounts?error=taken#add");
+  await db().discountCode.create({ data });
+  redirect(`/admin/discounts?saved=1`);
+}
+
+export async function updateCode(form: FormData) {
+  await guard();
+  const id = str(form, "id");
+  if (str(form, "delete") === "1") {
+    await db().discountCode.deleteMany({ where: { id } });
+    redirect("/admin/discounts?saved=1");
+  }
+  const data = codeData(form);
+  if (!data) redirect(`/admin/discounts?error=code#${id}`);
+  const clash = await db().discountCode.findUnique({ where: { code: data.code } });
+  if (clash && clash.id !== id) redirect(`/admin/discounts?error=taken#${id}`);
+  await db().discountCode.updateMany({ where: { id }, data });
+  redirect(`/admin/discounts?saved=1#${id}`);
 }
 
 // ── Shop (affiliate) links ────────────────────────────────────────────────

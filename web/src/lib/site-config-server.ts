@@ -22,7 +22,11 @@ async function load(): Promise<SiteConfig> {
       base.plans[p.key as PlanKey] = { name: p.name, short: p.short, price: p.price, salePrice: p.salePrice, pitch: p.pitch, includes: p.includes };
     }
     // Once the owner has saved settings, the database decides the sale (and links), not the env.
-    if (settings) base.saleEndsAt = settings.saleEndsAt?.getTime() ?? null;
+    if (settings) {
+      base.saleLabel = settings.saleLabel;
+      base.saleStartsAt = settings.saleStartsAt?.getTime() ?? null;
+      base.saleEndsAt = settings.saleEndsAt?.getTime() ?? null;
+    }
     if (settings || links.length) {
       const out: Links = {};
       for (const l of links) {

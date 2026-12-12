@@ -24,9 +24,28 @@ model Plan {
 
 /// One row (id 1) of site-wide settings.
 model Settings {
-  id         Int       @id @default(1)
-  saleEndsAt DateTime?
-  updatedAt  DateTime  @updatedAt
+  id           Int       @id @default(1)
+  saleLabel    String    @default("Launch price")
+  saleStartsAt DateTime?
+  saleEndsAt   DateTime?
+  updatedAt    DateTime  @updatedAt
+}
+
+/// A code she types to get money off, e.g. WELCOME10.
+model DiscountCode {
+  id            String    @id @default(cuid())
+  code          String    @unique // stored in capitals
+  percentOff    Int? // either this...
+  amountOff     Int? // ...or this, in whole US dollars
+  plan          String    @default("all") // "all" | "essential" | "signature"
+  stackWithSale Boolean   @default(false) // false: she gets the better of the sale or the code
+  startsAt      DateTime?
+  endsAt        DateTime?
+  maxUses       Int?
+  uses          Int       @default(0) // counted when a payment goes through (once payments exist)
+  active        Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 }
 
 /// A shop link under one row of the shade list, for one season or "all".

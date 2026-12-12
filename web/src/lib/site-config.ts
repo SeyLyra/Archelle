@@ -8,7 +8,10 @@ export type PlanSettings = PlanInfo & { salePrice: number | null };
 
 export type SiteConfig = {
   plans: Record<PlanKey, PlanSettings>;
-  /** End of the launch sale, in milliseconds since 1970; null when there is no sale. */
+  /** The sale's name, shown on its tag (e.g. "Launch price"). */
+  saleLabel: string;
+  /** When the sale starts (null: straight away) and ends (null: no sale), in ms since 1970. */
+  saleStartsAt: number | null;
   saleEndsAt: number | null;
   links: Links;
 };
@@ -21,12 +24,15 @@ export function defaultConfig(): SiteConfig {
       essential: { ...PLANS.essential, salePrice: SALE_PRICE.essential },
       signature: { ...PLANS.signature, salePrice: SALE_PRICE.signature },
     },
+    saleLabel: "Launch price",
+    saleStartsAt: null,
     saleEndsAt: Number.isFinite(ends) ? ends : null,
     links: linksFromEnv(),
   };
 }
 
-export const saleOn = (c: SiteConfig, now = Date.now()) => c.saleEndsAt !== null && now < c.saleEndsAt;
+export const saleOn = (c: SiteConfig, now = Date.now()) =>
+  c.saleEndsAt !== null && now < c.saleEndsAt && (c.saleStartsAt === null || now >= c.saleStartsAt);
 
 /** What she pays right now. Payments must charge this, worked out on the server. */
 export function priceNow(c: SiteConfig, k: PlanKey, now = Date.now()) {

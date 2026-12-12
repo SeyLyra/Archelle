@@ -9,6 +9,7 @@ import { useSiteConfig } from "@/components/SiteConfig";
 import { useEffect, useId, useRef, useState } from "react";
 import { OutfitPhotoPicker } from "@/components/OutfitPhotoPicker";
 import { PlanPrice, SaleNote } from "@/components/PlanPrice";
+import { DiscountCodeBox, type AppliedCode } from "@/components/DiscountCodeBox";
 import { RESULT_KEY } from "@/components/Quiz";
 import { getArchetype, QUESTIONS, type Archetype } from "@/lib/archetypes";
 import { loadFaceMapper, makeTryOnData } from "@/lib/face-map";
@@ -127,6 +128,8 @@ export function CreateReport() {
   const [archetype, setArchetype] = useState<Archetype | null | undefined>(undefined);
   const [step, setStep] = useState<Step>("intro");
   const [plan, setPlan] = useState<PlanKey>("signature");
+  /** A discount code she applied (shown on the prices; charged once payments exist). */
+  const [discount, setDiscount] = useState<AppliedCode | null>(null);
   const [consent, setConsent] = useState(false);
   const [showConsentError, setShowConsentError] = useState(false);
   const [answers, setAnswers] = useState<Answers>({ jewellery: "", sun: "", veins: "" });
@@ -312,6 +315,7 @@ export function CreateReport() {
             <legend className="font-serif text-[26px] font-medium leading-snug">Choose your report</legend>
             <p className="mt-1 text-[15px] text-taupe">Early preview: both are free while we test. Prices start at launch.</p>
             <SaleNote className="mt-3" />
+            <DiscountCodeBox onChange={setDiscount} />
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {PLAN_KEYS.map((k) => {
                 const p = plans[k];
@@ -324,7 +328,7 @@ export function CreateReport() {
                     <input type="radio" name="plan" value={k} checked={on} onChange={() => setPlan(k)} aria-labelledby={`${uid}-plan-${k}-name`} aria-describedby={`${uid}-plan-${k}`} className="sr-only" />
                     <span id={`${uid}-plan-${k}-name`} className="flex items-baseline justify-between gap-3">
                       <span className="font-serif text-[24px] font-semibold leading-tight">{p.short}</span>
-                      <PlanPrice plan={k} className="font-serif text-[28px] font-medium" />
+                      <PlanPrice plan={k} withCode={discount?.prices[k].withCode ? discount.prices[k].price : undefined} className="font-serif text-[28px] font-medium" />
                     </span>
                     <ul id={`${uid}-plan-${k}`} className="mt-3 grid gap-1.5 text-[15px]">
                       {p.includes.map((t) => (
