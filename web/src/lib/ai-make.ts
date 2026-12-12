@@ -2,7 +2,7 @@
 // being made, is ready, or failed. Pictures are saved in this browser (see ai-photos.ts).
 import { previewHeaders } from "./preview";
 import { listAiPhotos, saveAiPhoto, type AiPhotoRecord } from "./ai-photos";
-import { alignToHerFace } from "./face-align";
+import { alignToHerFace, putHerFace } from "./face-align";
 
 export type AiKind = "glam" | "outfit";
 export type MakeState = { making: boolean; error?: string; record?: AiPhotoRecord };
@@ -43,6 +43,8 @@ export async function makeAiPhoto(req: {
   retry?: boolean;
   /** Her face points in `photo`: the makeover is warped back onto her real face shape. */
   align?: number[];
+  /** Her finished makeover and her face points in it: put onto the new picture's face (the outfit photo). */
+  faceFrom?: { image: string; points: number[] };
 }): Promise<boolean> {
   const key = keyOf(req.reportId, req.kind, req.subject);
   const now = states.get(key);
@@ -54,24 +56,41 @@ export async function makeAiPhoto(req: {
       set(key, { making: false, record: saved });
       return false;
     }
-    const res = await fetch("/api/glam", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...previewHeaders() },
-      body: JSON.stringify({ kind: req.kind, photo: req.photo, ...req.payload }),
-    });
-    const data = (await res.json().catch(() => ({}))) as { image?: string; error?: string; detail?: string };
-    if (!res.ok || !data.image) {
-      const message = MESSAGES[data.error ?? ""] ?? "Something went wrong. Please try again.";
-      set(key, { making: false, error: [message, data.detail].filter(Boolean).join(" ") });
-      return false;
-    }
-    let image = data.image;
-    if (req.align) {
-      try {
-        image = (await alignToHerFace(data.image, req.align, req.photo)) ?? data.image;
-      } catch {
-        /* keep the makeover as made */
+    const ask = async () => {
+      const res = await fetch("/api/glam", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...previewHeaders() },
+        body: JSON.stringify({ kind: req.kind, photo: req.photo, ...req.payload }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { image?: string; error?: string; detail?: string };
+      if (!res.ok || !data.image) {
+        const message = MESSAGES[data.error ?? ""] ?? "Something went wrong. Please try again.";
+        set(key, { making: false, error: [message, data.detail].filter(Boolean).join(" ") });
+        return null;
       }
+      return data.image;
+    };
+    const made = await ask();
+    if (!made) return false;
+    let image = made;
+    if (req.align) {
+      // Her real face, with the makeup moved onto it. If the makeover can't be matched to her face (a turned
+      // head or a different crop), it is made once more rather than shown with a face that isn't hers.
+      const fit = (pic: string) => alignToHerFace(pic, req.align!, req.photo).catch(() => null);
+      let fitted = await fit(made);
+      if (!fitted) {
+        const again = await ask();
+        if (again) {
+          fitted = await fit(again);
+          image = again;
+        } else {
+          set(key, { making: true });
+        }
+      }
+      if (fitted) image = fitted;
+    }
+    if (req.faceFrom) {
+      image = (await putHerFace(image, req.faceFrom.image, req.faceFrom.points).catch(() => null)) ?? image;
     }
     const record = (await saveAiPhoto({ report: req.reportId, kind: req.kind, subject: req.subject, image })) ?? {
       id: `unsaved-${Date.now()}`,

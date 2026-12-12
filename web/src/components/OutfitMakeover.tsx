@@ -28,6 +28,7 @@ export function OutfitMakeover({
   title,
   archetype,
   selfie,
+  points,
   fullLength,
   reportId,
   onUsed,
@@ -36,6 +37,8 @@ export function OutfitMakeover({
   title: string;
   archetype: string;
   selfie: string;
+  /** Her face points in her selfie, which are also where her face sits in each makeover. */
+  points: number[];
   fullLength?: string;
   reportId: string;
   onUsed: () => void;
@@ -60,7 +63,15 @@ export function OutfitMakeover({
       .then((makeover) => {
         if (!live) return;
         const base = fullLength ?? makeover;
-        return makeAiPhoto({ reportId, kind: "outfit", subject, photo: base, payload: { ...payload, ...(fullLength ? { makeover } : {}) } });
+        return makeAiPhoto({
+          reportId,
+          kind: "outfit",
+          subject,
+          photo: base,
+          payload: { ...payload, ...(fullLength ? { makeover } : {}) },
+          // The picture redraws her face; her own made-over face is put back on it.
+          faceFrom: { image: face, points },
+        });
       })
       .then((made) => made && onUsed())
       .catch(() => {});
@@ -69,7 +80,7 @@ export function OutfitMakeover({
     };
     // payload is rebuilt each render from the same report; the picture is made once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [face, fullLength, reportId, subject]);
+  }, [face, fullLength, reportId, subject, points]);
 
   return (
     <AiPhoto

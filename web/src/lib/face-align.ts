@@ -538,3 +538,92 @@ export async function alignToHerFace(makeover: string, herPoints: number[], herP
   ctx.putImageData(out, 0, 0);
   return canvas.toDataURL("image/jpeg", 0.92);
 }
+
+/**
+ * Puts her made-over face (from a makeover already matched to her face) onto another picture of her,
+ * such as the outfit photo, where an image model redrew her face. The face is shaped to that picture's
+ * head angle and size and matched to its lighting; hair, clothes and background stay as they are.
+ * source: the makeover; sourcePoints: her face points in it, as [x0, y0, …] fractions.
+ * Returns null when no face is found in the target (then it is used as made).
+ */
+export async function putHerFace(target: string, source: string, sourcePoints: number[]): Promise<string | null> {
+  const [mapper, timg, simg] = await Promise.all([loadFaceMapper(), loadImage(target), loadImage(source)]);
+  if (sourcePoints.length < 468 * 2) return null;
+  const W = timg.naturalWidth;
+  const H = timg.naturalHeight;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  ctx.drawImage(timg, 0, 0);
+  const tf = quietly(() => mapper.detect(canvas)).faceLandmarks[0];
+  if (!tf || tf.length < 468) return null;
+  const src = pixelsOf(simg);
+  const tp = (i: number): Pt => [tf[i].x * W, tf[i].y * H];
+  const sp = (i: number): Pt => [sourcePoints[i * 2] * src.w, sourcePoints[i * 2 + 1] * src.h];
+  const faceW = Math.hypot(tp(454)[0] - tp(234)[0], tp(454)[1] - tp(234)[1]);
+  if (faceW < 40) return null; // too small to matter, or a bad detection
+
+  const map = thinPlate(IDS.map(tp), IDS.map(sp), Math.max(W, H));
+
+  // Her face inside the outline, drawn a little inside its edge so the jaw line, hairline and ears stay as made.
+  const centre = tp(168);
+  const inset = (i: number): Pt => {
+    const [x, y] = tp(i);
+    return [centre[0] + (x - centre[0]) * 0.93, centre[1] + (y - centre[1]) * 0.93];
+  };
+  const faceMask = mask(W, H, faceW * 0.035, (g) => {
+    g.beginPath();
+    OVAL.forEach((i, k) => (k ? g.lineTo(...inset(i)) : g.moveTo(...inset(i))));
+    g.closePath();
+    g.fill();
+  });
+
+  // Match the picture's light: compare the same patches of skin in both.
+  const tdata = ctx.getImageData(0, 0, W, H);
+  const tpx: Pixels = { data: tdata.data, w: W, h: H };
+  const patches = [...FOREHEAD_SKIN, 50, 280, 205, 425];
+  const tMean = [0, 0, 0];
+  const sMean = [0, 0, 0];
+  let n = 0;
+  for (const i of patches) {
+    const a = colourAt(tpx, ...tp(i), Math.max(1, faceW * 0.02));
+    const b = colourAt(src, ...sp(i), Math.max(1, (faceW * 0.02 * src.w) / W));
+    if (!a || !b) continue;
+    for (let c = 0; c < 3; c++) {
+      tMean[c] += a[c];
+      sMean[c] += b[c];
+    }
+    n++;
+  }
+  const shift = [0, 1, 2].map((c) => (n ? Math.max(-30, Math.min(30, (tMean[c] - sMean[c]) / n)) : 0));
+
+  const xs = OVAL.map((i) => tp(i)[0]);
+  const ys = OVAL.map((i) => tp(i)[1]);
+  const x0 = Math.max(0, Math.floor(Math.min(...xs) - faceW * 0.1));
+  const x1 = Math.min(W - 1, Math.ceil(Math.max(...xs) + faceW * 0.1));
+  const y0 = Math.max(0, Math.floor(Math.min(...ys) - faceW * 0.1));
+  const y1 = Math.min(H - 1, Math.ceil(Math.max(...ys) + faceW * 0.1));
+  const o = tdata.data;
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const m = faceMask[y * W + x] / 255;
+      if (m <= 0) continue;
+      const [sx, sy] = map(x, y);
+      if (sx < 0 || sy < 0 || sx >= src.w - 1 || sy >= src.h - 1) continue;
+      const xi = Math.floor(sx);
+      const yi = Math.floor(sy);
+      const fx = sx - xi;
+      const fy = sy - yi;
+      const p = (yi * src.w + xi) * 4;
+      const q = p + src.w * 4;
+      const d = (y * W + x) * 4;
+      for (let c = 0; c < 3; c++) {
+        const v = (src.data[p + c] * (1 - fx) + src.data[p + 4 + c] * fx) * (1 - fy) + (src.data[q + c] * (1 - fx) + src.data[q + 4 + c] * fx) * fy;
+        o[d + c] = o[d + c] * (1 - m) + (v + shift[c]) * m;
+      }
+    }
+  }
+  ctx.putImageData(tdata, 0, 0);
+  return canvas.toDataURL("image/jpeg", 0.92);
+}

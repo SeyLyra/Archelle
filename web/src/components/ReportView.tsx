@@ -649,6 +649,7 @@ export function ReportView({
                   title={a.title}
                   archetype={a.slug}
                   selfie={tryOn.photo}
+                  points={tryOn.points}
                   fullLength={ai.outfitPhoto}
                   reportId={ai.reportId}
                   onUsed={() => ai.onUsed("outfit")}
