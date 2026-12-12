@@ -82,7 +82,7 @@ const LINER: Record<z.infer<typeof Glam>["liner"], string> = {
 };
 
 const SAME_FACE =
-  "This is a real photo of a real person, and she must stay unmistakably herself: the same bone structure, face shape, jaw, eye shape and size, nose, lip shape, natural skin tone (never lighter, whiter or a different undertone), freckles, moles, age and expression, and the same head angle. Do not slim her face, enlarge her eyes, reshape her nose or turn her into a model. Someone who knows her must recognise her instantly.";
+  "This is a real photo of a real person, and she must stay unmistakably herself. Do not change her bone structure or proportions in any way: the same face shape and width, forehead height, hairline and parting, cheekbones, jaw and chin, eye shape, size and spacing, nose, lip shape and size, natural skin tone (never lighter, whiter or a different undertone), freckles, moles, age and expression, and the same head angle and position in the frame. Do not slim or round her face, enlarge her eyes, reshape her nose or turn her into a model. Someone who knows her must recognise her instantly.";
 
 const STRENGTH = {
   1: "Natural glam: she looks like herself on her very best day, fresh and polished.",
@@ -117,8 +117,8 @@ function glamPrompt(b: z.infer<typeof Glam>) {
     where.length ? `Colour: ${where.join("; ")}.` : oldList,
     `Lips: ${b.lips.name.toLowerCase()}, neatly defined along her natural lip line, satin finish.`,
     b.hair
-      ? `Hair: restyle her hair as "${b.hair.name}" (${b.hair.how}), keeping her natural hair colour. Her face is fully visible, with no strands across it.`
-      : "Hair: style her hair beautifully, smooth and polished with movement, keeping her natural colour and length. Her face is fully visible, with no strands across it.",
+      ? `Hair: style her own hair in the spirit of "${b.hair.name}" (${b.hair.how}), keeping her natural hair colour, length, hairline and parting exactly; only the styling changes. Strands that hang over her eyes and face are smoothed aside so her face is fully visible.`
+      : "Hair: style her own hair beautifully, smooth and polished with movement, keeping her natural colour, length, hairline and parting exactly. Strands that hang over her eyes and face are smoothed aside so her face is fully visible.",
     "Keep her pose, clothing and framing. Soft, flattering beauty lighting on her face; the background can be tidied but stays the same place.",
     "Avoid: lighter or whiter skin, harsh contour stripes, round blush circles, glitter, costume-like or clown-like colour.",
     "Photorealistic, high resolution, sharp focus on the eyes.",

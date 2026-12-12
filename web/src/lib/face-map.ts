@@ -115,7 +115,7 @@ function sharpen(canvas: HTMLCanvasElement, amount: number) {
 }
 
 /** MediaPipe prints harmless "INFO: ..." notes through console.error; keep them out of the error overlay. */
-function quietly<T>(fn: () => T): T {
+export function quietly<T>(fn: () => T): T {
   const original = console.error;
   console.error = (...args: unknown[]) => {
     if (typeof args[0] === "string" && args[0].startsWith("INFO:")) return;

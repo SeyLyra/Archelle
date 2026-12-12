@@ -2,6 +2,7 @@
 // being made, is ready, or failed. Pictures are saved in this browser (see ai-photos.ts).
 import { previewHeaders } from "./preview";
 import { listAiPhotos, saveAiPhoto, type AiPhotoRecord } from "./ai-photos";
+import { alignToHerFace } from "./face-align";
 
 export type AiKind = "glam" | "outfit";
 export type MakeState = { making: boolean; error?: string; record?: AiPhotoRecord };
@@ -40,6 +41,8 @@ export async function makeAiPhoto(req: {
   payload: Record<string, unknown>;
   /** She tapped "Try again": retry after an error. Automatic calls never retry by themselves. */
   retry?: boolean;
+  /** Her face points in `photo`: the makeover is warped back onto her real face shape. */
+  align?: number[];
 }): Promise<boolean> {
   const key = keyOf(req.reportId, req.kind, req.subject);
   const now = states.get(key);
@@ -62,12 +65,20 @@ export async function makeAiPhoto(req: {
       set(key, { making: false, error: [message, data.detail].filter(Boolean).join(" ") });
       return false;
     }
-    const record = (await saveAiPhoto({ report: req.reportId, kind: req.kind, subject: req.subject, image: data.image })) ?? {
+    let image = data.image;
+    if (req.align) {
+      try {
+        image = (await alignToHerFace(data.image, req.align)) ?? data.image;
+      } catch {
+        /* keep the makeover as made */
+      }
+    }
+    const record = (await saveAiPhoto({ report: req.reportId, kind: req.kind, subject: req.subject, image })) ?? {
       id: `unsaved-${Date.now()}`,
       report: req.reportId,
       kind: req.kind,
       subject: req.subject,
-      image: data.image,
+      image,
       createdAt: Date.now(),
     };
     set(key, { making: false, record });

@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { boxAround, fitAspect, REGION } from "@/lib/makeup-render";
+import { CONTRAST_WHY, EYE_WHY, LIP_WHY } from "@/lib/tryon-copy";
 import { makeAiPhoto } from "@/lib/ai-make";
 import { usePdfMode } from "@/lib/pdf-mode";
 import type { TryOnData } from "@/lib/face-map";
@@ -26,15 +28,15 @@ export function TryOn(props: TryOnProps) {
 }
 
 /** Starts the three makeovers (once each; a failed one waits for "Try again"). */
-export function useStartMakeovers(report: Report, photo: string, glam?: { onUsed: () => void; reportId: string }) {
+export function useStartMakeovers(report: Report, photo: string, points: number[], glam?: { onUsed: () => void; reportId: string }) {
   const reportId = glam?.reportId;
   const onUsed = glam?.onUsed;
   useEffect(() => {
     if (!reportId || !onUsed) return;
     report.looks.forEach((l, i) =>
-      makeAiPhoto({ reportId, kind: "glam", subject: l.name, photo, payload: glamPayload(report, i) }).then((made) => made && onUsed()),
+      makeAiPhoto({ reportId, kind: "glam", subject: l.name, photo, payload: glamPayload(report, i), align: points }).then((made) => made && onUsed()),
     );
-  }, [reportId, onUsed, report, photo]);
+  }, [reportId, onUsed, report, photo, points]);
 }
 
 function TryOnPrint({ report, data, glam }: TryOnProps) {
@@ -64,6 +66,7 @@ function TryOnPrint({ report, data, glam }: TryOnProps) {
               )}
             </div>
             <Steps report={report} i={i} />
+            {after && <CloseUps report={report} data={data} after={after} />}
           </div>
         );
       })}
@@ -76,7 +79,7 @@ function TryOnLive({ report, data, glam }: TryOnProps) {
   const [split, setSplit] = useState(50);
   const look = report.looks[lookIndex];
   const m = useMakeovers(glam.reportId);
-  useStartMakeovers(report, data.photo, glam);
+  useStartMakeovers(report, data.photo, data.points, glam);
   const now = m.get(look.name);
 
   return (
@@ -106,6 +109,7 @@ function TryOnLive({ report, data, glam }: TryOnProps) {
                     photo: data.photo,
                     payload: glamPayload(report, lookIndex),
                     retry: true,
+                    align: data.points,
                   }).then((made) => made && glam.onUsed())
                 }
               >
@@ -135,6 +139,69 @@ function TryOnLive({ report, data, glam }: TryOnProps) {
           </p>
         </div>
       </div>
+      {now.image && <CloseUps report={report} data={data} after={now.image} />}
+    </div>
+  );
+}
+
+type Box = { x: number; y: number; w: number; h: number };
+
+/** One area of a photo, scaled to fill the frame. Her makeover is shaped onto her own face points, so both line up. */
+function Crop({ src, box, label }: { src: string; box: Box; label: string }) {
+  return (
+    <div className="relative overflow-hidden rounded-chip bg-cream" style={{ aspectRatio: `${box.w * 4} / ${box.h * 5}` }}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- her own photo and makeover */}
+      <img
+        src={src}
+        alt={label}
+        className="absolute max-w-none"
+        style={{ width: `${100 / box.w}%`, left: `${(-box.x / box.w) * 100}%`, top: `${(-box.y / box.h) * 100}%` }}
+      />
+    </div>
+  );
+}
+
+function useCloseUps(data: TryOnData) {
+  return useMemo(
+    () => ({
+      eyes: fitAspect(boxAround(data.points, REGION.eyes, 0.06, 0.2), 2.2),
+      lips: fitAspect(boxAround(data.points, REGION.lips, 0.3, 0.5), 1.6),
+      cheek: fitAspect(boxAround(data.points, REGION.cheek, 0.05, 0.05), 1),
+    }),
+    [data.points],
+  );
+}
+
+/** Close-ups of her eyes, lips and cheeks, before and after, with why each choice suits her. */
+function CloseUps({ report, data, after }: { report: Report; data: TryOnData; after: string }) {
+  const boxes = useCloseUps(data);
+  const keys = report.features?.keys;
+  const eyes = report.features?.readings.find((r) => r.label === "Eyes")?.result;
+  const lips = report.features?.readings.find((r) => r.label === "Lips")?.result;
+  const parts: [string, string, Box, string | undefined][] = [
+    ["Your eyes", eyes ? `Shaped for ${eyes.toLowerCase()} eyes` : "Your eyes", boxes.eyes, keys && EYE_WHY[keys.eyeShape]],
+    ["Your lips", lips ? `Lined for ${lips.toLowerCase()} lips` : "Your lips", boxes.lips, keys && LIP_WHY[keys.lips]],
+    ["Your cheeks", "Colour placed for your face", boxes.cheek, keys && CONTRAST_WHY[keys.contrast]],
+  ];
+  return (
+    <div className="mt-10 grid gap-5 md:grid-cols-3">
+      {parts.map(([eyebrow, title, box, why]) => (
+        <div key={eyebrow} className="rounded-card border border-line p-5" data-pdf-keep>
+          <p className="label-caps text-gold-deep">{eyebrow}</p>
+          <h3 className="mt-1 font-serif text-[22px] font-medium leading-tight">{title}</h3>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <figure>
+              <Crop src={data.photo} box={box} label={`${eyebrow}, before`} />
+              <figcaption className="mt-1 text-[13px] text-taupe">Before</figcaption>
+            </figure>
+            <figure>
+              <Crop src={after} box={box} label={`${eyebrow}, after`} />
+              <figcaption className="mt-1 text-[13px] text-taupe">After</figcaption>
+            </figure>
+          </div>
+          {why && <p className="mt-3 text-[15px]">{why}</p>}
+        </div>
+      ))}
     </div>
   );
 }
