@@ -1,6 +1,16 @@
 # Ideas for later
 
-Things the owner asked to remember. Not built yet.
+Things the owner asked to remember.
+
+**Already done (December 2026):** brows now agree (one tip from face shape + her brows); close-ups
+explain each look; "Where it goes", colour dots and steps match (tightline, mascara, nose contour
+included); blotted-lip-with-smoky-eye line; no "Drag to compare" in the PDF; "blush blush" fixed;
+light swatches no longer look like empty boxes; lining numbers instead of Roman-looking ones; one
+footer stamp; statement colours note in the outfit guide; no invented shade names in the personal
+note; no near-empty PDF pages; makeovers keep her own hair and take off headphones, hats and clips;
+the three looks are told to step up clearly from 1 to 3.
+
+Everything below that is not in that list is still to do.
 
 ## Makeup looks
 
