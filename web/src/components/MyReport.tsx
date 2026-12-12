@@ -9,7 +9,7 @@ import { useSiteConfig } from "@/components/SiteConfig";
 
 export function MyReport({ art }: { art: Record<string, string | null> }) {
   const [saved, setSaved] = useState<SavedReport | null | undefined>(undefined);
-  const { links } = useSiteConfig();
+  const { links, plans } = useSiteConfig();
   useEffect(() => setSaved(loadMyReport()), []);
 
   if (saved === undefined) return <div className="min-h-[70vh]" />;
@@ -53,6 +53,7 @@ export function MyReport({ art }: { art: Record<string, string | null> }) {
       photo={saved.photo}
       tryOn={saved.tryOn}
       plan={saved.plan ?? "essential"}
+      planName={plans[saved.plan ?? "essential"].name}
       art={art[saved.archetype] ?? null}
       ai={{
         reportId: saved.createdAt,

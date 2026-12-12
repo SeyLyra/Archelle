@@ -15,8 +15,7 @@ import { OutfitMakeover } from "@/components/OutfitMakeover";
 import { TryOn } from "@/components/TryOn";
 import { UpgradeCard } from "@/components/UpgradeCard";
 import { OUTFITS } from "@/lib/outfits";
-import type { PlanKey } from "@/lib/plans";
-import { useSiteConfig } from "@/components/SiteConfig";
+import { PLANS, type PlanKey } from "@/lib/plans";
 import type { TryOnData } from "@/lib/face-map";
 import { getArchetype } from "@/lib/archetypes";
 import { AFFILIATE_NOTE, TIER_LABEL } from "@/lib/affiliate";
@@ -84,6 +83,7 @@ export function ReportView({
   photo,
   tryOn,
   plan = "signature",
+  planName,
   ai,
   art = null,
 }: {
@@ -92,6 +92,8 @@ export function ReportView({
   photo?: string;
   tryOn?: TryOnData;
   plan?: PlanKey;
+  /** The plan's name as set in /admin (defaults to the built-in name). */
+  planName?: string;
   /** The archetype's character picture, if added. */
   art?: string | null;
   /** Her own report: AI pictures used so far, and what to do when one is made or she upgrades. */
@@ -105,7 +107,7 @@ export function ReportView({
   };
 }) {
   const signature = plan === "signature";
-  const { plans } = useSiteConfig();
+  const name = planName ?? PLANS[plan].name;
   const guide = OUTFITS[report.archetypeSlug];
   const a = getArchetype(report.archetypeSlug);
   if (!a) return null;
@@ -119,8 +121,8 @@ export function ReportView({
   return (
     <article className="mx-auto max-w-[720px] px-6">
       <PdfCapture
-        label={`${plans[plan].name} by Archelle`}
-        title={`${a.title} · ${plans[plan].name}`}
+        label={`${name} by Archelle`}
+        title={`${a.title} · ${name}`}
         fileName={`archelle-${report.isSample ? "sample" : "my"}-report-${a.slug}.pdf`}
       />
       {/* Cover */}
@@ -135,7 +137,7 @@ export function ReportView({
             <figcaption className="label-caps mt-3 text-center text-taupe">{report.isSample ? "Her" : "Your"} archetype card</figcaption>
           </figure>
           <div>
-            <p className="label-caps text-gold-deep">{plans[plan].name}</p>
+            <p className="label-caps text-gold-deep">{name}</p>
             <h1
               id="report-title"
               className="mt-4 font-serif text-[52px] font-medium leading-none tracking-[-0.01em] sm:text-[72px]"
