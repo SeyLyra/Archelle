@@ -539,8 +539,8 @@ export function ReportView({
           <>
             <p className="mt-4 text-[17px]">
               In a personal report, you get a full makeover in each look, on
-              your own selfie: glowing skin, brows, liner, lashes, your colours
-              and a hairstyle for your face.
+              your own selfie: glowing skin, brows, liner, lashes and your colours,
+              with your own hair kept as it is.
             </p>
             {art && (
               <figure className="mt-8 grid items-center gap-6 rounded-card bg-cream p-5 sm:grid-cols-[180px_1fr] sm:p-6">
@@ -561,7 +561,7 @@ export function ReportView({
           <>
             <p className="mt-4 text-[17px]">
               Your full makeover in each look: glowing skin, brows, liner,
-              lashes, your colours and a hairstyle for your face.{" "}
+              lashes and your colours. Your hair stays your own, so you see the makeup alone.{" "}
               <span data-pdf-hide>Drag to compare before and after.</span>
             </p>
             <TryOn report={report} data={tryOn} glam={{ onUsed: () => ai.onUsed("glam"), reportId: ai.reportId }} />

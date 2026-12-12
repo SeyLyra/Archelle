@@ -43,7 +43,7 @@ const Glam = z.object({
   /** Older clients sent a plain list of shades. */
   shades: z.array(Shade).max(6).optional(),
   eyeShape: z.enum(EYE_SHAPE_KEYS).optional(),
-  /** A hairstyle from her report, to style her hair for this look. */
+  /** Older clients sent a hairstyle; her own hair is now kept, so it is ignored. */
   hair: z.object({ name: Text, how: Text }).optional(),
 });
 
@@ -85,9 +85,9 @@ const SAME_FACE =
   "This is a real photo of a real person, and she must stay unmistakably herself. Do not change her bone structure or proportions in any way: the same face shape and width, forehead height, hairline and parting, cheekbones, jaw and chin, eye shape, size and spacing, nose, lip shape and size, natural skin tone (never lighter, whiter or a different undertone), freckles, moles, age and expression, and the same head angle and position in the frame. Do not slim or round her face, enlarge her eyes, reshape her nose or turn her into a model. Her forehead keeps exactly its height: the gap from her eyebrows to her hairline stays the same, so never lower the hairline, never add a fringe or bangs, and never let hair fall over her forehead. Someone who knows her must recognise her instantly.";
 
 const STRENGTH = {
-  1: "Natural glam: she looks like herself on her very best day, fresh and polished.",
-  2: "Soft glam: polished and defined, ready for a date or a dinner.",
-  3: "Full evening glam: red-carpet polished, still elegant and right for her, never theatrical.",
+  1: "Look 1 of 3, natural: she looks like herself on her very best day. Sheer and fresh: a wash of colour on the lids, no visible wing, sheer lips. Clearly lighter than an evening look.",
+  2: "Look 2 of 3, soft glam: visibly more defined than everyday makeup. Shadow you can clearly see on the lids and in the crease, a defined liner, fuller lashes, an obvious flush, a fully coloured lip.",
+  3: "Look 3 of 3, full evening glam: clearly the strongest of her three looks, so anyone comparing them sees the difference at once. Deeper, smoked shadow, a crisp and clearly visible liner, obvious fluttery false lashes, sculpted cheeks and an opaque, fully defined lip. Still elegant and right for her, never theatrical.",
 } as const;
 
 const LASHES = {
@@ -110,7 +110,7 @@ function glamPrompt(b: z.infer<typeof Glam>) {
   ].filter(Boolean);
   const oldList = !p && b.shades?.length ? `Use these shades on the eyes and cheeks: ${b.shades.map((x) => x.name).join(", ")}.` : "";
   return [
-    "Give this woman a complete professional makeover, as a top makeup artist and hairstylist would for a beauty shoot, then show the finished result in this same photo.",
+    "Give this woman a professional makeup look, as a top makeup artist would for a beauty shoot, then show the finished result in this same photo. Only her makeup changes; her hair stays her own.",
     SAME_FACE,
     STRENGTH[step],
     "Skin: prep and a light foundation exactly matched to her own skin tone, with concealer under the eyes and over any redness or dark spots. Even, bright, healthy and luminous, never dull, grey or flat; real skin, not plastic or airbrushed.",
@@ -118,9 +118,8 @@ function glamPrompt(b: z.infer<typeof Glam>) {
     `Eyes: ${LINER[b.liner]} in ${b.linerShade.name.toLowerCase()}, and ${LASHES[step]}.`,
     where.length ? `Colour: ${where.join("; ")}.` : oldList,
     `Lips: ${b.lips.name.toLowerCase()}, neatly defined along her natural lip line, satin finish.`,
-    b.hair
-      ? `Hair: style her own hair in the spirit of "${b.hair.name}" (${b.hair.how}), keeping her natural hair colour, length, hairline and parting exactly; only the styling of the lengths changes. Make it neat and polished, like a professional blow-dry: smooth, glossy and frizz-free, with soft lift at the roots and no flyaways. Stray strands that cross her eyes, nose, mouth or the middle of her face are tucked away neatly, but the hair that frames the sides of her face stays where it is, so her face looks exactly as wide as before.`
-      : "Hair: style her own hair beautifully, smooth and polished with movement, keeping her natural colour, length, hairline and parting exactly. Make it neat and polished, like a professional blow-dry: smooth, glossy and frizz-free, with soft lift at the roots and no flyaways. Stray strands that cross her eyes, nose, mouth or the middle of her face are tucked away neatly, but the hair that frames the sides of her face stays where it is, so her face looks exactly as wide as before.",
+    "Hair: keep her own hairstyle exactly: the same length, cut, texture (straight stays straight, curls stay curls), volume, parting and the way it falls. Do not restyle it, curl it, wave it, put it up or cut it. Only tidy it, as a stylist would before a shoot: smooth frizz and flyaways and add a little shine. Stray strands that cross her eyes, nose, mouth or the middle of her face are tucked behind, but the hair that frames the sides of her face stays where it is, so her face looks exactly as wide as before.",
+    "Take off any headphones, earbuds, headsets, hats, caps or hair clips; where they were, show her own hair continuing naturally with the same length and texture. Keep glasses if she wears them.",
     "Keep her pose, clothing, framing and the photo's own lighting and shadows on her face; the background stays the same.",
     "Avoid: lighter or whiter skin, harsh contour stripes, round blush circles, glitter, costume-like or clown-like colour.",
     "Photorealistic, high resolution, sharp focus on the eyes.",

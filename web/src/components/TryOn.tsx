@@ -312,7 +312,7 @@ function Steps({ report, i }: { report: Report; i: number }) {
       ? [["Nose", i >= 2 ? "Defined contour down the sides, highlight on the bridge and tip" : "Soft contour down the sides, highlight on the bridge and tip"] as [string, string]]
       : []),
     ["Lips", lip.name],
-    ...(hair ? [["Hair", hair.name] as [string, string]] : []),
+    ["Hair", hair ? `Your own hair, just smoothed. To change it up, try ${hair.name.toLowerCase()} from your hair section` : "Your own hair, just smoothed"],
   ];
   return (
     <dl className="mt-5 grid gap-2.5 text-[15px]">
@@ -333,11 +333,10 @@ function placementFor(look: Report["looks"][number]) {
   return { blush: named(c.blush), contour: named(c.contour), lid: named(c.lid), crease: named(c.crease), highlight: c.highlight };
 }
 
-/** What the makeover of a look asks for: its lip, liner and colours, adapted to her eyes, plus a hairstyle from her report. */
+/** What the makeover of a look asks for: its lip, liner and colours, adapted to her eyes. Her own hair is kept. */
 export function glamPayload(report: Report, i: number) {
   const look = report.looks[i];
   const keys = report.features?.keys;
-  const hair = report.hairstyles.length ? report.hairstyles[i % report.hairstyles.length] : null;
   return {
     look: look.name,
     lips: defaultLip(report, look) === "statement" ? report.tryOn.statement : report.tryOn.everyday,
@@ -346,6 +345,5 @@ export function glamPayload(report: Report, i: number) {
     step: i + 1,
     placement: placementFor(look),
     eyeShape: keys?.eyeShape,
-    ...(hair ? { hair: { name: hair.name, how: hair.askYourStylist } } : {}),
   };
 }

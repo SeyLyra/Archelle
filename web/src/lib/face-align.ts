@@ -272,6 +272,13 @@ function keepHerFace(out: Uint8ClampedArray, photo: Uint8ClampedArray, W: number
       g.stroke();
     }
   });
+  // The eye openings themselves (iris and whites): always hers, never recoloured.
+  const openMask = mask(W, H, faceW * 0.006, (g) => {
+    for (const eye of [LEFT_EYE, RIGHT_EYE]) {
+      poly(g, eye);
+      g.fill();
+    }
+  });
   const lipMask = mask(W, H, faceW * 0.015, (g) => {
     poly(g, [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146]);
     g.fill();
@@ -402,13 +409,16 @@ function keepHerFace(out: Uint8ClampedArray, photo: Uint8ClampedArray, W: number
     const wideLight = lum(wideRaw[0], wideRaw[1], wideRaw[2]);
     const lightFix = Math.max(-14, Math.min(6, wideLight)) - wideLight;
     const nose = (noseMask[i] / 255) * (1 - lip);
+    // Lids and brows: the eyeshadow and brow colour, as a fine colour layer over her own lid and brow texture.
+    const lid = e * (1 - openMask[i] / 255) * (1 - lip - nose);
     for (let c = 0; c < 3; c++) {
       const wideDelta = Math.max(-35, Math.min(35, wideRaw[c] + lightFix));
       const noseDelta = Math.max(-40, Math.min(40, noseMade[c][i] - noseHer[c][i]));
+      const lidDelta = Math.max(-60, Math.min(60, smallMade[c][i] - smallHer[c][i]));
       // Lip colour follows her own lip line closely; down the nose, finer contour and highlight.
-      const delta = lip * (smallMade[c][i] - smallHer[c][i]) + nose * noseDelta + (1 - lip - nose) * wideDelta;
+      const delta = lip * (smallMade[c][i] - smallHer[c][i]) + nose * noseDelta + lid * lidDelta + (1 - lip - nose - lid) * wideDelta;
       // Her photo with the makeup on; where a strand of her hair crosses her face, the makeover (at her skin depth).
-      real[c] = k * (her[d + c] + delta) + (1 - k) * (out[d + c] + (1 - lip - nose) * (wideDelta - wideRaw[c]));
+      real[c] = k * (her[d + c] + delta) + (1 - k) * (out[d + c] + (1 - lip - nose - lid) * (wideDelta - wideRaw[c]));
     }
     // Around the eyes and brows: her own eyes, plus whatever the makeover made darker (liner, lashes, brows, shadow).
     if (e > 0) {
