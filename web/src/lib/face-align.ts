@@ -159,6 +159,134 @@ function pixelsOf(img: HTMLImageElement): Pixels {
   return { data: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height };
 }
 
+/** One channel, blurred with three box passes (close to a gaussian). */
+function blur(a: Float32Array, W: number, H: number, r: number): Float32Array {
+  const n = 2 * r + 1;
+  let src: Float32Array = a;
+  const tmp = new Float32Array(W * H);
+  let dst: Float32Array = new Float32Array(W * H);
+  for (let pass = 0; pass < 3; pass++) {
+    for (let y = 0; y < H; y++) {
+      const row = y * W;
+      let s = 0;
+      for (let k = -r; k <= r; k++) s += src[row + Math.min(W - 1, Math.max(0, k))];
+      for (let x = 0; x < W; x++) {
+        tmp[row + x] = s / n;
+        s += src[row + Math.min(W - 1, x + r + 1)] - src[row + Math.max(0, x - r)];
+      }
+    }
+    for (let x = 0; x < W; x++) {
+      let s = 0;
+      for (let k = -r; k <= r; k++) s += tmp[Math.min(H - 1, Math.max(0, k)) * W + x];
+      for (let y = 0; y < H; y++) {
+        dst[y * W + x] = s / n;
+        s += tmp[Math.min(H - 1, y + r + 1) * W + x] - tmp[Math.max(0, y - r) * W + x];
+      }
+    }
+    if (pass === 0) {
+      src = dst;
+      dst = new Float32Array(W * H);
+    } else {
+      [src, dst] = [dst, src];
+    }
+  }
+  return src;
+}
+
+function channel(d: Uint8ClampedArray, c: number) {
+  const out = new Float32Array(d.length / 4);
+  for (let i = 0; i < out.length; i++) out[i] = d[i * 4 + c];
+  return out;
+}
+
+/** A soft mask (0–1) drawn from her face points. */
+function mask(W: number, H: number, feather: number, draw: (g: CanvasRenderingContext2D) => void) {
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.fillStyle = g.strokeStyle = "#fff";
+  g.lineJoin = g.lineCap = "round";
+  draw(g);
+  return blur(channel(g.getImageData(0, 0, W, H).data, 3), W, H, Math.max(1, Math.round(feather)));
+}
+
+const LEFT_EYE = [33, 246, 161, 160, 159, 158, 157, 173, 133, 155, 154, 153, 145, 144, 163, 7];
+const RIGHT_EYE = [263, 466, 388, 387, 386, 385, 384, 398, 362, 382, 381, 380, 374, 373, 390, 249];
+const LEFT_BROW = [70, 63, 105, 66, 107];
+const RIGHT_BROW = [300, 293, 334, 296, 336];
+
+/**
+ * Her real face with the makeup on top. The makeover gives the colour (foundation glow, blush, contour, lips)
+ * and the eyes (liner, lashes, brows); her own photo gives everything that makes her herself: skin texture,
+ * the exact shape of her nose and lips, moles, lines and expression. Hair and background stay as made.
+ */
+function keepHerFace(out: Uint8ClampedArray, her: Uint8ClampedArray, W: number, H: number, pt: (i: number) => Pt, faceW: number) {
+  const poly = (g: CanvasRenderingContext2D, ids: number[]) => {
+    g.beginPath();
+    ids.forEach((i, k) => (k ? g.lineTo(...pt(i)) : g.moveTo(...pt(i))));
+    g.closePath();
+  };
+  const line = (g: CanvasRenderingContext2D, ids: number[]) => {
+    g.beginPath();
+    ids.forEach((i, k) => (k ? g.lineTo(...pt(i)) : g.moveTo(...pt(i))));
+  };
+  const faceMask = mask(W, H, faceW * 0.025, (g) => {
+    poly(g, OVAL);
+    g.fill();
+  });
+  const eyeMask = mask(W, H, faceW * 0.02, (g) => {
+    for (const eye of [LEFT_EYE, RIGHT_EYE]) {
+      poly(g, eye);
+      g.fill();
+      g.lineWidth = faceW * 0.09; // the lid, liner and lashes around the eye
+      g.stroke();
+    }
+    g.lineWidth = faceW * 0.06;
+    for (const brow of [LEFT_BROW, RIGHT_BROW]) {
+      line(g, brow);
+      g.stroke();
+    }
+  });
+  const lipMask = mask(W, H, faceW * 0.015, (g) => {
+    poly(g, [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146]);
+    g.fill();
+  });
+  // Only her skin comes back, not hair that falls across her face in her photo.
+  const refs = [...FOREHEAD_SKIN, 50, 280, 205, 425]
+    .map((i) => colourAt({ data: her, w: W, h: H }, pt(i)[0], pt(i)[1], Math.max(1, faceW * 0.01)))
+    .filter(Boolean) as number[][];
+  if (refs.length < 3) return;
+  const skin = [0, 1, 2].map((c) => refs.reduce((t, v) => t + v[c], 0) / refs.length);
+  const skinness = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    const d = far([her[i * 4], her[i * 4 + 1], her[i * 4 + 2]], skin);
+    skinness[i] = Math.max(0, Math.min(1, (95 - d) / 45));
+  }
+  const r = Math.max(2, Math.round(faceW * 0.012));
+  const lowMade = [0, 1, 2].map((c) => blur(channel(out, c), W, H, r));
+  const lowHer = [0, 1, 2].map((c) => blur(channel(her, c), W, H, r));
+  // Thin strands of hair are fine dark lines: much darker than the skin around them.
+  for (let i = 0; i < W * H; i++) {
+    const dark = 0.3 * (her[i * 4] - lowHer[0][i]) + 0.59 * (her[i * 4 + 1] - lowHer[1][i]) + 0.11 * (her[i * 4 + 2] - lowHer[2][i]);
+    skinness[i] *= Math.max(0, Math.min(1, (dark + 28) / 14));
+  }
+  const isSkin = blur(skinness, W, H, Math.max(1, Math.round(faceW * 0.006)));
+  for (let i = 0; i < W * H; i++) {
+    const f = faceMask[i] / 255;
+    if (f <= 0) continue;
+    const e = eyeMask[i] / 255;
+    const k = Math.max(isSkin[i], lipMask[i] / 255) * (1 - e); // how much of her own photo shows here
+    const d = i * 4;
+    for (let c = 0; c < 3; c++) {
+      const made = out[d + c];
+      const real = lowMade[c][i] + 0.9 * (her[d + c] - lowHer[c][i]);
+      const inner = made * (1 - k) + real * k;
+      out[d + c] = made * (1 - f) + inner * f;
+    }
+  }
+}
+
 async function loadImage(src: string) {
   const img = new Image();
   img.src = src;
@@ -265,6 +393,14 @@ export async function alignToHerFace(makeover: string, herPoints: number[], herP
       }
       o[d + 3] = 255;
     }
+  }
+  if (mine) {
+    const c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    const g = c.getContext("2d", { willReadFrequently: true })!;
+    g.drawImage(mine, 0, 0, W, H);
+    keepHerFace(o, g.getImageData(0, 0, W, H).data, W, H, (i) => [herPoints[i * 2] * W, herPoints[i * 2 + 1] * H], faceW);
   }
   ctx.putImageData(out, 0, 0);
   return canvas.toDataURL("image/jpeg", 0.92);

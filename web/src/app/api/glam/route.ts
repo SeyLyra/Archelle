@@ -117,9 +117,9 @@ function glamPrompt(b: z.infer<typeof Glam>) {
     where.length ? `Colour: ${where.join("; ")}.` : oldList,
     `Lips: ${b.lips.name.toLowerCase()}, neatly defined along her natural lip line, satin finish.`,
     b.hair
-      ? `Hair: style her own hair in the spirit of "${b.hair.name}" (${b.hair.how}), keeping her natural hair colour, length, hairline and parting exactly; only the styling changes. Strands that hang over her eyes and face are smoothed aside so her face is fully visible.`
-      : "Hair: style her own hair beautifully, smooth and polished with movement, keeping her natural colour, length, hairline and parting exactly. Strands that hang over her eyes and face are smoothed aside so her face is fully visible.",
-    "Keep her pose, clothing and framing. Soft, flattering beauty lighting on her face; the background can be tidied but stays the same place.",
+      ? `Hair: style her own hair in the spirit of "${b.hair.name}" (${b.hair.how}), keeping her natural hair colour, length, hairline and parting exactly; only the styling of the lengths changes. Make it neat and polished, like a professional blow-dry: smooth, glossy and frizz-free, with soft lift at the roots and no flyaways. Stray strands that cross her eyes, nose, mouth or the middle of her face are tucked away neatly, but the hair that frames the sides of her face stays where it is, so her face looks exactly as wide as before.`
+      : "Hair: style her own hair beautifully, smooth and polished with movement, keeping her natural colour, length, hairline and parting exactly. Make it neat and polished, like a professional blow-dry: smooth, glossy and frizz-free, with soft lift at the roots and no flyaways. Stray strands that cross her eyes, nose, mouth or the middle of her face are tucked away neatly, but the hair that frames the sides of her face stays where it is, so her face looks exactly as wide as before.",
+    "Keep her pose, clothing, framing and the photo's own lighting and shadows on her face; the background stays the same.",
     "Avoid: lighter or whiter skin, harsh contour stripes, round blush circles, glitter, costume-like or clown-like colour.",
     "Photorealistic, high resolution, sharp focus on the eyes.",
   ]

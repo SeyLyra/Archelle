@@ -10,11 +10,6 @@ import type { Report } from "@/lib/report";
 import { defaultLip, defaultLiner } from "@/lib/tryon-image";
 import { useMakeovers, type Makeover } from "@/lib/use-makeovers";
 
-const chip = (on: boolean) =>
-  `inline-flex min-h-[44px] items-center gap-2 rounded-chip border px-3 text-[15px] transition-colors duration-150 ${
-    on ? "border-gold bg-cream text-espresso" : "border-line text-espresso hover:border-gold/60"
-  }`;
-
 type TryOnProps = {
   report: Report;
   data: TryOnData;
@@ -75,24 +70,26 @@ function TryOnPrint({ report, data, glam }: TryOnProps) {
 }
 
 function TryOnLive({ report, data, glam }: TryOnProps) {
-  const [lookIndex, setLookIndex] = useState(0);
-  const [split, setSplit] = useState(50);
-  const look = report.looks[lookIndex];
-  const m = useMakeovers(glam.reportId);
   useStartMakeovers(report, data.photo, data.points, glam);
+  return (
+    <div className="mt-8 grid gap-14">
+      {report.looks.map((look, i) => (
+        <LookLive key={look.name} report={report} data={data} glam={glam} i={i} />
+      ))}
+    </div>
+  );
+}
+
+/** One look, all on show: before and after, the steps, and close-ups. */
+function LookLive({ report, data, glam, i }: TryOnProps & { i: number }) {
+  const [split, setSplit] = useState(50);
+  const look = report.looks[i];
+  const m = useMakeovers(glam.reportId);
   const now = m.get(look.name);
 
   return (
-    <div className="mt-8">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Choose a look">
-        {report.looks.map((l, i) => (
-          <button key={l.name} type="button" aria-pressed={i === lookIndex} className={chip(i === lookIndex)} onClick={() => setLookIndex(i)}>
-            {l.name}
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-5 grid gap-8 md:grid-cols-[1.1fr_1fr] md:items-start">
+    <article className={i ? "border-t border-line pt-14" : ""}>
+      <div className="grid gap-8 md:grid-cols-[1.1fr_1fr] md:items-start">
         <div>
           <BeforeAfter before={data.photo} now={now} name={look.name} split={split} onSplit={setSplit} />
           {now.error && (
@@ -107,7 +104,7 @@ function TryOnLive({ report, data, glam }: TryOnProps) {
                     kind: "glam",
                     subject: look.name,
                     photo: data.photo,
-                    payload: glamPayload(report, lookIndex),
+                    payload: glamPayload(report, i),
                     retry: true,
                     align: data.points,
                   }).then((made) => made && glam.onUsed())
@@ -120,11 +117,11 @@ function TryOnLive({ report, data, glam }: TryOnProps) {
         </div>
         <div>
           <p className="label-caps text-gold-deep">
-            Look {lookIndex + 1} · {look.time}
+            Look {i + 1} · {look.time}
           </p>
           <h3 className="mt-1 font-serif text-[30px] font-medium leading-tight">{look.name}</h3>
           <p className="mt-1 text-[15px] text-taupe">{look.occasion}</p>
-          <Steps report={report} i={lookIndex} />
+          <Steps report={report} i={i} />
           {now.image && (
             <a
               href={now.image}
@@ -134,13 +131,15 @@ function TryOnLive({ report, data, glam }: TryOnProps) {
               Save photo
             </a>
           )}
-          <p className="mt-4 text-[14px] text-taupe">
-            Real products look a little different on skin; use it to choose, then trust the mirror.
-          </p>
+          {i === report.looks.length - 1 && (
+            <p className="mt-4 text-[14px] text-taupe">
+              Real products look a little different on skin; use it to choose, then trust the mirror.
+            </p>
+          )}
         </div>
       </div>
       {now.image && <CloseUps report={report} data={data} after={now.image} />}
-    </div>
+    </article>
   );
 }
 
