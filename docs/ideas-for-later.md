@@ -59,3 +59,37 @@ prompt.
   - "Peach cream blush blush" (a shade name that already ends in "blush", plus "blush")
   - ☐ / ☑ boxes rendered next to colour names (PDF pages 9 and 21)
   - Roman numerals (I, II) mixed with Arabic numbers in the contents and the Golden Rules
+
+### Photo quality check before making anything
+
+- Check the photo before analysis and makeovers: over-ear headphones, a dangling cord and a patterned
+  dark-red top were reused in every drape and all three try-ons (the outfit shot removed the headphones).
+  Do a quick pre-check, or ask for a bare-neck, hair-back, daylight selfie, so the colour read is
+  trustworthy and accessories don't frame every makeover.
+
+### Drift in the generated pictures
+
+- **Look 1 (5-minute everyday glow)** also restyles the hair into waves. Show the makeup change and the
+  hairstyle preview separately, so a 5-minute routine looks realistic.
+- **Look 3 (evening)** asks for a smoky eye and a low undone bun, but the headphones stay on over the
+  bun. Remove accessories like headphones in makeovers.
+- **Outfit photo** doesn't match the listed pieces: a rust/copper satin wrap top instead of the caramel
+  suede jacket + silk midi slip. The picture should follow the listed outfit.
+
+### "Why this, not that" in the colours
+
+- Warm Autumn lists **Tomato red** as a statement colour, but classic Warm Autumn leans to muted,
+  spiced reds (brick, chili). Either explain why a slightly muted tomato works for her, or swap it for
+  spiced chili.
+- **Clothes she already owns** in off-palette colours: how to wear them (e.g. optic white or blue-black
+  on the bottom half, a warm ivory scarf near the face, gold hoops, a terracotta lip). Often the first tip
+  buyers use.
+
+### Archetype × season, and the ending
+
+- Explain the two axes: two lines on how the same Warm Autumn colouring would look with a sharper or
+  softer archetype, so archetype × season feels custom, not decorative.
+- The PDF ends abruptly on the golden rules. Add:
+  - a **quick-reference card** (phone wallpaper or screenshot page): undertone, season, face shape,
+    top 6 swatches, metals and 2 lip shades
+  - a clear **next step for remaking the report** if the lighting was off (page 1 invites it)
