@@ -24,6 +24,7 @@ export function ForgetReport() {
           onClick={async () => {
             localStorage.removeItem(MY_REPORT_KEY);
             localStorage.removeItem("archelle-last-analysis");
+            localStorage.removeItem("ba-quiz-result");
             await clearAiPhotos();
             window.location.reload();
           }}

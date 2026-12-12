@@ -8,7 +8,7 @@ import { PLANS, PLAN_KEYS, isPlan, type PlanKey } from "@/lib/plans";
 import { useEffect, useId, useRef, useState } from "react";
 import { OutfitPhotoPicker } from "@/components/OutfitPhotoPicker";
 import { RESULT_KEY } from "@/components/Quiz";
-import { getArchetype, type Archetype } from "@/lib/archetypes";
+import { getArchetype, QUESTIONS, type Archetype } from "@/lib/archetypes";
 import { loadFaceMapper, makeTryOnData } from "@/lib/face-map";
 import { boxAround } from "@/lib/makeup-render";
 import { saveMyReport } from "@/lib/my-report";
@@ -217,7 +217,8 @@ export function CreateReport() {
       await new Promise((r) => setTimeout(r, Math.max(0, 2400 - (Date.now() - started))));
       if (res.ok && body.ok && body.analysis) {
         // Save the result first, so nothing after this can lose it.
-        const base = { archetype: archetype!.slug, plan, analysis: body.analysis, createdAt: new Date().toISOString() };
+        const analysis = { ...body.analysis, noRed: quizSaysNoRed(archetype!.slug) || undefined };
+        const base = { archetype: archetype!.slug, plan, analysis, createdAt: new Date().toISOString() };
         saveMyReport(base);
         // Then add her photo and face map; if any of this fails, the report still opens.
         const tryOn = (await mapping) ?? undefined;
@@ -584,4 +585,17 @@ function saveCachedAnalysis(key: string | null, analysis: Analysis, faceBox?: Fa
   } catch {
     /* storage full: nothing to keep */
   }
+}
+
+/** Her quiz said a bold red lipstick is "too much" on her (question 3, first answer), for this archetype's quiz. */
+function quizSaysNoRed(archetype: string): boolean {
+  for (const store of [sessionStorage, localStorage]) {
+    try {
+      const r = JSON.parse(store.getItem(RESULT_KEY) ?? "null") as { archetype?: string; answers?: number[] } | null;
+      if (r?.archetype === archetype && Array.isArray(r.answers)) return r.answers[QUESTIONS.findIndex((q) => q.id === "q3")] === 0;
+    } catch {
+      /* storage unavailable */
+    }
+  }
+  return false;
 }

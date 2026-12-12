@@ -922,3 +922,19 @@ export const HAIRSTYLES: Record<string, Hair[]> = {
     h("Wet look", "Glossy, wet-look hair is pure avant-garde confidence.", "Not a cut: a styling idea. A slicked, wet-look finish with strong gel."),
   ],
 };
+
+/**
+ * For someone who said a bold red lipstick is "too much" on her (quiz question 3): her season's bold lip,
+ * without the red. Only seasons whose bold lip is a red are listed; the others already use coral, raspberry,
+ * berry or terracotta.
+ */
+export const NOT_RED_LIP: Partial<Record<SeasonKey, { bold: Swatch; shop: string }>> = {
+  "warm-spring": { bold: s("Peachy terracotta", "#C4664A"), shop: "Peachy terracotta or warm rosy brown" },
+  "bright-spring": { bold: s("Watermelon pink", "#E2566E"), shop: "Watermelon pink or warm rose" },
+  "cool-summer": { bold: s("Mauve berry", "#8C4A64"), shop: "Mauve berry or soft plum" },
+  "warm-autumn": { bold: s("Cinnamon brown", "#8B4A30"), shop: "Cinnamon brown or rust-brown" },
+  "deep-autumn": { bold: s("Chocolate maroon", "#5E2A28"), shop: "Chocolate maroon or deep brown" },
+  "deep-winter": { bold: s("Burgundy", "#5E1A2C"), shop: "Burgundy or deep plum" },
+  "cool-winter": { bold: s("Plum", "#6E2A4E"), shop: "Plum or deep berry" },
+  "bright-winter": { bold: s("Fuchsia berry", "#B0245E"), shop: "Fuchsia berry or hot pink" },
+};

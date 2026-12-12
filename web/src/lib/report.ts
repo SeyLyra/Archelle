@@ -10,6 +10,7 @@ import {
   HAIRSTYLES,
   INTENSITY_NOTES,
   LOOKS,
+  NOT_RED_LIP,
   SEASONS,
   UNDERTONES,
   type FaceShapeKey,
@@ -28,6 +29,8 @@ export type Analysis = {
   signs: string[];
   /** Eyes, lips, brows and contrast. Missing on reports made before this was added. */
   features?: Features;
+  /** She said in the quiz that a bold red lipstick is too much on her: her bold lip is a non-red shade. */
+  noRed?: boolean;
 };
 
 /** Where colour goes on the face chart of a look. */
@@ -98,7 +101,9 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
   const undertone = UNDERTONES[analysis.undertone];
   const season = SEASONS[analysis.season];
   const face = FACE_SHAPES[analysis.faceShape];
-  const sw = season.swatches;
+  // Her bold lip: the season's own, unless she said red is too much on her.
+  const notRed = analysis.noRed ? NOT_RED_LIP[analysis.season] : undefined;
+  const sw = notRed ? { ...season.swatches, bold: notRed.bold } : season.swatches;
 
   const fill = (step: string) =>
     step
@@ -186,7 +191,7 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
     { category: "Eyeliner", shade: season.shop.liner, finish: finish.liner, tip: tips.liner },
     { category: "Brows", shade: season.shop.brows, finish: finish.brows, tip: tips.brows },
     { category: "Lips: everyday", shade: season.shop.lipEveryday, finish: finish.lipEveryday, tip: tips.lipEveryday },
-    { category: "Lips: statement", shade: season.shop.lipStatement, finish: finish.lipStatement, tip: tips.lipStatement },
+    { category: "Lips: statement", shade: notRed?.shop ?? season.shop.lipStatement, finish: finish.lipStatement, tip: tips.lipStatement },
   ];
 
   return {

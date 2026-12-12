@@ -75,10 +75,10 @@ export function Quiz() {
     try {
       const archetype = scoreQuiz(final);
       try {
-        sessionStorage.setItem(
-          RESULT_KEY,
-          JSON.stringify({ answers: final, archetype: archetype.slug, finishedAt: new Date().toISOString() }),
-        );
+        const result = JSON.stringify({ answers: final, archetype: archetype.slug, finishedAt: new Date().toISOString() });
+        sessionStorage.setItem(RESULT_KEY, result);
+        // Also kept in this browser, so her answers (like how red lipstick suits her) still count for a report made later.
+        localStorage.setItem(RESULT_KEY, result);
         sessionStorage.removeItem(PROGRESS_KEY);
       } catch {
         /* storage unavailable: result page still works from the URL */
