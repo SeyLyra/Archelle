@@ -265,7 +265,8 @@ function keepHerFace(out: Uint8ClampedArray, photo: Uint8ClampedArray, W: number
       g.lineWidth = faceW * 0.09; // the lid, liner and lashes around the eye
       g.stroke();
     }
-    g.lineWidth = faceW * 0.06;
+    // Brows: only inside her own brow line, so they get filled and groomed but keep her shape and length.
+    g.lineWidth = faceW * 0.032;
     for (const brow of [LEFT_BROW, RIGHT_BROW]) {
       line(g, brow);
       g.stroke();
@@ -395,14 +396,19 @@ function keepHerFace(out: Uint8ClampedArray, photo: Uint8ClampedArray, W: number
     const lip = lipMask[i] / 255;
     const k = Math.max(isSkin[i] * clear[i], lip); // her own photo here, not a strand of hair
     const d = i * 4;
+    // The broad makeup colour (foundation, blush, bronzer). Its tint comes through, but her skin keeps its own
+    // depth: image models brighten and even out skin, and lighter skin alone makes her look like someone else.
+    const wideRaw = [0, 1, 2].map((c) => (wB[i] > 0.02 ? wideMade[c][i] - wideHer[c][i] : 0));
+    const wideLight = lum(wideRaw[0], wideRaw[1], wideRaw[2]);
+    const lightFix = Math.max(-14, Math.min(6, wideLight)) - wideLight;
+    const nose = (noseMask[i] / 255) * (1 - lip);
     for (let c = 0; c < 3; c++) {
-      // Lip colour follows her own lip line closely; everywhere else the colour is broad (and kept gentle).
-      const wideDelta = wB[i] > 0.02 ? Math.max(-45, Math.min(45, wideMade[c][i] - wideHer[c][i])) : 0;
-      const nose = (noseMask[i] / 255) * (1 - lip);
-      const noseDelta = Math.max(-45, Math.min(45, noseMade[c][i] - noseHer[c][i]));
+      const wideDelta = Math.max(-35, Math.min(35, wideRaw[c] + lightFix));
+      const noseDelta = Math.max(-40, Math.min(40, noseMade[c][i] - noseHer[c][i]));
+      // Lip colour follows her own lip line closely; down the nose, finer contour and highlight.
       const delta = lip * (smallMade[c][i] - smallHer[c][i]) + nose * noseDelta + (1 - lip - nose) * wideDelta;
-      // Her photo with the makeup on; where a strand of her hair crosses her face, the makeover instead.
-      real[c] = k * (her[d + c] + delta) + (1 - k) * out[d + c];
+      // Her photo with the makeup on; where a strand of her hair crosses her face, the makeover (at her skin depth).
+      real[c] = k * (her[d + c] + delta) + (1 - k) * (out[d + c] + (1 - lip - nose) * (wideDelta - wideRaw[c]));
     }
     // Around the eyes and brows: her own eyes, plus whatever the makeover made darker (liner, lashes, brows, shadow).
     if (e > 0) {
