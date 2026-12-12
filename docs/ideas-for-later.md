@@ -93,3 +93,35 @@ prompt.
   - a **quick-reference card** (phone wallpaper or screenshot page): undertone, season, face shape,
     top 6 swatches, metals and 2 lip shades
   - a clear **next step for remaking the report** if the lighting was off (page 1 invites it)
+
+### Naming and taxonomy inside the report
+
+- **Lip name changes between pages:** page 2 previews "brick-rose" lips, while look 3, the palette and
+  the shade list say "Brick red". At a makeup counter those are different (muted rosy-brown vs warmer
+  rust-red). One name per shade, everywhere.
+- **Outfit colours drop four palette colours:** page 21 lists 8 outfit colours (Warm ivory, Camel, Olive,
+  Chocolate, Terracotta, Mustard, Warm teal, Rust) and leaves out Tomato red, Burnt orange, Forest green
+  and Aubergine brown from the 12-colour palette, with no note on whether they're for makeup, nails or
+  evening wear.
+- **Brand stamp differs:** "Archelle. The Signature Report" vs "Archelle The Signature Report" (no full
+  stop on pages 10, 12, 14, 19 and 22).
+
+### Hair blind spots
+
+- **Hair colour ignores her base:** her hair is very dark, almost black-brown, yet "Your best hair
+  colours" suggests Honey, Caramel, Golden brown and Copper with nothing about lift or bleach level,
+  keeping brassiness away, or subtle placement (babylights, gloss) vs all-over colour on dark hair.
+- **Styling vs haircut isn't flagged:** look 1 (lived-in beach waves) keeps her long hair, while look 2
+  (face-framing collarbone lob) shortens it to the collarbone. Say clearly which is just styling and
+  which needs a haircut.
+
+### Small copy and formatting polish
+
+- Page 14: "EYES: A fine tightline in deep chocolate" isn't in look 1's 6 steps.
+- Page 16: "NOSE: Soft contour…" (and look 3's "Defined contour") isn't in the step-by-step instructions
+  (pages 11–12) or the face-shape placement guide (page 6). The steps list and the instructions must match.
+- Look 3 pairs a blotted brick red with a soft smoky eye, which seems to break the report's own rule
+  ("one stronger feature at a time, the eyes or the lips", pages 8, 9 and 24). Add one line on why
+  blotting keeps the lip soft enough to wear with a smoky eye.
+- The cover card (ornate, tarot-like border, golden fantasy illustration) jumps in style from the
+  minimal editorial inside pages.
