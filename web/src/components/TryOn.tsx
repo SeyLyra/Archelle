@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { ZoomButton } from "./ZoomButton";
 import { boxAround, fitAspect, REGION } from "@/lib/makeup-render";
 import { CONTRAST_WHY, EYE_WHY, LIP_WHY } from "@/lib/tryon-copy";
 import { makeAiPhoto } from "@/lib/ai-make";
@@ -251,88 +252,14 @@ function BeforeAfter({ before, now, name, split, onSplit }: { before: string; no
         aria-label="Compare before and after"
         className="absolute inset-0 size-full cursor-ew-resize opacity-0"
       />
-      <ZoomButton before={before} after={now.image} name={name} />
+      <ZoomButton
+        name={name}
+        photos={[
+          { label: "After", src: now.image, alt: `You wearing ${name}` },
+          { label: "Before", src: before, alt: "You before" },
+        ]}
+      />
     </div>
-  );
-}
-
-/** A button on the photo that opens it full screen; tap the photo there to zoom in closer. */
-function ZoomButton({ before, after, name }: { before: string; after: string; name: string }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const [which, setWhich] = useState<"after" | "before">("after");
-  const [close, setClose] = useState(false);
-  const shut = () => {
-    ref.current?.close();
-    setClose(false);
-  };
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          setWhich("after");
-          ref.current?.showModal();
-        }}
-        className="absolute right-3 bottom-3 z-10 flex min-h-[44px] items-center gap-2 rounded-chip bg-ivory/90 px-3 text-[15px] text-espresso shadow-soft hover:bg-ivory"
-      >
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-          <circle cx="11" cy="11" r="6.5" />
-          <path d="M16 16l4.5 4.5M11 8.5v5M8.5 11h5" strokeLinecap="round" />
-        </svg>
-        Zoom
-      </button>
-      <dialog
-        ref={ref}
-        aria-label={`${name}, full size`}
-        onClose={() => setClose(false)}
-        onClick={(e) => e.target === e.currentTarget && shut()}
-        className="m-0 h-dvh max-h-none w-screen max-w-none bg-espresso/95 p-0 text-ivory backdrop:bg-espresso/60"
-      >
-        <div className="flex h-full flex-col">
-          <div className="flex items-center gap-2 p-3">
-            {(["before", "after"] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={which === k}
-                onClick={() => setWhich(k)}
-                className={`label-caps min-h-[44px] rounded-chip px-4 ${which === k ? "bg-ivory text-espresso" : "border border-ivory/40 text-ivory"}`}
-              >
-                {k === "after" ? "After" : "Before"}
-              </button>
-            ))}
-            <button type="button" onClick={shut} className="ml-auto min-h-[44px] rounded-chip border border-ivory/40 px-4 text-[15px]">
-              Close
-            </button>
-          </div>
-          <div
-            className="min-h-0 flex-1 overflow-auto"
-            onClick={(e) => {
-              const box = e.currentTarget;
-              const img = box.querySelector("img");
-              if (close || !img) return setClose(false);
-              // Zoom in on the spot she tapped.
-              const r = img.getBoundingClientRect();
-              const fx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-              const fy = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-              setClose(true);
-              requestAnimationFrame(() => {
-                box.scrollLeft = fx * box.scrollWidth - box.clientWidth / 2;
-                box.scrollTop = fy * box.scrollHeight - box.clientHeight / 2;
-              });
-            }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element -- her photo, full size */}
-            <img
-              src={which === "after" ? after : before}
-              alt={which === "after" ? `You wearing ${name}` : "You before"}
-              className={close ? "w-[250%] max-w-none cursor-zoom-out" : "mx-auto h-full w-full cursor-zoom-in object-contain"}
-            />
-          </div>
-          <p className="p-3 text-center text-[14px] text-ivory/70">Tap the photo to zoom in or out</p>
-        </div>
-      </dialog>
-    </>
   );
 }
 

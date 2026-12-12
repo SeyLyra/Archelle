@@ -257,9 +257,9 @@ export function Quiz() {
                 className={`flex min-h-[64px] w-full items-center gap-4 rounded-card border-[1.5px] bg-ivory px-5 py-4 text-left transition-colors duration-200 ease-out ${border}`}
               >
                 {option.swatches && (
-                  <span className="flex shrink-0 gap-1" aria-hidden="true">
+                  <span className="flex shrink-0 flex-col gap-1.5" aria-hidden="true">
                     {option.swatches.map(([hair, skin, eyes], k) => (
-                      <MiniFace key={k} hair={hair} skin={skin} eyes={eyes} />
+                      <ColourChip key={k} hair={hair} skin={skin} eyes={eyes} />
                     ))}
                   </span>
                 )}
@@ -302,16 +302,13 @@ function BackArrow() {
   );
 }
 
-/** A tiny portrait for the contrast question: hair colour around the face, skin on the face, eye colour in the eyes. */
-function MiniFace({ hair, skin, eyes }: { hair: string; skin: string; eyes: string }) {
+/** A colour chip for the contrast question: hair, skin and eye colour side by side, so the contrast shows at a glance. */
+function ColourChip({ hair, skin, eyes }: { hair: string; skin: string; eyes: string }) {
   return (
-    <svg viewBox="0 0 36 40" className="h-12 w-11">
-      <path d="M5.5 19C5.5 8 11 3 18 3s12.5 5 12.5 16l1.5 18H4z" fill={hair} stroke="rgba(43,36,32,0.22)" strokeWidth="0.6" />
-      <ellipse cx="18" cy="20" rx="8.6" ry="10.6" fill={skin} stroke="rgba(43,36,32,0.18)" strokeWidth="0.6" />
-      <path d="M9.4 16.5C9.8 9.5 13.6 7 18 7s8.2 2.5 8.6 9.5C24 12.6 21 11.2 18 11.2s-6 1.4-8.6 5.3z" fill={hair} />
-      <circle cx="14.4" cy="20.4" r="1.7" fill={eyes} />
-      <circle cx="21.6" cy="20.4" r="1.7" fill={eyes} />
-      <path d="M15.6 26.2c1.5.8 3.3.8 4.8 0" fill="none" stroke="rgba(43,36,32,0.35)" strokeWidth="0.8" strokeLinecap="round" />
-    </svg>
+    <span className="flex h-5 w-[66px] overflow-hidden rounded-full border border-espresso/15">
+      <span className="flex-1" style={{ backgroundColor: hair }} />
+      <span className="flex-1" style={{ backgroundColor: skin }} />
+      <span className="flex-1" style={{ backgroundColor: eyes }} />
+    </span>
   );
 }

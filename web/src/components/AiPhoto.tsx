@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ZoomButton } from "./ZoomButton";
 import { usePdfMode } from "@/lib/pdf-mode";
 import { listAiPhotos, type AiPhotoRecord } from "@/lib/ai-photos";
 import { aiMakeState, makeAiPhoto, subscribeAiMake } from "@/lib/ai-make";
@@ -48,9 +49,10 @@ function AiPhotoPrint({ kind, eyebrow, title, reportId }: Props) {
       <h3 className="mt-2 font-serif text-[30px] font-medium leading-tight">{title}</h3>
       <div className="mt-5 grid grid-cols-2 gap-3">
         {album.map((p) => (
-          <figure key={p.id}>
+          <figure key={p.id} className="relative">
             {/* eslint-disable-next-line @next/next/no-img-element -- made for her, kept in her browser */}
             <img src={p.image} alt={`You, ${p.subject}`} className={`aspect-[4/5] w-full rounded-chip bg-cream ${kind === "outfit" ? "object-contain" : "object-cover"}`} />
+            <ZoomButton name={p.subject} photos={[{ label: "Photo", src: p.image, alt: `You, ${p.subject}` }]} />
             <figcaption className="mt-1 text-[13px] text-taupe">{p.subject.charAt(0).toUpperCase() + p.subject.slice(1)}</figcaption>
           </figure>
         ))}
@@ -103,7 +105,9 @@ function AiPhotoLive({ kind, photo, subject, eyebrow, title, body, payload, onUs
               alt={`You, ${subject}`}
               className={`size-full ${kind === "outfit" ? "object-contain" : "object-cover"}`}
             />
-          ) : (
+          ) : null}
+          {made && <ZoomButton name={subject} photos={[{ label: "Photo", src: made.image, alt: `You, ${subject}` }]} />}
+          {made ? null : (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={photo} alt="" className={`size-full object-cover ${making ? "opacity-60 blur-[2px]" : ""}`} />
