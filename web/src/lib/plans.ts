@@ -18,7 +18,7 @@ export const PLANS: Record<PlanKey, { name: string; short: string; price: number
       "Your colour drape: your own photo in your best and worst colours",
       "Your face shape, eyes, lips, brows and contrast",
       "Your 12-colour palette",
-      "Your makeover in 3 looks, on your own photo: skin, brows, liner, lashes and hair",
+      "Your makeover in 3 looks, on your own photo: skin, brows, liner, lashes and lips, with your own hair kept",
       "Every step of each look, so you can do it yourself",
       "3 hairstyles for your face, and your shopping shade list",
     ],
@@ -26,7 +26,7 @@ export const PLANS: Record<PlanKey, { name: string; short: string; price: number
   signature: {
     name: "The Signature Report",
     short: "Signature",
-    price: 15,
+    price: 20,
     pitch: "Everything in Essential, plus your outfit guide and a photo of you, made over and dressed in your archetype's style.",
     includes: [
       "Everything in the Essential Report",
