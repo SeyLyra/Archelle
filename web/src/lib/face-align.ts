@@ -193,6 +193,29 @@ function blur(a: Float32Array, W: number, H: number, r: number): Float32Array {
   return src;
 }
 
+/** The largest (or smallest) value within r pixels, across then down. */
+function spread(a: Float32Array, W: number, H: number, r: number, largest: boolean) {
+  const pick = largest ? Math.max : Math.min;
+  const t = new Float32Array(W * H);
+  const o = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) {
+    const row = y * W;
+    for (let x = 0; x < W; x++) {
+      let v = a[row + x];
+      for (let k = Math.max(0, x - r); k <= Math.min(W - 1, x + r); k++) v = pick(v, a[row + k]);
+      t[row + x] = v;
+    }
+  }
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      let v = t[y * W + x];
+      for (let k = Math.max(0, y - r); k <= Math.min(H - 1, y + r); k++) v = pick(v, t[k * W + x]);
+      o[y * W + x] = v;
+    }
+  }
+  return o;
+}
+
 function channel(d: Uint8ClampedArray, c: number) {
   const out = new Float32Array(d.length / 4);
   for (let i = 0; i < out.length; i++) out[i] = d[i * 4 + c];
@@ -221,7 +244,7 @@ const RIGHT_BROW = [300, 293, 334, 296, 336];
  * and the eyes (liner, lashes, brows); her own photo gives everything that makes her herself: skin texture,
  * the exact shape of her nose and lips, moles, lines and expression. Hair and background stay as made.
  */
-function keepHerFace(out: Uint8ClampedArray, her: Uint8ClampedArray, W: number, H: number, pt: (i: number) => Pt, faceW: number) {
+function keepHerFace(out: Uint8ClampedArray, photo: Uint8ClampedArray, W: number, H: number, pt: (i: number) => Pt, faceW: number) {
   const poly = (g: CanvasRenderingContext2D, ids: number[]) => {
     g.beginPath();
     ids.forEach((i, k) => (k ? g.lineTo(...pt(i)) : g.moveTo(...pt(i))));
@@ -252,6 +275,57 @@ function keepHerFace(out: Uint8ClampedArray, her: Uint8ClampedArray, W: number, 
     poly(g, [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146]);
     g.fill();
   });
+  // Fine strands of hair across her face in her photo: thin dark lines on her skin, smoothed away the way a
+  // retoucher would (a "closing": every thin dark line is filled from the skin on either side of it).
+  // Her eyes, lashes, brows, nostrils and the line between her lips are left exactly as they are.
+  const keep = mask(W, H, faceW * 0.01, (g) => {
+    for (const eye of [LEFT_EYE, RIGHT_EYE]) {
+      poly(g, eye);
+      g.fill();
+      g.lineWidth = faceW * 0.1;
+      g.stroke();
+    }
+    g.lineWidth = faceW * 0.07;
+    for (const brow of [LEFT_BROW, RIGHT_BROW]) {
+      line(g, brow);
+      g.stroke();
+    }
+    g.lineWidth = faceW * 0.03;
+    poly(g, [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95]);
+    g.stroke();
+    for (const n of [79, 309, 2]) {
+      g.beginPath();
+      g.arc(...pt(n), faceW * 0.04, 0, Math.PI * 2);
+      g.fill();
+    }
+  });
+  const rc = Math.max(2, Math.round(faceW * 0.016));
+  const closed = [0, 1, 2].map((c) => spread(spread(channel(photo, c), W, H, rc, true), W, H, rc, false));
+  const strand = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    const lifted = 0.3 * (closed[0][i] - photo[i * 4]) + 0.59 * (closed[1][i] - photo[i * 4 + 1]) + 0.11 * (closed[2][i] - photo[i * 4 + 2]);
+    strand[i] = Math.max(0, Math.min(1, (lifted - 7) / 10)) * (faceMask[i] / 255) * (1 - keep[i] / 255);
+  }
+  // Grow the found strands a touch to catch their soft edges, then fill them from the clean skin nearby.
+  const grown = blur(spread(strand, W, H, 1, true), W, H, 1);
+  const clear = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) clear[i] = 1 - Math.min(1, grown[i] * 1.5);
+  const rf = rc * 2;
+  const clearNear = blur(clear, W, H, rf);
+  const fill = [0, 1, 2].map((c) => {
+    const v = channel(photo, c);
+    for (let i = 0; i < v.length; i++) v[i] *= clear[i];
+    const b = blur(v, W, H, rf);
+    for (let i = 0; i < b.length; i++) b[i] = clearNear[i] > 0.05 ? b[i] / clearNear[i] : closed[c][i];
+    return b;
+  });
+  const her = new Uint8ClampedArray(photo);
+  for (let i = 0; i < W * H; i++) {
+    const m = 1 - clear[i];
+    if (m <= 0) continue;
+    for (let c = 0; c < 3; c++) her[i * 4 + c] = photo[i * 4 + c] + m * (fill[c][i] - photo[i * 4 + c]);
+  }
+
   // Only her skin comes back, not hair that falls across her face in her photo.
   const refs = [...FOREHEAD_SKIN, 50, 280, 205, 425]
     .map((i) => colourAt({ data: her, w: W, h: H }, pt(i)[0], pt(i)[1], Math.max(1, faceW * 0.01)))
@@ -302,6 +376,15 @@ function keepHerFace(out: Uint8ClampedArray, her: Uint8ClampedArray, W: number, 
   };
   const wideMade = [0, 1, 2].map((c) => wide(out, c));
   const wideHer = [0, 1, 2].map((c) => wide(her, c));
+  // Down the nose the makeup is fine lines of light and shadow (contour and highlight), so a finer colour layer.
+  const noseMask = mask(W, H, faceW * 0.02, (g) => {
+    g.lineWidth = faceW * 0.16;
+    line(g, [168, 6, 197, 195, 5, 4, 1]);
+    g.stroke();
+  });
+  const rN = Math.max(2, Math.round(faceW * 0.018));
+  const noseMade = [0, 1, 2].map((c) => blur(channel(out, c), W, H, rN));
+  const noseHer = [0, 1, 2].map((c) => blur(channel(her, c), W, H, rN));
 
   const lum = (r: number, g: number, b: number) => 0.3 * r + 0.59 * g + 0.11 * b;
   const real = [0, 0, 0];
@@ -310,12 +393,14 @@ function keepHerFace(out: Uint8ClampedArray, her: Uint8ClampedArray, W: number, 
     if (f <= 0) continue;
     const e = eyeMask[i] / 255;
     const lip = lipMask[i] / 255;
-    const k = Math.max(isSkin[i], lip); // her own photo here, not a strand of hair
+    const k = Math.max(isSkin[i] * clear[i], lip); // her own photo here, not a strand of hair
     const d = i * 4;
     for (let c = 0; c < 3; c++) {
       // Lip colour follows her own lip line closely; everywhere else the colour is broad (and kept gentle).
       const wideDelta = wB[i] > 0.02 ? Math.max(-45, Math.min(45, wideMade[c][i] - wideHer[c][i])) : 0;
-      const delta = lip * (smallMade[c][i] - smallHer[c][i]) + (1 - lip) * wideDelta;
+      const nose = (noseMask[i] / 255) * (1 - lip);
+      const noseDelta = Math.max(-45, Math.min(45, noseMade[c][i] - noseHer[c][i]));
+      const delta = lip * (smallMade[c][i] - smallHer[c][i]) + nose * noseDelta + (1 - lip - nose) * wideDelta;
       // Her photo with the makeup on; where a strand of her hair crosses her face, the makeover instead.
       real[c] = k * (her[d + c] + delta) + (1 - k) * out[d + c];
     }

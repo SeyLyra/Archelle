@@ -105,6 +105,8 @@ function glamPrompt(b: z.infer<typeof Glam>) {
     p?.blush && `${p.blush.name.toLowerCase()} blush on the cheeks, blended with no edges`,
     p?.contour && `a soft ${p.contour.name.toLowerCase()} contour under the cheekbones, blended invisibly`,
     p?.highlight && "a soft glow on the tops of the cheekbones",
+    step >= 2 &&
+      `nose sculpting: a ${step === 3 ? "defined" : "soft"} matte contour along both sides of the nose from the inner brows down the bridge, and a highlight down the centre of the bridge and on the tip, blended seamlessly so it only sculpts with light and shadow and never changes the real shape or size of her nose`,
   ].filter(Boolean);
   const oldList = !p && b.shades?.length ? `Use these shades on the eyes and cheeks: ${b.shades.map((x) => x.name).join(", ")}.` : "";
   return [
