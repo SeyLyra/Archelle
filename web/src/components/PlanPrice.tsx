@@ -1,0 +1,57 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { PLANS, type PlanKey, priceNow, saleEnds, saleOn } from "@/lib/plans";
+
+/** The time on her device, updated each minute; null until mounted, so server and client render the same. */
+function useNow() {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const t = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
+/** The plan's price, with the normal price struck through while the launch sale runs. */
+export function PlanPrice({ plan, className = "" }: { plan: PlanKey; className?: string }) {
+  const now = useNow();
+  const sale = now !== null && saleOn(now);
+  return (
+    <span className={`inline-flex items-baseline gap-2 ${className}`}>
+      {sale && (
+        <s className="text-[0.6em] font-normal text-taupe">
+          <span className="sr-only">Was </span>${PLANS[plan].price}
+        </s>
+      )}
+      <span>
+        {sale && <span className="sr-only">now </span>}${now === null ? PLANS[plan].price : priceNow(plan, now)}
+      </span>
+    </span>
+  );
+}
+
+function timeLeft(ms: number) {
+  const m = Math.max(1, Math.ceil(ms / 60_000));
+  const d = Math.floor(m / 1440);
+  const h = Math.floor((m % 1440) / 60);
+  if (d) return `${d} day${d > 1 ? "s" : ""}${h ? ` ${h} hr` : ""} left`;
+  if (h) return `${h} hr ${m % 60} min left`;
+  return `${m} min left`;
+}
+
+/** "Launch price · Until 18 Dec · 2 days 4 hr left". Shows nothing when there is no sale. */
+export function SaleNote({ className = "" }: { className?: string }) {
+  const now = useNow();
+  if (now === null || saleEnds === null || !saleOn(now)) return null;
+  const date = new Date(saleEnds).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return (
+    <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] ${className}`}>
+      <span className="label-caps rounded-chip border border-gold px-2 py-0.5 text-espresso">Launch price</span>
+      <span>
+        Until {date} · <span className="tabular-nums">{timeLeft(saleEnds - now)}</span>
+      </span>
+    </p>
+  );
+}

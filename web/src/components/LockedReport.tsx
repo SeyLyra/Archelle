@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PLANS, PLAN_KEYS } from "@/lib/plans";
+import { PlanPrice, SaleNote } from "@/components/PlanPrice";
 import { SAMPLE_REPORT } from "@/lib/report";
 
 /** Locked preview of the paid report on the free result page (DESIGN.md §6.5, item 6). */
@@ -42,6 +43,7 @@ export function LockedReport({ archetype }: { archetype: string }) {
         <p className="mt-2 text-[16px]">
           Your archetype is the start. Upload a selfie and get the details that are yours alone.
         </p>
+        <SaleNote className="mt-4" />
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           {PLAN_KEYS.map((k) => {
             const p = PLANS[k];
@@ -50,7 +52,7 @@ export function LockedReport({ archetype }: { archetype: string }) {
               <div key={k} className={`flex flex-col rounded-card border bg-ivory p-5 ${featured ? "border-espresso shadow-soft" : "border-line"}`}>
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 className="font-serif text-[24px] font-semibold leading-tight">{p.short}</h3>
-                  <p className="font-serif text-[30px] font-medium leading-none">${p.price}</p>
+                  <PlanPrice plan={k} className="font-serif text-[30px] font-medium leading-none" />
                 </div>
                 <p className="mt-2 text-[15px] text-taupe">{p.pitch}</p>
                 <ul className="mt-4 mb-6 grid gap-2 text-[15px]">

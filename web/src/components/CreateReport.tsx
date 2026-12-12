@@ -7,6 +7,7 @@ import { previewHeaders } from "@/lib/preview";
 import { PLANS, PLAN_KEYS, isPlan, type PlanKey } from "@/lib/plans";
 import { useEffect, useId, useRef, useState } from "react";
 import { OutfitPhotoPicker } from "@/components/OutfitPhotoPicker";
+import { PlanPrice, SaleNote } from "@/components/PlanPrice";
 import { RESULT_KEY } from "@/components/Quiz";
 import { getArchetype, QUESTIONS, type Archetype } from "@/lib/archetypes";
 import { loadFaceMapper, makeTryOnData } from "@/lib/face-map";
@@ -308,6 +309,7 @@ export function CreateReport() {
           <fieldset className="mt-10">
             <legend className="font-serif text-[26px] font-medium leading-snug">Choose your report</legend>
             <p className="mt-1 text-[15px] text-taupe">Early preview: both are free while we test. Prices start at launch.</p>
+            <SaleNote className="mt-3" />
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {PLAN_KEYS.map((k) => {
                 const p = PLANS[k];
@@ -317,10 +319,10 @@ export function CreateReport() {
                     key={k}
                     className={`relative flex cursor-pointer flex-col rounded-card border p-5 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold-deep ${on ? "border-espresso bg-ivory shadow-soft" : "border-line hover:border-espresso/40"}`}
                   >
-                    <input type="radio" name="plan" value={k} checked={on} onChange={() => setPlan(k)} aria-label={`${p.short}, $${p.price}`} aria-describedby={`${uid}-plan-${k}`} className="sr-only" />
-                    <span className="flex items-baseline justify-between gap-3">
+                    <input type="radio" name="plan" value={k} checked={on} onChange={() => setPlan(k)} aria-labelledby={`${uid}-plan-${k}-name`} aria-describedby={`${uid}-plan-${k}`} className="sr-only" />
+                    <span id={`${uid}-plan-${k}-name`} className="flex items-baseline justify-between gap-3">
                       <span className="font-serif text-[24px] font-semibold leading-tight">{p.short}</span>
-                      <span className="font-serif text-[28px] font-medium">${p.price}</span>
+                      <PlanPrice plan={k} className="font-serif text-[28px] font-medium" />
                     </span>
                     <ul id={`${uid}-plan-${k}`} className="mt-3 grid gap-1.5 text-[15px]">
                       {p.includes.map((t) => (
