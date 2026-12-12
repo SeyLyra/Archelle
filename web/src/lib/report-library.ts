@@ -390,7 +390,7 @@ export const SEASONS: Record<SeasonKey, Season> = {
       avoid: "Ash tones, blue-black and platinum, which pull the warmth out of your skin.",
     },
     swatches: {
-      blush: s("Peach cream blush", "#E59A7A"),
+      blush: s("Peach cream", "#E59A7A"),
       bronze: s("Soft bronze", "#A8714A"),
       shimmer: s("Terracotta shimmer", "#B5643F"),
       liner: s("Deep chocolate", "#3F2616"),

@@ -1,8 +1,11 @@
 import type { OutfitGuide } from "@/lib/outfits";
+import { swatchStyle } from "@/lib/swatch-style";
 import type { Report } from "@/lib/report";
 
 /** The written outfit guide: shapes, necklines, fabrics, pieces, in her own colours. */
 export function OutfitGuideView({ guide, report }: { guide: OutfitGuide; report: Report }) {
+  const accents = report.palette.find((g) => g.group === "Statement")?.colours ?? [];
+  const list = (xs: string[]) => xs.join(", ").replace(/, ([^,]*)$/, " and $1");
   const colours = [...(report.palette.find((g) => g.group === "Neutrals")?.colours ?? []), ...(report.palette.find((g) => g.group === "Signature")?.colours ?? [])];
   const rows: [string, string[]][] = [
     ["Shapes", guide.silhouettes],
@@ -33,11 +36,17 @@ export function OutfitGuideView({ guide, report }: { guide: OutfitGuide; report:
             <ul className="flex flex-wrap gap-3">
               {colours.map((c) => (
                 <li key={c.name} className="flex items-center gap-2 text-[15px]">
-                  <span className="size-6 rounded-full border border-espresso/10" style={{ backgroundColor: c.hex }} aria-hidden="true" />
+                  <span className="size-6 rounded-full border border-espresso/10" style={swatchStyle(c.hex)} aria-hidden="true" />
                   {c.name}
                 </li>
               ))}
             </ul>
+            {accents.length > 0 && (
+              <p className="mt-3 text-[15px] text-espresso/80">
+                Save {list(accents.map((c) => c.name.toLowerCase()))} for one statement piece at a time (a top, a bag or
+                shoes), or for nails and evening.
+              </p>
+            )}
           </dd>
         </div>
         <div className="grid gap-2 border-t border-line py-4 sm:grid-cols-[150px_1fr] sm:gap-6">

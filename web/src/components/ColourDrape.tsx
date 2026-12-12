@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { swatchStyle } from "@/lib/swatch-style";
 import type { Swatch } from "@/lib/report-library";
 
 /**
@@ -87,7 +88,7 @@ function DrapeTile({ swatch, face, good }: { swatch: Swatch; face: DrapeFace; go
     <li>
       <DrapePortrait hex={swatch.hex} face={face} />
       <p className="mt-2 flex items-center gap-2 text-[14px] leading-snug">
-        <span className="size-3 shrink-0 rounded-full border border-espresso/10" style={{ backgroundColor: swatch.hex }} aria-hidden="true" />
+        <span className="size-3 shrink-0 rounded-full border border-espresso/10" style={swatchStyle(swatch.hex)} aria-hidden="true" />
         <span>{swatch.name}</span>
         <span className="sr-only">{good ? ", lights you up" : ", dims you"}</span>
       </p>
@@ -110,7 +111,7 @@ export function ColourDrape({ best, avoid, face, own }: { best: Swatch[]; avoid:
             <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-3">
               {list.map((s) => (
                 <li key={s.name} className="flex items-center gap-2 text-[15px]">
-                  <span className="size-8 rounded-full border border-espresso/10" style={{ backgroundColor: s.hex }} aria-hidden="true" />
+                  <span className="size-8 rounded-full border border-espresso/10" style={swatchStyle(s.hex)} aria-hidden="true" />
                   {s.name}
                 </li>
               ))}

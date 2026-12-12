@@ -15,7 +15,7 @@ const MARGIN_TOP = 40;
 const MARGIN_BOTTOM = 46;
 // Blocks that must not be cut in half, from biggest to smallest.
 const KEEP = "[data-pdf-keep], .rounded-card, figure, li, p, h1, h2, h3, dt, dd, blockquote, img, svg, a, span";
-const KEEP_SMALL = "figure, p, h1, h2, h3, dt, dd, blockquote, img, svg";
+const KEEP_SMALL = "figure, li, p, h1, h2, h3, dt, dd, blockquote, img, svg";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -100,7 +100,8 @@ async function buildPdf(article: HTMLElement, label: string, title: string) {
     const canvas = await toCanvas(section, { pixelRatio: ratio, backgroundColor: IVORY, fontEmbedCSS });
     const scale = canvas.width / width;
     const big = blocksIn(section, KEEP);
-    const small = blocksIn(section, KEEP_SMALL);
+    // Cards marked data-pdf-keep stay whole even when the cut has to fall between lines.
+    const small = [...blocksIn(section, KEEP_SMALL), ...blocksIn(section, "[data-pdf-keep]").filter(([a, b]) => b - a < pageHeight * 0.6)];
     const labels = blocksIn(section, ".label-caps, h2, h3, header");
 
     if (used > 0 && (section.hasAttribute("data-pdf-break") || pageHeight - used < 220)) newPage();
@@ -117,6 +118,12 @@ async function buildPdf(article: HTMLElement, label: string, title: string) {
       }
       let cut = findCut(big, start, start + room);
       if (cut < 0) cut = findCut(small, start, start + room);
+      // A short intro followed by a tall card would leave most of the page
+      // empty: start the card here instead, cutting it between its lines.
+      if (cut > 0 && cut - start < room * 0.4) {
+        const fuller = findCut(small, start, start + room);
+        if (fuller > cut) cut = fuller;
+      }
       // Never leave a line or two alone at the top of the next page.
       if (cut > 0 && contentEnd - cut < 140) {
         const earlier = findCut(big, start, contentEnd - 140);

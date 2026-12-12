@@ -145,7 +145,7 @@ Her features (for makeup advice):
 - lips: full, balanced, thin_upper (lower lip clearly fuller) or thin.
 - brows: straight, soft_arch, high_arch or rounded (natural shape).
 - contrast: low, medium or high, comparing the depth of her hair, eyes and skin.
-- personal_note: 2 to 3 warm sentences (under 320 characters) in second person about how her colouring and features work together and what to play up, e.g. "Your warm hazel eyes pick up the gold in your skin, so bronze shadow will make them glow." Only colour and makeup observations.
+- personal_note: 2 to 3 warm sentences (under 320 characters) in second person about how her colouring and features work together and what to play up, e.g. "Your warm hazel eyes pick up the gold in your skin, so bronze shadow will make them glow." Only colour and makeup observations. Speak of colour families ("warm reds", "soft corals"), never a named or hyphenated shade like "brick-rose": the report names the exact shades elsewhere, and they must match.
 - face_box: where her face (forehead to chin, ear to ear) sits in the FIRST photo, as fractions of the image width and height from the top-left corner: x, y, w, h between 0 and 1.
 
 Photo check:

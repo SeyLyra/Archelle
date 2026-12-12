@@ -164,3 +164,43 @@ export const CONTRAST: Record<Contrast, Advice> = {
     tips: ["Defined liner, a strong lip and crisp colour blocks look natural on you, not overdone."],
   },
 };
+
+/** One brow tip that agrees with both her face shape and the brows she has. */
+export const BROW_FOR_FACE: Record<"oval" | "round" | "square" | "heart" | "oblong" | "diamond", Record<Brows, string>> = {
+  oval: {
+    straight: "Keep your straight shape; it already suits your balanced face. Brush up and set.",
+    soft_arch: "Your soft arch already follows your brow bone. Just tidy and set.",
+    high_arch: "Soften the peak slightly with pencil underneath, so it follows your brow bone.",
+    rounded: "Your gentle curve suits your balanced face. Add a little definition at the tail.",
+  },
+  round: {
+    straight: "Keep your straight shape, but brush the hairs up and lift the tail a touch, for a little height without drawing an arch.",
+    soft_arch: "Lift your soft arch a touch by filling just above the peak, to add length to your face.",
+    high_arch: "Your high arch already adds length to your face. Keep the peak soft rather than sharp.",
+    rounded: "Add a slight lift at the peak and a crisper tail, so your brows add length instead of repeating the roundness.",
+  },
+  square: {
+    straight: "Keep them straight with soft edges: fill with light, feathery strokes rather than a sharp outline.",
+    soft_arch: "Keep the arch soft and round the peak slightly, to soften the angles of your jaw.",
+    high_arch: "Round off the peak with pencil underneath, so it softens your jaw's angles instead of echoing them.",
+    rounded: "Your rounded brows already soften strong angles. Keep the curve and define the tail lightly.",
+  },
+  heart: {
+    straight: "Your straight brows already avoid sharp peaks, which suits your face. Keep them soft and feathery.",
+    soft_arch: "Keep your arch soft and rounded; don't sharpen it into a high peak.",
+    high_arch: "Soften the peak with pencil underneath, so it doesn't widen your forehead.",
+    rounded: "Your rounded brows suit your face. Keep them soft, without a sharp peak.",
+  },
+  oblong: {
+    straight: "Your straight brows are ideal for your face. Extend the tails slightly outwards to add width.",
+    soft_arch: "Fill under the arch so it sits flatter, and extend the tails slightly outwards.",
+    high_arch: "Fill under the arch to flatten it, and extend the tails outwards to add width.",
+    rounded: "Keep the curve low and extend the tails slightly outwards.",
+  },
+  diamond: {
+    straight: "Keep them straight and soft, and extend the tails a little to balance your cheekbones.",
+    soft_arch: "Keep your soft arch and let the tails run slightly longer.",
+    high_arch: "Round off the peak a little and let the tails run slightly longer.",
+    rounded: "Your rounded brows suit your face. Let the tails run slightly longer.",
+  },
+};

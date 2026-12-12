@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { swatchStyle } from "@/lib/swatch-style";
 import { BeginButton } from "@/components/BeginButton";
 import { ColourDrape, DrapePortrait } from "@/components/ColourDrape";
 import { LookPhoto } from "@/components/LookPhoto";
@@ -37,7 +38,7 @@ function Dot({ swatch, size = "size-12" }: { swatch: Swatch; size?: string }) {
   return (
     <span
       className={`block ${size} shrink-0 rounded-full border border-espresso/10`}
-      style={{ backgroundColor: swatch.hex }}
+      style={swatchStyle(swatch.hex)}
       aria-hidden="true"
     />
   );
@@ -111,7 +112,7 @@ export function ReportView({
   return (
     <article className="mx-auto max-w-[720px] px-6">
       <PdfCapture
-        label={`Archelle · ${PLANS[plan].name}`}
+        label={`${PLANS[plan].name} by Archelle`}
         title={`${a.title} · ${PLANS[plan].name}`}
         fileName={`archelle-${report.isSample ? "sample" : "my"}-report-${a.slug}.pdf`}
       />
@@ -485,7 +486,7 @@ export function ReportView({
                       <li key={zone} className="flex items-center gap-2.5">
                         <span
                           className="size-3.5 shrink-0 rounded-full border border-espresso/10"
-                          style={{ backgroundColor: hex }}
+                          style={swatchStyle(hex)}
                           aria-hidden="true"
                         />
                         {zone}
@@ -539,7 +540,7 @@ export function ReportView({
             <p className="mt-4 text-[17px]">
               In a personal report, you get a full makeover in each look, on
               your own selfie: glowing skin, brows, liner, lashes, your colours
-              and a hairstyle for your face. Drag to compare before and after.
+              and a hairstyle for your face.
             </p>
             {art && (
               <figure className="mt-8 grid items-center gap-6 rounded-card bg-cream p-5 sm:grid-cols-[180px_1fr] sm:p-6">
@@ -560,8 +561,8 @@ export function ReportView({
           <>
             <p className="mt-4 text-[17px]">
               Your full makeover in each look: glowing skin, brows, liner,
-              lashes, your colours and a hairstyle for your face. Drag to
-              compare before and after.
+              lashes, your colours and a hairstyle for your face.{" "}
+              <span data-pdf-hide>Drag to compare before and after.</span>
             </p>
             <TryOn report={report} data={tryOn} glam={{ onUsed: () => ai.onUsed("glam"), reportId: ai.reportId }} />
           </>

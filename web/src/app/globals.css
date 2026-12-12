@@ -119,3 +119,11 @@ html.pdf-mode *::after {
   animation: none !important;
   transition: none !important;
 }
+
+/* Cormorant's old-style "1" reads like a Roman "I": use lining numbers. */
+.font-serif,
+h1,
+h2,
+h3 {
+  font-variant-numeric: lining-nums;
+}

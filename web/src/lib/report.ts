@@ -3,7 +3,7 @@
 // everything else is picked from the written library in report-library.ts.
 
 import { getArchetype } from "./archetypes";
-import { BROWS, CONTRAST, EYE_SHAPES, LIPS, type Features } from "./report-features";
+import { BROW_FOR_FACE, BROWS, CONTRAST, EYE_SHAPES, LIPS, type Features } from "./report-features";
 import {
   ESSENCE_RULES,
   FACE_SHAPES,
@@ -42,6 +42,8 @@ export type FaceChartPlan = {
   crease?: string;
   liner?: string;
   wing: boolean;
+  tightline?: string;
+  nose?: string;
   lips: string;
 };
 
@@ -137,12 +139,34 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
       chart.contour ??= base.chart.contour;
       chart.lid ??= base.chart.lid;
     }
+    // The makeover photo always does brows, lashes, a liner and (from look 2)
+    // a soft nose contour, so the written steps teach all of it too.
+    const extra: string[] = [];
+    if (!base && !/brow/i.test(all)) extra.push("Brush your brows up and fill any gaps with light strokes, keeping your own shape.");
+    if (!chart.liner) {
+      extra.push("Press a fine line of {liner} into the roots of your upper lashes (a tightline). It makes your lashes look fuller without looking like liner.");
+      chart.tightline = sw.liner.hex;
+    }
+    if (!/mascara|lash/i.test(all)) extra.push("Finish with one coat of mascara, wiggled in at the roots.");
+    if (looks.length >= 1 && !/nose/i.test(all)) {
+      extra.push("Shade softly down both sides of your nose with {bronze}, then touch highlight down the bridge and on the tip.");
+      chart.nose = sw.bronze.hex;
+    }
+    const steps = [...t.steps];
+    const lipAt = steps.findIndex((s) => /\{nude\}|\{bold\}|\blips?\b/i.test(s));
+    steps.splice(lipAt < 0 ? steps.length : lipAt, 0, ...extra);
+    // The colour dots show every shade the look uses.
+    const used = [chart.blush, chart.contour, chart.nose, chart.lid, chart.crease, chart.liner, chart.tightline, chart.lips];
+    const shades = [...new Map(
+      [...(Object.keys(sw) as (keyof typeof sw)[]).filter((k) => used.includes(sw[k].hex)).map((k) => sw[k]), ...t.shades.map((k) => sw[k])]
+        .map((x) => [x.hex, x]),
+    ).values()];
     looks.push({
       name: t.name,
       occasion: t.occasion,
       time: t.time,
-      shades: t.shades.map((k) => sw[k]),
-      steps: t.steps.map(fill),
+      shades,
+      steps: steps.map(fill),
       chart,
     });
   }
@@ -155,7 +179,7 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
     readings: [
       { label: "Eyes", result: EYE_SHAPES[f.eyeShape].label, summary: EYE_SHAPES[f.eyeShape].summary, tips: EYE_SHAPES[f.eyeShape].tips },
       { label: "Lips", result: LIPS[f.lips].label, summary: LIPS[f.lips].summary, tips: LIPS[f.lips].tips },
-      { label: "Brows", result: BROWS[f.brows].label, summary: BROWS[f.brows].summary, tips: BROWS[f.brows].tips },
+      { label: "Brows", result: BROWS[f.brows].label, summary: BROWS[f.brows].summary, tips: [BROW_FOR_FACE[analysis.faceShape][f.brows], BROWS[f.brows].tips[1]] },
       { label: "Contrast", result: CONTRAST[f.contrast].label, summary: CONTRAST[f.contrast].summary, tips: CONTRAST[f.contrast].tips },
     ],
   };
@@ -214,7 +238,12 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
       bestWhite: season.bestWhite,
       avoid: season.avoid,
     },
-    faceShape: { key: analysis.faceShape, result: face.label, summary: face.summary, tips: face.tips },
+    faceShape: {
+      key: analysis.faceShape,
+      result: face.label,
+      summary: face.summary,
+      tips: f ? face.tips.map((t) => (t.area === "Brows" ? { ...t, tip: BROW_FOR_FACE[analysis.faceShape][f.brows] } : t)) : face.tips,
+    },
     note: f?.note,
     features,
     tryOn: { everyday: sw.nude, statement: sw.bold, liner: sw.liner },
@@ -278,7 +307,9 @@ export function chartLegend(c: FaceChartPlan): [string, string][] {
     ["Tops of the cheekbones: highlight", c.highlight ? "#F1DEC0" : undefined],
     ["Eyelids", c.lid],
     ["Crease", c.crease],
+    ["Nose: contour, then highlight", c.nose],
     [c.wing ? "Liner with a wing" : "Liner along the lashes", c.liner],
+    ["Tightline at the lash roots", c.tightline],
     ["Lips", c.lips],
   ];
   return rows.filter((r): r is [string, string] => Boolean(r[1]));

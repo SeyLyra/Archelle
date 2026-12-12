@@ -62,7 +62,7 @@ function TryOnPrint({ report, data, glam }: TryOnProps) {
               )}
             </div>
             <Steps report={report} i={i} />
-            {after && <CloseUps report={report} data={data} after={after} />}
+            {after && <CloseUps report={report} data={data} after={after} i={0} />}
           </div>
         );
       })}
@@ -139,7 +139,7 @@ function LookLive({ report, data, glam, i }: TryOnProps & { i: number }) {
           )}
         </div>
       </div>
-      {now.image && <CloseUps report={report} data={data} after={now.image} />}
+      {now.image && <CloseUps report={report} data={data} after={now.image} i={i} />}
     </article>
   );
 }
@@ -173,15 +173,43 @@ function useCloseUps(data: TryOnData) {
 }
 
 /** Close-ups of her eyes, lips and cheeks, before and after, with why each choice suits her. */
-function CloseUps({ report, data, after }: { report: Report; data: TryOnData; after: string }) {
+function CloseUps({ report, data, after, i }: { report: Report; data: TryOnData; after: string; i: number }) {
   const boxes = useCloseUps(data);
+  const look = report.looks[i];
   const keys = report.features?.keys;
-  const eyes = report.features?.readings.find((r) => r.label === "Eyes")?.result;
-  const lips = report.features?.readings.find((r) => r.label === "Lips")?.result;
+  const named = (hex?: string) => look.shades.find((s) => s.hex === hex)?.name.toLowerCase();
+  const liner = defaultLiner(look, keys?.eyeShape);
+  const lid = named(look.chart.lid);
+  const statement = defaultLip(report, look) === "statement";
+  const lip = statement ? report.tryOn.statement : report.tryOn.everyday;
+  const steps = look.steps.join(" ");
+  const smoky = Boolean(look.chart.crease) || /smok|smudg/i.test(steps);
+  const blush = named(look.chart.blush);
+  const eyeWhy =
+    liner === "none"
+      ? "A tightline at the lash roots makes your lashes look fuller without any visible liner."
+      : keys && EYE_WHY[keys.eyeShape];
   const parts: [string, string, Box, string | undefined][] = [
-    ["Your eyes", eyes ? `Shaped for ${eyes.toLowerCase()} eyes` : "Your eyes", boxes.eyes, keys && EYE_WHY[keys.eyeShape]],
-    ["Your lips", lips ? `Lined for ${lips.toLowerCase()} lips` : "Your lips", boxes.lips, keys && LIP_WHY[keys.lips]],
-    ["Your cheeks", "Colour placed for your face", boxes.cheek, keys && CONTRAST_WHY[keys.contrast]],
+    [
+      "Your eyes",
+      `${LINER_TITLE[liner]}${lid ? ` and ${lid} lids` : ""}`,
+      boxes.eyes,
+      eyeWhy,
+    ],
+    [
+      "Your lips",
+      `${statement ? "A statement lip" : "An everyday lip"} in ${lip.name.toLowerCase()}`,
+      boxes.lips,
+      [keys && LIP_WHY[keys.lips], statement && smoky && /blot/i.test(steps)
+        ? "Blotted, a bold lip has soft edges, so it sits beside a smoky eye without the two competing."
+        : undefined].filter(Boolean).join(" ") || undefined,
+    ],
+    [
+      "Your cheeks",
+      `${blush ? blush.replace(/ blush$/, "") + " blush" : "A soft flush"}${look.chart.contour ? " and contour" : ""}`,
+      boxes.cheek,
+      keys && CONTRAST_WHY[keys.contrast],
+    ],
   ];
   return (
     <div className="mt-10 grid gap-5 md:grid-cols-3">
@@ -263,6 +291,7 @@ function BeforeAfter({ before, now, name, split, onSplit }: { before: string; no
   );
 }
 
+const LINER_TITLE = { wing: "A soft wing", line: "A clean line", smudge: "A smoked liner", none: "A tightline" };
 const LINER_TEXT = { wing: "A soft winged liner", line: "A clean line along the lashes", smudge: "A smoked, smudged liner", none: "A fine tightline" };
 const LASH_TEXT = ["Curled lashes and mascara", "Fluttery lashes with a few individual lashes", "Soft, wispy false lashes"];
 
@@ -274,11 +303,11 @@ function Steps({ report, i }: { report: Report; i: number }) {
   const hair = report.hairstyles.length ? report.hairstyles[i % report.hairstyles.length] : null;
   const named = (hex?: string) => look.shades.find((s) => s.hex === hex)?.name.toLowerCase();
   const rows: [string, string][] = [
-    ["Skin", "Concealer and a light foundation in your exact shade, for an even, glowing base"],
+    ["Skin", "An even, glowing base in your exact shade"],
     ["Brows", "Brushed up and softly filled, keeping your shape"],
     ["Eyes", `${LINER_TEXT[defaultLiner(look, keys?.eyeShape)]} in ${report.tryOn.liner.name.toLowerCase()}${named(look.chart.lid) ? `, ${named(look.chart.lid)} on the lids` : ""}`],
     ["Lashes", LASH_TEXT[Math.min(i, 2)]],
-    ["Cheeks", named(look.chart.blush) ? `${named(look.chart.blush)} blush${look.chart.contour ? ", with a soft contour" : ""}` : "A soft flush"],
+    ["Cheeks", named(look.chart.blush) ? `${named(look.chart.blush)!.replace(/ blush$/, "")} blush${look.chart.contour ? ", with a soft contour" : ""}` : "A soft flush"],
     ...(i >= 1
       ? [["Nose", i >= 2 ? "Defined contour down the sides, highlight on the bridge and tip" : "Soft contour down the sides, highlight on the bridge and tip"] as [string, string]]
       : []),
