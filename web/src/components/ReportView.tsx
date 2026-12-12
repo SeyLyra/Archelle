@@ -315,7 +315,15 @@ export function ReportView({
         <ColourDrape
           best={report.drape.best}
           avoid={report.drape.avoid}
-          face={photo ? { src: photo, kind: "photo" } : art ? { src: art, kind: "art" } : null}
+          face={
+            tryOn
+              ? { src: tryOn.photo, kind: "photo", points: tryOn.points }
+              : photo
+                ? { src: photo, kind: "photo" }
+                : art
+                  ? { src: art, kind: "art" }
+                  : null
+          }
           own={Boolean(photo)}
         />
       </section>

@@ -15,6 +15,12 @@ const SPREAD = Array.from({ length: 117 }, (_, k) => k * 4);
 const IDS = [...new Set([...OVAL, ...EYES, ...BROWS, ...NOSE, ...LIPS, ...SPREAD])];
 
 type Pt = [number, number];
+type Pixels = { data: Uint8ClampedArray; w: number; h: number };
+
+// The forehead: face points stop around the middle of it, so the hairline is found from the picture
+// itself, by walking up from these top-of-face points until skin turns into hair.
+const TOP = [109, 67, 10, 297, 338];
+const FOREHEAD_SKIN = [151, 9, 108, 337];
 const U = (r2: number) => (r2 > 0 ? r2 * Math.log(r2) : 0);
 
 /** Solves A x = b (Gaussian elimination with partial pivoting). A is n×n, row-major, changed in place. */
@@ -78,6 +84,81 @@ function thinPlate(from: Pt[], to: Pt[], scale: number) {
   };
 }
 
+/** Mean colour of a small square around (x, y), or null when it falls off the picture. */
+function colourAt(img: Pixels, x: number, y: number, r: number): [number, number, number] | null {
+  const x0 = Math.round(x - r);
+  const y0 = Math.round(y - r);
+  const x1 = Math.round(x + r);
+  const y1 = Math.round(y + r);
+  if (x0 < 0 || y0 < 0 || x1 >= img.w || y1 >= img.h) return null;
+  let R = 0;
+  let G = 0;
+  let B = 0;
+  let n = 0;
+  for (let yy = y0; yy <= y1; yy++) {
+    for (let xx = x0; xx <= x1; xx++) {
+      const p = (yy * img.w + xx) * 4;
+      R += img.data[p];
+      G += img.data[p + 1];
+      B += img.data[p + 2];
+      n++;
+    }
+  }
+  return [R / n, G / n, B / n];
+}
+
+const far = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/**
+ * Where her hairline is above each TOP point (null where it can't be told, e.g. a fringe covers it).
+ * pt(i) gives face point i in pixels.
+ */
+export function findHairline(img: Pixels, pt: (i: number) => Pt): (Pt | null)[] {
+  const faceH = Math.hypot(pt(10)[0] - pt(152)[0], pt(10)[1] - pt(152)[1]);
+  const r = Math.max(1, faceH * 0.008);
+  const refs = FOREHEAD_SKIN.map((i) => colourAt(img, pt(i)[0], pt(i)[1], r)).filter(Boolean) as number[][];
+  if (refs.length < 2) return TOP.map(() => null);
+  const skin = [0, 1, 2].map((c) => refs.reduce((s, v) => s + v[c], 0) / refs.length);
+  const spread = Math.max(...refs.map((v) => far(v, skin)));
+  const limit = Math.max(40, spread * 2.5);
+  const step = Math.max(1, faceH * 0.005);
+  const run = Math.ceil((faceH * 0.03) / step); // hair has to carry on for a bit, not just a shadow or a stray strand
+  const centre = pt(168);
+  return TOP.map((id) => {
+    const start = pt(id);
+    const len = Math.hypot(start[0] - centre[0], start[1] - centre[1]) || 1;
+    const dir: Pt = [(start[0] - centre[0]) / len, (start[1] - centre[1]) / len];
+    let first = -1;
+    let count = 0;
+    for (let k = 0; k * step < faceH * 0.6; k++) {
+      const x = start[0] + dir[0] * k * step;
+      const y = start[1] + dir[1] * k * step;
+      const c = colourAt(img, x, y, r);
+      if (!c) return null;
+      if (far(c, skin) > limit) {
+        if (first < 0) first = k;
+        if (++count >= run) {
+          if (first < 3) return null; // already hair at the face point: a fringe, can't tell
+          return [start[0] + dir[0] * first * step, start[1] + dir[1] * first * step];
+        }
+      } else {
+        first = -1;
+        count = 0;
+      }
+    }
+    return null;
+  });
+}
+
+function pixelsOf(img: HTMLImageElement): Pixels {
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(img, 0, 0);
+  return { data: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height };
+}
+
 async function loadImage(src: string) {
   const img = new Image();
   img.src = src;
@@ -89,9 +170,10 @@ async function loadImage(src: string) {
  * Returns the makeover warped onto her face shape, or null if either face can't be found
  * or the two are too different to match safely (then the makeover is used as made).
  * herPoints: her face points as [x0, y0, …] fractions of the photo the makeover was made from.
+ * herPhoto: that photo, so her hairline (and so her forehead height) can be matched too.
  */
-export async function alignToHerFace(makeover: string, herPoints: number[]): Promise<string | null> {
-  const [mapper, img] = await Promise.all([loadFaceMapper(), loadImage(makeover)]);
+export async function alignToHerFace(makeover: string, herPoints: number[], herPhoto?: string): Promise<string | null> {
+  const [mapper, img, mine] = await Promise.all([loadFaceMapper(), loadImage(makeover), herPhoto ? loadImage(herPhoto).catch(() => null) : null]);
   const W = img.naturalWidth;
   const H = img.naturalHeight;
   const canvas = document.createElement("canvas");
@@ -109,6 +191,31 @@ export async function alignToHerFace(makeover: string, herPoints: number[]): Pro
   const faceW = Math.hypot(hers[8][0] - hers[28][0], hers[8][1] - hers[28][1]); // ear to ear (454 ↔ 234): OVAL[8], OVAL[28]
   const mean = hers.reduce((s, p, i) => s + Math.hypot(p[0] - made[i][0], p[1] - made[i][1]), 0) / hers.length;
   if (!faceW || mean > faceW * 0.35) return null;
+
+  // Her forehead height: put the makeover's hairline where hers is, where both can be seen clearly.
+  if (mine) {
+    const her = pixelsOf(mine);
+    const hl = findHairline(her, (i) => [herPoints[i * 2] * her.w, herPoints[i * 2 + 1] * her.h]);
+    const ml = findHairline({ data: ctx.getImageData(0, 0, W, H).data, w: W, h: H }, (i) => [face[i].x * W, face[i].y * H]);
+    const pairs: [Pt, Pt][] = [];
+    TOP.forEach((id, k) => {
+      const a = hl[k];
+      const b = ml[k];
+      if (!a || !b) return;
+      const hs: Pt = [herPoints[id * 2] * W, herPoints[id * 2 + 1] * H];
+      const ms: Pt = [face[id].x * W, face[id].y * H];
+      const ha: Pt = [(a[0] / her.w) * W, (a[1] / her.h) * H]; // her photo may be a different size
+      const dh = Math.hypot(ha[0] - hs[0], ha[1] - hs[1]);
+      const dm = Math.hypot(b[0] - ms[0], b[1] - ms[1]);
+      if (dh / dm > 0.4 && dh / dm < 2.5) pairs.push([ha, b]);
+    });
+    if (pairs.length >= 2) {
+      for (const [a, b] of pairs) {
+        hers.push(a);
+        made.push(b);
+      }
+    }
+  }
 
   // The frame edges stay put, so hair and background bend smoothly rather than tear.
   const edge: Pt[] = [];

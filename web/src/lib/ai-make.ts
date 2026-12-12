@@ -68,7 +68,7 @@ export async function makeAiPhoto(req: {
     let image = data.image;
     if (req.align) {
       try {
-        image = (await alignToHerFace(data.image, req.align)) ?? data.image;
+        image = (await alignToHerFace(data.image, req.align, req.photo)) ?? data.image;
       } catch {
         /* keep the makeover as made */
       }

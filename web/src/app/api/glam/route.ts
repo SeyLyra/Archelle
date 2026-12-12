@@ -82,7 +82,7 @@ const LINER: Record<z.infer<typeof Glam>["liner"], string> = {
 };
 
 const SAME_FACE =
-  "This is a real photo of a real person, and she must stay unmistakably herself. Do not change her bone structure or proportions in any way: the same face shape and width, forehead height, hairline and parting, cheekbones, jaw and chin, eye shape, size and spacing, nose, lip shape and size, natural skin tone (never lighter, whiter or a different undertone), freckles, moles, age and expression, and the same head angle and position in the frame. Do not slim or round her face, enlarge her eyes, reshape her nose or turn her into a model. Someone who knows her must recognise her instantly.";
+  "This is a real photo of a real person, and she must stay unmistakably herself. Do not change her bone structure or proportions in any way: the same face shape and width, forehead height, hairline and parting, cheekbones, jaw and chin, eye shape, size and spacing, nose, lip shape and size, natural skin tone (never lighter, whiter or a different undertone), freckles, moles, age and expression, and the same head angle and position in the frame. Do not slim or round her face, enlarge her eyes, reshape her nose or turn her into a model. Her forehead keeps exactly its height: the gap from her eyebrows to her hairline stays the same, so never lower the hairline, never add a fringe or bangs, and never let hair fall over her forehead. Someone who knows her must recognise her instantly.";
 
 const STRENGTH = {
   1: "Natural glam: she looks like herself on her very best day, fresh and polished.",
