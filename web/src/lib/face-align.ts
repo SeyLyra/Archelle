@@ -435,60 +435,82 @@ async function loadImage(src: string) {
  */
 export async function alignToHerFace(makeover: string, herPoints: number[], herPhoto?: string): Promise<string | null> {
   const [mapper, img, mine] = await Promise.all([loadFaceMapper(), loadImage(makeover), herPhoto ? loadImage(herPhoto).catch(() => null) : null]);
+  // The makeover (W × H) can come back in a different shape from her photo (a square for a 4:5 photo, say).
+  // The result always has her photo's shape (OW × OH), so her face is never stretched or squeezed.
   const W = img.naturalWidth;
   const H = img.naturalHeight;
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-  ctx.drawImage(img, 0, 0);
-  const face = quietly(() => mapper.detect(canvas)).faceLandmarks[0];
+  const OW = W;
+  const OH = mine ? Math.round((W * mine.naturalHeight) / mine.naturalWidth) : H;
+  const source = document.createElement("canvas");
+  source.width = W;
+  source.height = H;
+  const sctx = source.getContext("2d", { willReadFrequently: true })!;
+  sctx.drawImage(img, 0, 0);
+  const face = quietly(() => mapper.detect(source)).faceLandmarks[0];
   if (!face || face.length < 468 || herPoints.length < 468 * 2) return null;
 
-  const hers: Pt[] = IDS.map((i) => [herPoints[i * 2] * W, herPoints[i * 2 + 1] * H]);
+  const hers: Pt[] = IDS.map((i) => [herPoints[i * 2] * OW, herPoints[i * 2 + 1] * OH]);
   const made: Pt[] = IDS.map((i) => [face[i].x * W, face[i].y * H]);
 
-  // Too far apart (a different crop or a failed detection): don't risk a strange warp.
+  // The best plain move, turn and resize from her frame to the makeover's (no stretching).
+  const n = hers.length;
+  const hc = hers.reduce((t, p) => [t[0] + p[0] / n, t[1] + p[1] / n], [0, 0]);
+  const mc = made.reduce((t, p) => [t[0] + p[0] / n, t[1] + p[1] / n], [0, 0]);
+  let sa = 0;
+  let sb = 0;
+  let ss = 0;
+  hers.forEach((p, i) => {
+    const hx = p[0] - hc[0];
+    const hy = p[1] - hc[1];
+    const mx = made[i][0] - mc[0];
+    const my = made[i][1] - mc[1];
+    sa += hx * mx + hy * my;
+    sb += hx * my - hy * mx;
+    ss += hx * hx + hy * hy;
+  });
+  if (!ss) return null;
+  const ca = sa / ss;
+  const cb = sb / ss;
+  const fit = (p: Pt): Pt => [mc[0] + ca * (p[0] - hc[0]) - cb * (p[1] - hc[1]), mc[1] + cb * (p[0] - hc[0]) + ca * (p[1] - hc[1])];
+
+  // Too different in shape after that (a failed detection or a different pose): don't risk a strange warp.
   const faceW = Math.hypot(hers[8][0] - hers[28][0], hers[8][1] - hers[28][1]); // ear to ear (454 ↔ 234): OVAL[8], OVAL[28]
-  const mean = hers.reduce((s, p, i) => s + Math.hypot(p[0] - made[i][0], p[1] - made[i][1]), 0) / hers.length;
-  if (!faceW || mean > faceW * 0.35) return null;
+  const scale = Math.hypot(ca, cb);
+  const off = hers.reduce((t, p, i) => t + Math.hypot(fit(p)[0] - made[i][0], fit(p)[1] - made[i][1]), 0) / n;
+  if (!faceW || off > faceW * scale * 0.25) return null;
 
   // Her forehead height: put the makeover's hairline where hers is, where both can be seen clearly.
   if (mine) {
     const her = pixelsOf(mine);
     const hl = findHairline(her, (i) => [herPoints[i * 2] * her.w, herPoints[i * 2 + 1] * her.h]);
-    const ml = findHairline({ data: ctx.getImageData(0, 0, W, H).data, w: W, h: H }, (i) => [face[i].x * W, face[i].y * H]);
-    const pairs: [Pt, Pt][] = [];
+    const ml = findHairline({ data: sctx.getImageData(0, 0, W, H).data, w: W, h: H }, (i) => [face[i].x * W, face[i].y * H]);
     TOP.forEach((id, k) => {
       const a = hl[k];
       const b = ml[k];
       if (!a || !b) return;
-      const hs: Pt = [herPoints[id * 2] * W, herPoints[id * 2 + 1] * H];
+      const hs: Pt = [herPoints[id * 2] * OW, herPoints[id * 2 + 1] * OH];
       const ms: Pt = [face[id].x * W, face[id].y * H];
-      const ha: Pt = [(a[0] / her.w) * W, (a[1] / her.h) * H]; // her photo may be a different size
-      const dh = Math.hypot(ha[0] - hs[0], ha[1] - hs[1]);
+      const ha: Pt = [(a[0] / her.w) * OW, (a[1] / her.h) * OH];
+      const dh = Math.hypot(ha[0] - hs[0], ha[1] - hs[1]) * scale;
       const dm = Math.hypot(b[0] - ms[0], b[1] - ms[1]);
-      if (dh / dm > 0.4 && dh / dm < 2.5) pairs.push([ha, b]);
-    });
-    if (pairs.length >= 2) {
-      for (const [a, b] of pairs) {
-        hers.push(a);
+      if (dh / dm > 0.4 && dh / dm < 2.5) {
+        hers.push(ha);
         made.push(b);
       }
-    }
+    });
   }
 
-  // The frame edges stay put, so hair and background bend smoothly rather than tear.
+  // The frame edges follow the plain fit, so hair and background move smoothly and are never stretched.
   const edge: Pt[] = [];
   for (let k = 0; k <= 4; k++) {
-    edge.push([(W * k) / 4, 0], [(W * k) / 4, H], [0, (H * k) / 4], [W, (H * k) / 4]);
+    edge.push([(OW * k) / 4, 0], [(OW * k) / 4, OH], [0, (OH * k) / 4], [OW, (OH * k) / 4]);
   }
-  const map = thinPlate([...hers, ...edge], [...made, ...edge], Math.max(W, H));
+  const map = thinPlate([...hers, ...edge], [...made, ...edge.map(fit)], Math.max(OW, OH));
 
   // Work out the map on a coarse grid, then fill in between (fast enough for a phone).
   const step = 4;
-  const gw = Math.ceil(W / step) + 1;
-  const gh = Math.ceil(H / step) + 1;
+  const gw = Math.ceil(OW / step) + 1;
+  const gh = Math.ceil(OH / step) + 1;
   const gx = new Float32Array(gw * gh);
   const gy = new Float32Array(gw * gh);
   for (let j = 0; j < gh; j++) {
@@ -499,13 +521,17 @@ export async function alignToHerFace(makeover: string, herPoints: number[], herP
     }
   }
 
-  const src = ctx.getImageData(0, 0, W, H).data;
-  const out = ctx.createImageData(W, H);
+  const src = sctx.getImageData(0, 0, W, H).data;
+  const canvas = document.createElement("canvas");
+  canvas.width = OW;
+  canvas.height = OH;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  const out = ctx.createImageData(OW, OH);
   const o = out.data;
-  for (let y = 0; y < H; y++) {
+  for (let y = 0; y < OH; y++) {
     const j = Math.min(gh - 2, Math.floor(y / step));
     const ty = y / step - j;
-    for (let x = 0; x < W; x++) {
+    for (let x = 0; x < OW; x++) {
       const i = Math.min(gw - 2, Math.floor(x / step));
       const tx = x / step - i;
       const a = j * gw + i;
@@ -518,7 +544,7 @@ export async function alignToHerFace(makeover: string, herPoints: number[], herP
       const fy = Math.max(0, Math.min(1, sy - y0));
       const p = (y0 * W + x0) * 4;
       const q = p + W * 4;
-      const d = (y * W + x) * 4;
+      const d = (y * OW + x) * 4;
       for (let c = 0; c < 3; c++) {
         const top = src[p + c] * (1 - fx) + src[p + 4 + c] * fx;
         const bottom = src[q + c] * (1 - fx) + src[q + 4 + c] * fx;
@@ -529,11 +555,11 @@ export async function alignToHerFace(makeover: string, herPoints: number[], herP
   }
   if (mine) {
     const c = document.createElement("canvas");
-    c.width = W;
-    c.height = H;
+    c.width = OW;
+    c.height = OH;
     const g = c.getContext("2d", { willReadFrequently: true })!;
-    g.drawImage(mine, 0, 0, W, H);
-    keepHerFace(o, g.getImageData(0, 0, W, H).data, W, H, (i) => [herPoints[i * 2] * W, herPoints[i * 2 + 1] * H], faceW);
+    g.drawImage(mine, 0, 0, OW, OH);
+    keepHerFace(o, g.getImageData(0, 0, OW, OH).data, OW, OH, (i) => [herPoints[i * 2] * OW, herPoints[i * 2 + 1] * OH], faceW);
   }
   ctx.putImageData(out, 0, 0);
   return canvas.toDataURL("image/jpeg", 0.92);
