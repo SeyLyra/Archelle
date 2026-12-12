@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { chatJson } from "./openrouter";
 import { BROW_KEYS, CONTRAST_KEYS, EYE_SHAPE_KEYS, LIP_KEYS } from "./report-features";
-import { FACE_SHAPE_KEYS, SEASON_KEYS, UNDERTONE_KEYS } from "./report-library";
+import { FACE_SHAPE_KEYS, SEASON_KEYS, UNDERTONE_KEYS, type SeasonKey } from "./report-library";
 
 export const PHOTO_ISSUES = [
   "too_dark",
@@ -43,18 +43,69 @@ const Result = z.object({
 });
 export type AnalysisResult = z.infer<typeof Result>;
 
+// What the AI is asked for: plain measurements, not the season itself. Picking one of 12 seasons in one
+// guess flips between neighbours from photo to photo; these few readings are steadier, and a fixed rule
+// (pickSeason) turns them, with her three answers, into the same season every time.
+const WARMTH = ["cool", "cool-neutral", "neutral", "warm-neutral", "warm"] as const;
+const DEPTH = ["light", "light-medium", "medium", "medium-deep", "deep"] as const;
+const CLARITY = ["soft", "medium", "bright"] as const;
+const Raw = Result.omit({ season: true }).extend({
+  warmth: z.enum(WARMTH),
+  depth: z.enum(DEPTH),
+  clarity: z.enum(CLARITY),
+});
+type Raw = z.infer<typeof Raw>;
+
+/**
+ * Her undertone and colour season, from the AI's readings and her answers, by a fixed rule.
+ * Warmth: what the photo shows (counted 1.5×) plus each answer (gold, tans, green veins +1; silver, burns, blue veins −1).
+ * Then the season follows her strongest trait: depth (light/deep), clarity (soft/bright) or warmth.
+ */
+export function pickSeason(raw: Pick<Raw, "warmth" | "depth" | "clarity" | "contrast" | "undertone">, answers: QuickAnswers) {
+  const seen = WARMTH.indexOf(raw.warmth) - 2;
+  const said =
+    (answers.jewellery === "gold" ? 1 : answers.jewellery === "silver" ? -1 : 0) +
+    (answers.sun === "tan" ? 1 : answers.sun === "burn" ? -1 : 0) +
+    (answers.veins === "green" ? 1 : answers.veins === "blue" ? -1 : 0);
+  const warm = seen * 1.5 + said;
+  const temp = warm >= 1.5 ? "warm" : warm <= -1.5 ? "cool" : "neutral";
+  const undertone: (typeof UNDERTONE_KEYS)[number] = raw.undertone === "olive" && warm > -1.5 ? "olive" : temp;
+
+  const depth = DEPTH.indexOf(raw.depth) - 2; // −2 light … +2 deep
+  const chroma = CLARITY.indexOf(raw.clarity) - 1 + (raw.contrast === "high" ? 0.5 : raw.contrast === "low" ? -0.5 : 0);
+  // Exactly neutral: dark or vivid colouring sits with the cool seasons (winter), softer and lighter with the warm.
+  const warmSide = warm !== 0 ? warm > 0 : seen !== 0 ? seen > 0 : depth + chroma <= 0;
+  const strength = { depth: Math.abs(depth), clarity: Math.min(2, Math.abs(chroma) * 1.5), warmth: Math.abs(warm) / 3 };
+
+  let season: SeasonKey;
+  if (Math.max(strength.depth, strength.clarity, strength.warmth) < 1) {
+    season = warmSide ? "soft-autumn" : "soft-summer"; // nothing stands out: soft and blended
+  } else if (strength.depth >= strength.clarity && strength.depth >= strength.warmth) {
+    season = depth < 0 ? (warmSide ? "light-spring" : "light-summer") : warmSide ? "deep-autumn" : "deep-winter";
+  } else if (strength.clarity >= strength.warmth) {
+    season = chroma < 0 ? (warmSide ? "soft-autumn" : "soft-summer") : warmSide ? "bright-spring" : "bright-winter";
+  } else if (warm > 0) {
+    season = depth < 0 || chroma > 0 ? "warm-spring" : "warm-autumn";
+  } else {
+    season = depth > 0 || chroma > 0 ? "cool-winter" : "cool-summer";
+  }
+  return { undertone, season };
+}
+
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
   required: [
-    "photo_ok", "issues", "undertone", "season", "face_shape", "confidence", "signs",
+    "photo_ok", "issues", "undertone", "warmth", "depth", "clarity", "face_shape", "confidence", "signs",
     "eye_shape", "eye_colour", "lips", "brows", "contrast", "hair_colour", "personal_note", "face_box",
   ],
   properties: {
     photo_ok: { type: "boolean" },
     issues: { type: "array", items: { type: "string", enum: [...PHOTO_ISSUES] } },
     undertone: { type: "string", enum: [...UNDERTONE_KEYS] },
-    season: { type: "string", enum: [...SEASON_KEYS] },
+    warmth: { type: "string", enum: [...WARMTH] },
+    depth: { type: "string", enum: [...DEPTH] },
+    clarity: { type: "string", enum: [...CLARITY] },
     face_shape: { type: "string", enum: [...FACE_SHAPE_KEYS] },
     confidence: { type: "string", enum: ["low", "medium", "high"] },
     signs: { type: "array", items: { type: "string" } },
@@ -76,8 +127,11 @@ const SCHEMA = {
 
 const SYSTEM = `You are the colour and style analyst behind Archelle, a beauty archetype service.
 You receive 1 to 3 selfies of one adult customer plus three answers she gave. Estimate:
-- undertone: warm, cool, neutral or olive
-- season: one of the 12 colour seasons. It must agree with the undertone: warm -> warm-leaning seasons (springs, soft/warm/deep autumn); cool -> cool-leaning seasons (summers, winters); neutral or olive -> whichever soft, deep or bright season fits best.
+- undertone: warm, cool, neutral or olive (olive: a greenish or grey-green cast to the skin)
+- warmth: how warm her skin looks in the photo alone: cool, cool-neutral, neutral, warm-neutral or warm (golden/peachy = warm, pink/rosy/blue-red = cool)
+- depth: how light or deep her overall colouring is, hair, eyes and skin together: light, light-medium, medium, medium-deep or deep
+- clarity: soft (muted, blended, slightly greyed colouring), medium, or bright (clear, vivid, sparkling colouring with crisp eyes)
+Judge each one on its own, from what you see; her season is worked out from these afterwards.
 - face_shape: oval, round, square, heart, oblong or diamond, from the outline of the face and jaw.
 
 How to read the photos:
@@ -131,7 +185,9 @@ export async function analysePhotos(photos: string[], answers: QuickAnswers): Pr
   });
   if (refused) throw new AnalysisRefused("The analysis was declined");
   if (!text) throw new Error("No analysis returned");
-  return Result.parse(JSON.parse(text));
+  const raw = Raw.parse(JSON.parse(text));
+  const { warmth: _w, depth: _d, clarity: _c, ...rest } = raw;
+  return { ...rest, ...pickSeason(raw, answers) };
 }
 
 export function fakeAnalysis(): AnalysisResult {
