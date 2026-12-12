@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { PLANS, PLAN_KEYS } from "@/lib/plans";
+import { PLAN_KEYS } from "@/lib/plans";
+import { getSiteConfig } from "@/lib/site-config-server";
 import { PlanPrice, SaleNote } from "@/components/PlanPrice";
 import { SAMPLE_REPORT } from "@/lib/report";
 
 /** Locked preview of the paid report on the free result page (DESIGN.md §6.5, item 6). */
-export function LockedReport({ archetype }: { archetype: string }) {
+export async function LockedReport({ archetype }: { archetype: string }) {
+  const { plans } = await getSiteConfig();
   const preview = SAMPLE_REPORT.palette.flatMap((g) => g.colours);
 
   return (
@@ -46,7 +48,7 @@ export function LockedReport({ archetype }: { archetype: string }) {
         <SaleNote className="mt-4" />
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           {PLAN_KEYS.map((k) => {
-            const p = PLANS[k];
+            const p = plans[k];
             const featured = k === "signature";
             return (
               <div key={k} className={`flex flex-col rounded-card border bg-ivory p-5 ${featured ? "border-espresso shadow-soft" : "border-line"}`}>

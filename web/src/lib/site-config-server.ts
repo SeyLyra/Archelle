@@ -1,0 +1,48 @@
+import "server-only";
+import { revalidateTag, unstable_cache } from "next/cache";
+import { SHOP_KEYS, TIER_LABEL, type Links, type ShopKey, type Tier } from "./affiliate";
+import { db, hasDb } from "./db";
+import { PLAN_KEYS, type PlanKey } from "./plans";
+import { SEASON_KEYS } from "./report-library";
+import { defaultConfig, type SiteConfig } from "./site-config";
+
+const TAG = "site-config";
+
+async function load(): Promise<SiteConfig> {
+  const base = defaultConfig();
+  if (!hasDb) return base;
+  try {
+    const [plans, settings, links] = await Promise.all([
+      db().plan.findMany(),
+      db().settings.findUnique({ where: { id: 1 } }),
+      db().affiliateLink.findMany({ where: { active: true }, orderBy: { createdAt: "asc" } }),
+    ]);
+    for (const p of plans) {
+      if (!PLAN_KEYS.includes(p.key as PlanKey)) continue;
+      base.plans[p.key as PlanKey] = { name: p.name, short: p.short, price: p.price, salePrice: p.salePrice, pitch: p.pitch, includes: p.includes };
+    }
+    // Once the owner has saved settings, the database decides the sale (and links), not the env.
+    if (settings) base.saleEndsAt = settings.saleEndsAt?.getTime() ?? null;
+    if (settings || links.length) {
+      const out: Links = {};
+      for (const l of links) {
+        if (!SHOP_KEYS.includes(l.shopKey as ShopKey) || !(l.tier in TIER_LABEL)) continue;
+        if (l.season !== "all" && !(SEASON_KEYS as readonly string[]).includes(l.season)) continue;
+        const row = (out[l.shopKey as ShopKey] ??= {});
+        (row[l.season as keyof typeof row] ??= []).push({ tier: l.tier as Tier, label: l.label, url: `/go/${l.id}` });
+      }
+      base.links = out;
+    }
+    return base;
+  } catch (e) {
+    console.error("Could not load settings from the database; using the built-in ones.", e);
+    return base;
+  }
+}
+
+/** The live settings, cached for a minute and refreshed straight away when /admin saves. */
+export const getSiteConfig = unstable_cache(load, [TAG], { tags: [TAG], revalidate: 60 });
+
+export function refreshSiteConfig() {
+  revalidateTag(TAG);
+}

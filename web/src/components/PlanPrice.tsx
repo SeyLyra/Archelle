@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PLANS, type PlanKey, priceNow, saleEnds, saleOn } from "@/lib/plans";
+import { useSiteConfig } from "@/components/SiteConfig";
+import type { PlanKey } from "@/lib/plans";
+import { priceNow, saleOn } from "@/lib/site-config";
 
 /** The time on her device, updated each minute; null until mounted, so server and client render the same. */
 function useNow() {
@@ -17,16 +19,19 @@ function useNow() {
 /** The plan's price, with the normal price struck through while the launch sale runs. */
 export function PlanPrice({ plan, className = "" }: { plan: PlanKey; className?: string }) {
   const now = useNow();
-  const sale = now !== null && saleOn(now);
+  const c = useSiteConfig();
+  const base = c.plans[plan].price;
+  const current = now === null ? base : priceNow(c, plan, now);
+  const sale = current < base;
   return (
     <span className={`inline-flex items-baseline gap-2 ${className}`}>
       {sale && (
         <s className="text-[0.6em] font-normal text-taupe">
-          <span className="sr-only">Was </span>${PLANS[plan].price}
+          <span className="sr-only">Was </span>${base}
         </s>
       )}
       <span>
-        {sale && <span className="sr-only">now </span>}${now === null ? PLANS[plan].price : priceNow(plan, now)}
+        {sale && <span className="sr-only">now </span>}${current}
       </span>
     </span>
   );
@@ -44,7 +49,9 @@ function timeLeft(ms: number) {
 /** "Launch price · Until 18 Dec · 2 days 4 hr left". Shows nothing when there is no sale. */
 export function SaleNote({ className = "" }: { className?: string }) {
   const now = useNow();
-  if (now === null || saleEnds === null || !saleOn(now)) return null;
+  const c = useSiteConfig();
+  if (now === null || c.saleEndsAt === null || !saleOn(c, now)) return null;
+  const saleEnds = c.saleEndsAt;
   const date = new Date(saleEnds).toLocaleDateString(undefined, { day: "numeric", month: "short" });
   return (
     <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] ${className}`}>

@@ -10,8 +10,9 @@
 //     ],
 //   },
 //
-// You can also set them without touching code: put the same shape as JSON in the environment
-// variable NEXT_PUBLIC_AFFILIATE_LINKS on your host. A settings page can fill this in later.
+// Easiest: once a database is connected, add and edit links at /admin/links (no code needed).
+// Without a database you can also put the same shape as JSON in the environment variable
+// NEXT_PUBLIC_AFFILIATE_LINKS on your host.
 
 import type { SeasonKey } from "./report-library";
 
@@ -32,11 +33,19 @@ export type Tier = "budget" | "mid" | "luxury";
 export const TIER_LABEL: Record<Tier, string> = { budget: "Budget", mid: "Mid-range", luxury: "High-end" };
 
 export type AffiliateProduct = { tier: Tier; label: string; url: string };
-type Links = Partial<Record<ShopKey, Partial<Record<SeasonKey | "all", AffiliateProduct[]>>>>;
+export type Links = Partial<Record<ShopKey, Partial<Record<SeasonKey | "all", AffiliateProduct[]>>>>;
 
 const IN_CODE: Links = {};
 
-function fromEnv(): Links {
+/** Links from the code above plus NEXT_PUBLIC_AFFILIATE_LINKS (used when there is no database). */
+export function linksFromEnv(): Links {
+  const env = readEnv();
+  const out: Links = { ...IN_CODE };
+  for (const k of Object.keys(env) as ShopKey[]) out[k] = { ...IN_CODE[k], ...env[k] };
+  return out;
+}
+
+function readEnv(): Links {
   try {
     const raw = process.env.NEXT_PUBLIC_AFFILIATE_LINKS;
     return raw ? (JSON.parse(raw) as Links) : {};
@@ -46,12 +55,11 @@ function fromEnv(): Links {
 }
 
 const safe = (p: AffiliateProduct) =>
-  typeof p?.label === "string" && typeof p?.url === "string" && /^https:\/\//.test(p.url) && p.tier in TIER_LABEL;
+  typeof p?.label === "string" && typeof p?.url === "string" && (/^https:\/\//.test(p.url) || /^\/go\/[\w-]+$/.test(p.url)) && p.tier in TIER_LABEL;
 
 /** Products for one row of her shade list, cheapest first. Empty until links are added. */
-export function productsFor(key: ShopKey, season: SeasonKey): AffiliateProduct[] {
-  const env = fromEnv();
-  const all = [...(env[key]?.[season] ?? IN_CODE[key]?.[season] ?? []), ...(env[key]?.all ?? IN_CODE[key]?.all ?? [])];
+export function productsFor(key: ShopKey, season: SeasonKey, links: Links): AffiliateProduct[] {
+  const all = [...(links[key]?.[season] ?? []), ...(links[key]?.all ?? [])];
   const order: Tier[] = ["budget", "mid", "luxury"];
   return all.filter(safe).sort((a, b) => order.indexOf(a.tier) - order.indexOf(b.tier));
 }

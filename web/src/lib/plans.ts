@@ -7,7 +7,10 @@ export const PLAN_KEYS: readonly PlanKey[] = ["essential", "signature"];
 export const GLAM_PHOTOS = 3;
 export const OUTFIT_PHOTOS = 1;
 
-export const PLANS: Record<PlanKey, { name: string; short: string; price: number; pitch: string; includes: string[] }> = {
+export type PlanInfo = { name: string; short: string; price: number; pitch: string; includes: string[] };
+
+/** The starting words and prices. Once a database is connected, /admin can change them. */
+export const PLANS: Record<PlanKey, PlanInfo> = {
   essential: {
     name: "The Essential Report",
     short: "Essential",
@@ -38,14 +41,5 @@ export const PLANS: Record<PlanKey, { name: string; short: string; price: number
 
 export const isPlan = (v: unknown): v is PlanKey => v === "essential" || v === "signature";
 
-/**
- * Launch sale: one real, fixed end date for everyone (never a timer that restarts per visitor).
- * Set NEXT_PUBLIC_LAUNCH_SALE_ENDS to the end time, e.g. "2026-12-18T23:59:00+07:00".
- * Unset, or once that time has passed, the normal prices above apply.
- * When payments are added, charge priceNow() on the server too.
- */
+/** Launch-sale prices used when there is no database (the admin page sets them otherwise). */
 export const SALE_PRICE: Record<PlanKey, number> = { essential: 7, signature: 18 };
-const SALE_ENDS = Date.parse(process.env.NEXT_PUBLIC_LAUNCH_SALE_ENDS ?? "");
-export const saleEnds = Number.isFinite(SALE_ENDS) ? SALE_ENDS : null;
-export const saleOn = (now = Date.now()) => saleEnds !== null && now < saleEnds;
-export const priceNow = (k: PlanKey, now = Date.now()) => (saleOn(now) ? SALE_PRICE[k] : PLANS[k].price);

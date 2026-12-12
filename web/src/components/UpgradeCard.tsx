@@ -1,10 +1,13 @@
 "use client";
 
-import { PLANS } from "@/lib/plans";
+import { useSiteConfig } from "@/components/SiteConfig";
+import { priceNow } from "@/lib/site-config";
 
 /** Shown in an Essential report where a Signature extra would be. */
 export function UpgradeCard({ title, body, onUpgrade }: { title: string; body: string; onUpgrade?: () => void }) {
-  const p = PLANS.signature;
+  const c = useSiteConfig();
+  const p = c.plans.signature;
+  const extra = Math.max(0, priceNow(c, "signature") - priceNow(c, "essential"));
   return (
     <div className="mt-8 rounded-card border border-gold bg-ivory p-6 sm:p-8">
       <p className="label-caps text-gold-deep">In {p.name}</p>
@@ -17,7 +20,7 @@ export function UpgradeCard({ title, body, onUpgrade }: { title: string; body: s
             onClick={onUpgrade}
             className="mt-6 min-h-[48px] rounded-card bg-gold px-6 text-[16px] font-medium text-espresso shadow-soft transition-colors hover:bg-gold/90"
           >
-            Upgrade to Signature · +${p.price - PLANS.essential.price}
+            Upgrade to Signature · +${extra}
           </button>
           <p className="mt-2 text-[14px] text-taupe">Early preview: upgrading is free while we test.</p>
         </div>

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { previewAllowed } from "@/lib/preview";
+import { logUsage } from "@/lib/usage";
 import { OpenRouterError, explainOpenRouterError } from "@/lib/openrouter";
 import { AnalysisRefused, QuickAnswers, analysePhotos, fakeAnalysis } from "@/lib/analyze";
 
@@ -42,6 +43,7 @@ export async function POST(request: Request) {
 
   try {
     const result = fakeMode() ? fakeAnalysis(process.env.ARCHELLE_FAKE_CAUTIONS) : await analysePhotos(body.photos, body.answers);
+    if (!fakeMode()) logUsage("analysis");
     if (!result.photo_ok) return Response.json({ ok: false, issues: result.issues });
     return Response.json({
       ok: true,

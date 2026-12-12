@@ -5,9 +5,11 @@ import { useEffect, useState } from "react";
 import { ReportView } from "@/components/ReportView";
 import { loadMyReport, saveMyReport, type SavedReport } from "@/lib/my-report";
 import { buildReport } from "@/lib/report";
+import { useSiteConfig } from "@/components/SiteConfig";
 
 export function MyReport({ art }: { art: Record<string, string | null> }) {
   const [saved, setSaved] = useState<SavedReport | null | undefined>(undefined);
+  const { links } = useSiteConfig();
   useEffect(() => setSaved(loadMyReport()), []);
 
   if (saved === undefined) return <div className="min-h-[70vh]" />;
@@ -46,7 +48,7 @@ export function MyReport({ art }: { art: Record<string, string | null> }) {
 
   return (
     <ReportView
-      report={buildReport(saved.archetype, saved.analysis)}
+      report={buildReport(saved.archetype, saved.analysis, false, links)}
       createdAt={saved.createdAt}
       photo={saved.photo}
       tryOn={saved.tryOn}

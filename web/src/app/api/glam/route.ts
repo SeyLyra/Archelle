@@ -2,6 +2,7 @@ import { z } from "zod";
 import { previewAllowed } from "@/lib/preview";
 import { EYE_SHAPE_KEYS } from "@/lib/report-features";
 import { OpenRouterError, editImage, explainOpenRouterError } from "@/lib/openrouter";
+import { logUsage } from "@/lib/usage";
 import { OUTFITS } from "@/lib/outfits";
 
 export const runtime = "nodejs";
@@ -196,6 +197,7 @@ export async function POST(request: Request) {
     const aspectRatio = body.kind === "outfit" && body.fullBody ? "2:3" : portrait(model);
     const extra = body.kind === "outfit" && body.makeover ? [body.makeover] : [];
     const image = await editImage({ model, prompt, photoDataUrl: body.photo, references: extra, aspectRatio });
+    logUsage(body.kind);
     if (!image) return fail(422, "no_image");
     return Response.json({ ok: true, image });
   } catch (error) {

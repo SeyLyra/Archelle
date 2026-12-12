@@ -4,7 +4,7 @@
 
 import { getArchetype } from "./archetypes";
 import { NUANCE } from "./colour-advice";
-import { productsFor, type AffiliateProduct, type ShopKey } from "./affiliate";
+import { productsFor, type AffiliateProduct, type Links, type ShopKey } from "./affiliate";
 import { CLIMATE_TIP, HEIGHT_TIP, STYLE_TIP, TEXTURE_NOTE, darkBaseAdvice, hairChange } from "./life-advice";
 import {
   BROW_FOR_FACE,
@@ -165,7 +165,7 @@ function lifeTips(life?: Life) {
 
 const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 
-export function buildReport(archetypeSlug: string, analysis: Analysis, isSample = false): Report {
+export function buildReport(archetypeSlug: string, analysis: Analysis, isSample = false, links: Links = {}): Report {
   const archetype = getArchetype(archetypeSlug);
   if (!archetype) throw new Error(`Unknown archetype: ${archetypeSlug}`);
   const undertone = UNDERTONES[analysis.undertone];
@@ -277,7 +277,7 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
   };
 
   const row = (key: ShopKey, category: string, shade: string, fin: string, tip: string, swatches?: Swatch[]): ShadeRow => {
-    const products = productsFor(key, analysis.season);
+    const products = productsFor(key, analysis.season, links);
     return { category, shade, finish: fin, tip, swatches, ...(products.length ? { products } : {}) };
   };
   const finish = {

@@ -1,0 +1,55 @@
+// Archelle's database: what the owner can change in /admin, plus anonymous usage counts.
+// No customer photos, names or emails are stored here.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// The two reports. The key is fixed (the features belong to it); the words and prices are editable.
+model Plan {
+  key       String   @id // "essential" | "signature"
+  name      String
+  short     String
+  price     Int // whole US dollars
+  salePrice Int? // launch-sale price, used while Settings.saleEndsAt is in the future
+  pitch     String
+  includes  String[]
+  updatedAt DateTime @updatedAt
+}
+
+/// One row (id 1) of site-wide settings.
+model Settings {
+  id         Int       @id @default(1)
+  saleEndsAt DateTime?
+  updatedAt  DateTime  @updatedAt
+}
+
+/// A shop link under one row of the shade list, for one season or "all".
+model AffiliateLink {
+  id        String   @id @default(cuid())
+  shopKey   String // see SHOP_KEYS in src/lib/affiliate.ts
+  season    String // a season key, or "all"
+  tier      String // "budget" | "mid" | "luxury"
+  label     String
+  url       String
+  active    Boolean  @default(true)
+  clicks    Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([shopKey, season])
+}
+
+/// Anonymous count of AI work: one row per photo reading or AI picture. No personal data.
+model UsageEvent {
+  id        Int      @id @default(autoincrement())
+  kind      String // "analysis" | "glam" | "outfit"
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

@@ -15,7 +15,8 @@ import { OutfitMakeover } from "@/components/OutfitMakeover";
 import { TryOn } from "@/components/TryOn";
 import { UpgradeCard } from "@/components/UpgradeCard";
 import { OUTFITS } from "@/lib/outfits";
-import { PLANS, type PlanKey } from "@/lib/plans";
+import type { PlanKey } from "@/lib/plans";
+import { useSiteConfig } from "@/components/SiteConfig";
 import type { TryOnData } from "@/lib/face-map";
 import { getArchetype } from "@/lib/archetypes";
 import { AFFILIATE_NOTE, TIER_LABEL } from "@/lib/affiliate";
@@ -104,6 +105,7 @@ export function ReportView({
   };
 }) {
   const signature = plan === "signature";
+  const { plans } = useSiteConfig();
   const guide = OUTFITS[report.archetypeSlug];
   const a = getArchetype(report.archetypeSlug);
   if (!a) return null;
@@ -117,8 +119,8 @@ export function ReportView({
   return (
     <article className="mx-auto max-w-[720px] px-6">
       <PdfCapture
-        label={`${PLANS[plan].name} by Archelle`}
-        title={`${a.title} · ${PLANS[plan].name}`}
+        label={`${plans[plan].name} by Archelle`}
+        title={`${a.title} · ${plans[plan].name}`}
         fileName={`archelle-${report.isSample ? "sample" : "my"}-report-${a.slug}.pdf`}
       />
       {/* Cover */}
@@ -133,7 +135,7 @@ export function ReportView({
             <figcaption className="label-caps mt-3 text-center text-taupe">{report.isSample ? "Her" : "Your"} archetype card</figcaption>
           </figure>
           <div>
-            <p className="label-caps text-gold-deep">{PLANS[plan].name}</p>
+            <p className="label-caps text-gold-deep">{plans[plan].name}</p>
             <h1
               id="report-title"
               className="mt-4 font-serif text-[52px] font-medium leading-none tracking-[-0.01em] sm:text-[72px]"

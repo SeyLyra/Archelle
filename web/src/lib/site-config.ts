@@ -1,0 +1,35 @@
+// What the owner can change in /admin: plan words and prices, the launch sale, and shop links.
+// Safe to import anywhere (no database code here). The server loads it in site-config-server.ts.
+
+import { linksFromEnv, type Links } from "./affiliate";
+import { PLANS, SALE_PRICE, type PlanInfo, type PlanKey } from "./plans";
+
+export type PlanSettings = PlanInfo & { salePrice: number | null };
+
+export type SiteConfig = {
+  plans: Record<PlanKey, PlanSettings>;
+  /** End of the launch sale, in milliseconds since 1970; null when there is no sale. */
+  saleEndsAt: number | null;
+  links: Links;
+};
+
+/** Used when no database is connected: the prices in plans.ts and the optional env settings. */
+export function defaultConfig(): SiteConfig {
+  const ends = Date.parse(process.env.NEXT_PUBLIC_LAUNCH_SALE_ENDS ?? "");
+  return {
+    plans: {
+      essential: { ...PLANS.essential, salePrice: SALE_PRICE.essential },
+      signature: { ...PLANS.signature, salePrice: SALE_PRICE.signature },
+    },
+    saleEndsAt: Number.isFinite(ends) ? ends : null,
+    links: linksFromEnv(),
+  };
+}
+
+export const saleOn = (c: SiteConfig, now = Date.now()) => c.saleEndsAt !== null && now < c.saleEndsAt;
+
+/** What she pays right now. Payments must charge this, worked out on the server. */
+export function priceNow(c: SiteConfig, k: PlanKey, now = Date.now()) {
+  const p = c.plans[k];
+  return saleOn(c, now) && p.salePrice !== null && p.salePrice < p.price ? p.salePrice : p.price;
+}

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clearAiPhotos } from "@/lib/ai-photos";
 import { previewHeaders } from "@/lib/preview";
-import { PLANS, PLAN_KEYS, isPlan, type PlanKey } from "@/lib/plans";
+import { PLAN_KEYS, isPlan, type PlanKey } from "@/lib/plans";
+import { useSiteConfig } from "@/components/SiteConfig";
 import { useEffect, useId, useRef, useState } from "react";
 import { OutfitPhotoPicker } from "@/components/OutfitPhotoPicker";
 import { PlanPrice, SaleNote } from "@/components/PlanPrice";
@@ -120,6 +121,7 @@ const quiet =
   "inline-flex min-h-[48px] items-center text-[16px] text-espresso underline decoration-gold underline-offset-4";
 
 export function CreateReport() {
+  const { plans } = useSiteConfig();
   const router = useRouter();
   const params = useSearchParams();
   const [archetype, setArchetype] = useState<Archetype | null | undefined>(undefined);
@@ -312,7 +314,7 @@ export function CreateReport() {
             <SaleNote className="mt-3" />
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {PLAN_KEYS.map((k) => {
-                const p = PLANS[k];
+                const p = plans[k];
                 const on = plan === k;
                 return (
                   <label
