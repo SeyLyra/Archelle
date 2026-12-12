@@ -345,6 +345,7 @@ export function ReportView({
                   : null
           }
           own={Boolean(photo)}
+          undertone={report.undertone.result.toLowerCase()}
         />
       </section>
 
