@@ -51,6 +51,22 @@ prompt.
 - A share card for the result.
 - An optional height question (petite, average, tall) for the outfit advice.
 
+### Affiliate programs (once the site is live)
+
+Most programs want a live public site before they accept you, so this waits for launch.
+
+- **Plan:** start with **Skimlinks** (or Sovrn Commerce): one sign-up, and normal shop links (Sephora,
+  LookFantastic, Cult Beauty, YesStyle, ASOS...) earn without joining each shop. They keep a share.
+  Check which Sephora regions Skimlinks covers. Without it, each Sephora region is a separate sign-up.
+- **Countries:** shops like Sephora have a separate site per region, and a link only goes where it points.
+  Prefer shops that ship worldwide, or build a **Region** field for shop links (US, UK, Europe, Canada,
+  Australia, Asia, Everywhere): the report picks links by the shopper's country, falling back to
+  Everywhere. This also replaces the Global/Local label, which doesn't fit buyers abroad.
+- **Amazon (later, for basics):** use OneLink for other countries' stores. Before adding Amazon links:
+  link straight to Amazon with the tag (no /go/ redirect; count clicks in the background), leave Amazon
+  links out of the PDF, and show "As an Amazon Associate I earn from qualifying purchases."
+- Re-check each program's current terms before applying; rates and rules change.
+
 ### "Does this suit me?" check (after payments)
 
 She snaps a lipstick, top or scarf (in a shop or her closet) and gets: yes, in your palette / close, try
