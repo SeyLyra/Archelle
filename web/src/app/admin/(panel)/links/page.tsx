@@ -1,6 +1,6 @@
 import { addLink, updateLink } from "@/app/admin/actions";
 import { Card, NoDatabase, Notice, field, labelCls, primaryBtn, quietBtn } from "@/components/admin/ui";
-import { SHOP_KEYS, TIER_LABEL, AFFILIATE_NOTE, type ShopKey } from "@/lib/affiliate";
+import { SHOP_KEYS, TIER_LABEL, AFFILIATE_NOTE, MARKET_LABEL, type ShopKey } from "@/lib/affiliate";
 import { requireAdmin } from "@/lib/admin-auth";
 import { db, hasDb } from "@/lib/db";
 import { SEASON_KEYS, SEASONS } from "@/lib/report-library";
@@ -18,9 +18,9 @@ const ROW_LABEL: Record<ShopKey, string> = {
 };
 const seasonName = (s: string) => (s === "all" ? "Every season" : (SEASONS[s as keyof typeof SEASONS]?.name ?? s));
 
-function Fields({ v, id }: { v?: { shopKey: string; season: string; tier: string; label: string; url: string; active: boolean }; id: string }) {
+function Fields({ v, id }: { v?: { shopKey: string; season: string; tier: string; market: string; label: string; url: string; active: boolean }; id: string }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid gap-3 sm:grid-cols-4">
       <div>
         <label htmlFor={`${id}-row`} className={labelCls}>Shade-list row</label>
         <select id={`${id}-row`} name="shopKey" defaultValue={v?.shopKey ?? "foundation"} className={field}>
@@ -40,11 +40,17 @@ function Fields({ v, id }: { v?: { shopKey: string; season: string; tier: string
           {Object.entries(TIER_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       </div>
-      <div className="sm:col-span-3">
+      <div>
+        <label htmlFor={`${id}-market`} className={labelCls}>Market</label>
+        <select id={`${id}-market`} name="market" defaultValue={v?.market ?? "global"} className={field}>
+          {Object.entries(MARKET_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+      </div>
+      <div className="sm:col-span-4">
         <label htmlFor={`${id}-label`} className={labelCls}>Product name</label>
         <input id={`${id}-label`} name="label" defaultValue={v?.label} required maxLength={120} placeholder="Brand name, product and shade" className={field} />
       </div>
-      <div className="sm:col-span-3">
+      <div className="sm:col-span-4">
         <label htmlFor={`${id}-url`} className={labelCls}>Affiliate link</label>
         <input id={`${id}-url`} name="url" type="url" defaultValue={v?.url} required pattern="https://.*" placeholder="https://" className={field} />
       </div>
@@ -71,7 +77,7 @@ export default async function Links({ searchParams }: { searchParams: Promise<{ 
       <Card
         id="add"
         title="Add a link"
-        note={<>These show under the matching row of her shade list, cheapest first, with this note: “{AFFILIATE_NOTE}” Each click is counted.</>}
+        note={<>These show under the matching row of her shade list: global brands first, then local brands, each cheapest first, with this note: “{AFFILIATE_NOTE}” Each click is counted. Tip: for each row, aim for one budget, one mid-range and one high-end product, and pick shades you have checked match that season.</>}
       >
         <form action={addLink} className="grid gap-4">
           <Fields id="new" />
@@ -89,7 +95,7 @@ export default async function Links({ searchParams }: { searchParams: Promise<{ 
                 <summary className="flex cursor-pointer flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[15px]">
                   <span>
                     <span className="font-medium">{l.label}</span>
-                    <span className="text-taupe"> · {seasonName(l.season)} · {TIER_LABEL[l.tier as keyof typeof TIER_LABEL] ?? l.tier}{l.active ? "" : " · hidden"}</span>
+                    <span className="text-taupe"> · {seasonName(l.season)} · {TIER_LABEL[l.tier as keyof typeof TIER_LABEL] ?? l.tier} · {l.market === "local" ? "Local" : "Global"}{l.active ? "" : " · hidden"}</span>
                   </span>
                   <span className="tabular-nums text-taupe">{l.clicks} clicks</span>
                 </summary>

@@ -4,6 +4,9 @@ import { useRef, useState } from "react";
 import type { Report, Swatch } from "@/lib/report";
 import { usePdfMode } from "@/lib/pdf-mode";
 import { swatchStyle } from "@/lib/swatch-style";
+import { ARCHETYPES } from "@/lib/archetypes";
+
+const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 
 /** Her whole report on one phone-sized card: to screenshot, save as a wallpaper, or show at the counter. */
 export function QuickCard({ report, title }: { report: Report; title: string }) {
@@ -17,6 +20,12 @@ export function QuickCard({ report, title }: { report: Report; title: string }) 
     ["Face shape", report.faceShape.result],
     ["Metals", report.metals.best.slice(0, 2).join(", ")],
   ];
+  const lips: [string, Swatch][] = [
+    ["Daily lip", report.tryOn.everyday],
+    ["Bold lip", report.tryOn.statement],
+  ];
+  const i = ARCHETYPES.findIndex((x) => x.slug === report.archetypeSlug);
+  const numeral = i >= 0 ? ROMAN[i] : "";
 
   async function save() {
     if (!ref.current) return;
@@ -37,40 +46,50 @@ export function QuickCard({ report, title }: { report: Report; title: string }) 
     <div className="flex flex-col items-center">
       <div
         ref={ref}
-        className="w-[300px] rounded-card border border-gold/60 bg-ivory px-7 py-9 text-center shadow-soft"
+        className="w-[312px] rounded-card bg-ivory p-2 shadow-soft"
         data-pdf-keep
       >
-        <p className="label-caps text-gold-deep">Archelle</p>
-        <p className="mt-3 font-serif text-[34px] font-medium leading-none">{title}</p>
-        <p className="mt-2 text-[14px] text-taupe">{report.season.result}</p>
-        <ul className="mt-6 grid grid-cols-3 gap-3" aria-label="Your top colours">
-          {six.map((c) => (
-            <li key={c.hex} className="flex flex-col items-center gap-1.5 text-[11px] leading-tight">
-              <span className="block size-12 rounded-full border border-espresso/10" style={swatchStyle(c.hex)} aria-hidden="true" />
-              {c.name}
-            </li>
-          ))}
-        </ul>
-        <dl className="mt-6 grid gap-1.5 border-t border-line pt-5 text-left text-[13px]">
-          {facts.map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-3">
-              <dt className="text-taupe">{k}</dt>
-              <dd className="text-right font-medium">{v}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="mt-5 flex justify-center gap-5 border-t border-line pt-5 text-[12px]">
-          {[["Everyday lip", report.tryOn.everyday], ["Statement lip", report.tryOn.statement]].map(([k, c]) => (
-            <div key={k as string} className="flex items-center gap-2 text-left">
-              <span className="block size-6 rounded-full" style={swatchStyle((c as Swatch).hex)} aria-hidden="true" />
-              <span>
-                <span className="block text-taupe">{k as string}</span>
-                {(c as Swatch).name}
-              </span>
-            </div>
-          ))}
+        <div className="rounded-[10px] px-6 pt-6 pb-5 text-center shadow-[inset_0_0_0_1px_#B8976A,inset_0_0_0_4px_#FAF7F2,inset_0_0_0_5px_rgba(184,151,106,0.45)]">
+          <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.24em] text-gold-deep">
+            <span>Archelle</span>
+            <span>{numeral ? `No. ${numeral} / XII` : "Quick card"}</span>
+          </div>
+          <p className="mt-6 font-serif text-[15px] italic text-taupe">The {report.season.result} edition</p>
+          <p className="mt-1 font-serif text-[42px] font-medium leading-[0.95] tracking-[-0.01em] text-balance">{title}</p>
+          <div className="mx-auto mt-4 flex w-16 items-center gap-1.5" aria-hidden="true">
+            <span className="h-px flex-1 bg-gold" />
+            <span className="size-1.5 rotate-45 bg-gold" />
+            <span className="h-px flex-1 bg-gold" />
+          </div>
+          <ul className="mt-5 grid grid-cols-3 gap-x-2 gap-y-3" aria-label="Your top colours">
+            {six.map((c) => (
+              <li key={c.hex} className="flex flex-col items-center gap-1.5 text-[11px] leading-tight">
+                <span className="block size-11 rounded-full border border-espresso/10" style={swatchStyle(c.hex)} aria-hidden="true" />
+                {c.name}
+              </li>
+            ))}
+          </ul>
+          <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4 text-left">
+            {facts.map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-[9.5px] uppercase tracking-[0.2em] text-taupe">{k}</dt>
+                <dd className="mt-0.5 font-serif text-[16px] leading-tight">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-4 grid grid-cols-2 gap-x-4 border-t border-line pt-4 text-left">
+            {lips.map(([k, c]) => (
+              <div key={k} className="flex items-center gap-2">
+                <span className="block size-6 shrink-0 rounded-full border border-espresso/10" style={swatchStyle(c.hex)} aria-hidden="true" />
+                <span className="leading-tight">
+                  <span className="block text-[9.5px] uppercase tracking-[0.2em] text-taupe">{k}</span>
+                  <span className="font-serif text-[15px]">{c.name}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-5 font-serif text-[13px] italic text-gold-deep">Your white is {report.season.bestWhite.toLowerCase()}.</p>
         </div>
-        <p className="mt-5 text-[12px] text-taupe">Your white: {report.season.bestWhite.toLowerCase()}</p>
       </div>
       {!pdf && (
         <button

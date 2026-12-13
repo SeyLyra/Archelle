@@ -168,6 +168,7 @@ const LinkForm = z.object({
   shopKey: z.enum(SHOP_KEYS),
   season: z.enum(["all", ...SEASON_KEYS]),
   tier: z.enum(Object.keys(TIER_LABEL) as [keyof typeof TIER_LABEL, ...(keyof typeof TIER_LABEL)[]]),
+  market: z.enum(["global", "local"]),
   label: text(120),
   url: z
     .string()
@@ -185,7 +186,7 @@ const LinkForm = z.object({
 
 const linkData = (form: FormData) =>
   LinkForm.safeParse({
-    ...Object.fromEntries(["shopKey", "season", "tier", "label", "url"].map((k) => [k, str(form, k)])),
+    ...Object.fromEntries(["shopKey", "season", "tier", "market", "label", "url"].map((k) => [k, str(form, k)])),
     active: form.get("active") === "on",
   });
 

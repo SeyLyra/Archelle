@@ -1,3 +1,4 @@
+import { outfitFormulas } from "@/lib/outfit-formulas";
 import type { OutfitGuide } from "@/lib/outfits";
 import { swatchStyle } from "@/lib/swatch-style";
 import type { Report } from "@/lib/report";
@@ -7,6 +8,7 @@ export function OutfitGuideView({ guide, report, photoShown }: { guide: OutfitGu
   const accents = report.palette.find((g) => g.group === "Statement")?.colours ?? [];
   const list = (xs: string[]) => xs.join(", ").replace(/, ([^,]*)$/, " and $1");
   const colours = [...(report.palette.find((g) => g.group === "Neutrals")?.colours ?? []), ...(report.palette.find((g) => g.group === "Signature")?.colours ?? [])];
+  const formulas = outfitFormulas(report);
   const rows: [string, string[]][] = [
     ["Shapes", guide.silhouettes],
     ["Necklines", guide.necklines],
@@ -72,6 +74,43 @@ export function OutfitGuideView({ guide, report, photoShown }: { guide: OutfitGu
         </ul>
         <p className="mt-4 text-[15px] text-espresso">Skip: {guide.skip}</p>
       </div>
+
+      {formulas.length > 0 && (
+        <div className="mt-10">
+          <h3 className="font-serif text-[26px] font-medium leading-tight">{formulas.length} outfits for your real week</h3>
+          <p className="mt-1 text-[15px] text-taupe">
+            {report.life?.style === "modest"
+              ? "Colour combinations from your palette, already in longer cuts with a scarf or hijab near your face."
+              : "Colour combinations from your palette. Want more coverage? Each one has a layer in your colours."}
+          </p>
+          <ul className="mt-5 grid gap-4 sm:grid-cols-2">
+            {formulas.map((f) => (
+              <li key={f.name} className="rounded-card border border-line p-5" data-pdf-keep>
+                <p className="label-caps text-gold-deep">{f.occasion}</p>
+                <p className="mt-1 font-serif text-[22px] font-medium leading-tight">{f.name}</p>
+                <ul className="mt-3 grid gap-2 text-[15px]">
+                  {f.pieces.map((p) => (
+                    <li key={p.item} className="flex items-center gap-3">
+                      <span className="size-5 shrink-0 rounded-full border border-espresso/10" style={swatchStyle(p.colour.hex)} aria-hidden="true" />
+                      <span>
+                        {p.colour.name} {p.item}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 flex items-center gap-3 border-t border-line pt-3 text-[14px]">
+                  <span className="size-4 shrink-0 rounded-full border border-espresso/10" style={swatchStyle(f.layer.colour.hex)} aria-hidden="true" />
+                  <span>
+                    <span className="label-caps mr-2 text-gold-deep">More covered</span>
+                    + {f.layer.colour.name} {f.layer.item}
+                  </span>
+                </p>
+                <p className="mt-2 text-[14px] text-taupe">{f.note}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {report.lifeTips && (
         <div className="mt-6 rounded-card border border-line p-6" data-pdf-keep>

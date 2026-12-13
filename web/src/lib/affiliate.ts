@@ -32,7 +32,10 @@ export type ShopKey = (typeof SHOP_KEYS)[number];
 export type Tier = "budget" | "mid" | "luxury";
 export const TIER_LABEL: Record<Tier, string> = { budget: "Budget", mid: "Mid-range", luxury: "High-end" };
 
-export type AffiliateProduct = { tier: Tier; label: string; url: string };
+export type Market = "global" | "local";
+export const MARKET_LABEL: Record<Market, string> = { global: "Global brands", local: "Local brands" };
+
+export type AffiliateProduct = { tier: Tier; label: string; url: string; market?: Market };
 export type Links = Partial<Record<ShopKey, Partial<Record<SeasonKey | "all", AffiliateProduct[]>>>>;
 
 const IN_CODE: Links = {};
@@ -61,7 +64,8 @@ const safe = (p: AffiliateProduct) =>
 export function productsFor(key: ShopKey, season: SeasonKey, links: Links): AffiliateProduct[] {
   const all = [...(links[key]?.[season] ?? []), ...(links[key]?.all ?? [])];
   const order: Tier[] = ["budget", "mid", "luxury"];
-  return all.filter(safe).sort((a, b) => order.indexOf(a.tier) - order.indexOf(b.tier));
+  const m = (p: AffiliateProduct) => (p.market === "local" ? 1 : 0);
+  return all.filter(safe).sort((a, b) => m(a) - m(b) || order.indexOf(a.tier) - order.indexOf(b.tier));
 }
 
 export const AFFILIATE_NOTE = "Some links are affiliate links: if you buy through them, Archelle may earn a small commission, at no extra cost to you.";

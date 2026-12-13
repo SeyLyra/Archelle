@@ -54,6 +54,7 @@ model AffiliateLink {
   shopKey   String // see SHOP_KEYS in src/lib/affiliate.ts
   season    String // a season key, or "all"
   tier      String // "budget" | "mid" | "luxury"
+  market    String   @default("global") // "global" (international brands) | "local" (brands from her own country)
   label     String
   url       String
   active    Boolean  @default(true)

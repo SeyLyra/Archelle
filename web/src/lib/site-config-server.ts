@@ -33,7 +33,7 @@ async function load(): Promise<SiteConfig> {
         if (!SHOP_KEYS.includes(l.shopKey as ShopKey) || !(l.tier in TIER_LABEL)) continue;
         if (l.season !== "all" && !(SEASON_KEYS as readonly string[]).includes(l.season)) continue;
         const row = (out[l.shopKey as ShopKey] ??= {});
-        (row[l.season as keyof typeof row] ??= []).push({ tier: l.tier as Tier, label: l.label, url: `/go/${l.id}` });
+        (row[l.season as keyof typeof row] ??= []).push({ tier: l.tier as Tier, label: l.label, url: `/go/${l.id}`, market: l.market === "local" ? "local" : "global" });
       }
       base.links = out;
     }

@@ -18,7 +18,8 @@ import { OUTFITS } from "@/lib/outfits";
 import { PLANS, type PlanKey } from "@/lib/plans";
 import type { TryOnData } from "@/lib/face-map";
 import { getArchetype } from "@/lib/archetypes";
-import { AFFILIATE_NOTE, TIER_LABEL } from "@/lib/affiliate";
+import { AFFILIATE_NOTE, MARKET_LABEL, TIER_LABEL } from "@/lib/affiliate";
+import { FoundationTest } from "@/components/FoundationTest";
 import { archetypeSeasonLines } from "@/lib/colour-advice";
 import { chartLegend, type Report, type Swatch } from "@/lib/report";
 
@@ -49,6 +50,23 @@ function Dot({ swatch, size = "size-12" }: { swatch: Swatch; size?: string }) {
   );
 }
 
+/** One line that opens each chapter by answering the question the reader has right now, so the report reads as one story. */
+const BRIDGES: Record<string, string> = {
+  undertone: "It all starts under the skin: warm, cool, or somewhere in between?",
+  season: "The undertone sets the temperature. Next: how light, deep, soft or clear?",
+  drape: "That's the theory. Does it really show on a face?",
+  face: "Colour, sorted. Now shape: where do blush, contour and frames go?",
+  features: "Closer still: eyes, brows and lips, one at a time.",
+  palette: "So which colours, exactly? Here are the twelve.",
+  looks: "How does a palette become makeup for real days?",
+  tryon: "Curious how it looks on your own face?",
+  hair: "The face is done. Now the frame around it.",
+  style: "And below the chin: what to wear with all of it.",
+  shades: "Ready to shop? These are the shades to ask for, so nothing ends up unused in a drawer.",
+  rules: "Too much to remember? It all comes down to a few rules.",
+  card: "And to keep it all in your pocket:",
+};
+
 function SectionHead({
   n,
   id,
@@ -60,8 +78,12 @@ function SectionHead({
   title: string;
   result?: string;
 }) {
+  const bridge = BRIDGES[id.replace(/-h$/, "")];
   return (
     <header>
+      {bridge && (
+        <p className="mb-6 max-w-[34ch] font-serif text-[20px] italic leading-snug text-taupe">{bridge}</p>
+      )}
       <p className="label-caps text-gold-deep">
         {String(n).padStart(2, "0")} · {title}
       </p>
@@ -76,6 +98,13 @@ function SectionHead({
     </header>
   );
 }
+
+const REMAKE_REASONS: [string, string][] = [
+  ["Photos too dark?", "If your colours didn't feel right, the light was probably off. Remake it once, free, with a selfie facing a window."],
+  ["New hair colour", "Going much lighter, darker or warmer changes which shades look best near your face."],
+  ["A move to a new climate", "Moving somewhere sunnier or colder can change your skin's depth and what feels right to wear."],
+  ["Curious about another archetype?", "Take the quiz again and see the same colours through a different style."],
+];
 
 export function ReportView({
   report,
@@ -134,7 +163,10 @@ export function ReportView({
                 <ArchetypeCard archetype={a} art={art} sizes="220px" priority />
               </div>
             </div>
-            <figcaption className="label-caps mt-3 text-center text-taupe">{report.isSample ? "Her" : "Your"} archetype card</figcaption>
+            <figcaption className="mt-4 text-center">
+              <span className="block font-serif text-[16px] italic text-gold-deep">The {report.season.result} edition</span>
+              <span className="label-caps mt-1 block text-taupe">{report.isSample ? "Her" : "Your"} archetype card</span>
+            </figcaption>
           </figure>
           <div>
             <p className="label-caps text-gold-deep">{name}</p>
@@ -777,27 +809,37 @@ export function ReportView({
                 <p className="mt-1 text-[15px] text-taupe">
                   {r.finish} · {r.tip}
                 </p>
-                {r.products && (
-                  <ul className="mt-3 flex flex-wrap gap-2" data-pdf-hide>
-                    {r.products.map((p) => (
-                      <li key={p.url}>
-                        <a
-                          href={p.url}
-                          target="_blank"
-                          rel="sponsored noopener noreferrer"
-                          className="inline-flex min-h-[44px] items-center gap-2 rounded-chip border border-line px-4 text-[14px] text-espresso hover:border-gold"
-                        >
-                          <span className="label-caps text-gold-deep">{TIER_LABEL[p.tier]}</span>
-                          {p.label}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                {r.products &&
+                  (["global", "local"] as const).map((mk) => {
+                    const list = r.products!.filter((p) => (p.market ?? "global") === mk);
+                    if (!list.length) return null;
+                    const both = r.products!.some((p) => (p.market ?? "global") !== mk);
+                    return (
+                      <div key={mk} className="mt-3" data-pdf-hide>
+                        {both && <p className="label-caps mb-2 text-taupe">{MARKET_LABEL[mk]}</p>}
+                        <ul className="flex flex-wrap gap-2">
+                          {list.map((p) => (
+                            <li key={p.url}>
+                              <a
+                                href={p.url}
+                                target="_blank"
+                                rel="sponsored noopener noreferrer"
+                                className="inline-flex min-h-[44px] items-center gap-2 rounded-chip border border-line px-4 text-[14px] text-espresso hover:border-gold"
+                              >
+                                <span className="label-caps text-gold-deep">{TIER_LABEL[p.tier]}</span>
+                                {p.label}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })}
               </dd>
             </div>
           ))}
         </dl>
+        <FoundationTest undertone={report.undertone.result} />
         {report.shades.some((r) => r.products) && (
           <p className="mt-4 text-[14px] text-taupe" data-pdf-hide>
             {AFFILIATE_NOTE}
@@ -840,18 +882,28 @@ export function ReportView({
           Save it as your phone wallpaper, or show it at the beauty counter.
         </p>
         {!report.isSample && (
-          <div className="mt-6 rounded-card border border-line p-6" data-pdf-keep>
-            <h3 className="label-caps text-espresso">Your next step</h3>
-            <p className="mt-2 text-[16px]">
-              Try one look this week, starting with {report.looks[0]?.name.toLowerCase()}. If your colours didn&apos;t feel
-              right, the light in your photo may have been off: make your report again with a selfie facing a window in
-              daylight, bare-faced, with your hair back. It&apos;s on the same page you started from.
-            </p>
-          </div>
+          <p className="mt-3 text-[17px]">
+            Your next step: try one look this week, starting with {report.looks[0]?.name.toLowerCase()}.
+          </p>
         )}
         <div className="mt-8">
           <QuickCard report={report} title={a.title} />
         </div>
+
+        {!report.isSample && (
+          <div className="mt-12" data-pdf-keep>
+            <h3 className="font-serif text-[26px] font-medium leading-tight">When to make a new report</h3>
+            <p className="mt-1 text-[15px] text-taupe">Your colouring doesn&apos;t change often, but your life does.</p>
+            <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+              {REMAKE_REASONS.map(([k, v]) => (
+                <li key={k} className="rounded-card border border-line p-5">
+                  <p className="label-caps text-gold-deep">{k}</p>
+                  <p className="mt-2 text-[16px]">{v}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       {!report.isSample && (

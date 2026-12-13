@@ -657,7 +657,7 @@ export const LOOKS: Record<Essence, LookTemplate[]> = {
   Romantic: [
     {
       name: "Soft focus",
-      occasion: "Everyday, coffee dates, no-makeup days",
+      occasion: "Work-from-home, video calls, errands",
       time: "5 minutes",
       shades: ["blush", "shimmer", "nude"],
       steps: [
@@ -671,7 +671,7 @@ export const LOOKS: Record<Essence, LookTemplate[]> = {
     },
     {
       name: "Satin romance",
-      occasion: "Dates, brunch, special days",
+      occasion: "Office days, family lunches, brunch",
       time: "10 minutes",
       shades: ["shimmer", "liner", "nude"],
       steps: [
@@ -685,7 +685,7 @@ export const LOOKS: Record<Essence, LookTemplate[]> = {
     },
     {
       name: "Evening glamour",
-      occasion: "Dinners, parties, weddings",
+      occasion: "Weddings, dinners, celebrations",
       time: "20 minutes",
       shades: ["bronze", "liner", "bold"],
       steps: [
@@ -701,7 +701,7 @@ export const LOOKS: Record<Essence, LookTemplate[]> = {
   Classic: [
     {
       name: "Polished minimal",
-      occasion: "Everyday, errands, the office",
+      occasion: "Work-from-home, errands, travel days",
       time: "5 minutes",
       shades: ["bronze", "blush", "nude"],
       steps: [
@@ -715,7 +715,7 @@ export const LOOKS: Record<Essence, LookTemplate[]> = {
     },
     {
       name: "The classic",
-      occasion: "Work, meetings, first impressions",
+      occasion: "Office, meetings, family gatherings",
       time: "10 minutes",
       shades: ["shimmer", "liner", "nude"],
       steps: [
@@ -729,7 +729,7 @@ export const LOOKS: Record<Essence, LookTemplate[]> = {
     },
     {
       name: "Red carpet",
-      occasion: "Galas, weddings, big nights",
+      occasion: "Weddings, gala dinners, big nights",
       time: "20 minutes",
       shades: ["liner", "bronze", "bold"],
       steps: [
@@ -745,7 +745,7 @@ export const LOOKS: Record<Essence, LookTemplate[]> = {
   Natural: [
     {
       name: "Everyday glow",
-      occasion: "Errands, coffee, no-makeup days",
+      occasion: "Work-from-home, errands, travel days",
       time: "5 minutes",
       shades: ["blush", "bronze", "nude"],
       steps: [
@@ -759,7 +759,7 @@ export const LOOKS: Record<Essence, LookTemplate[]> = {
     },
     {
       name: "Effortless polish",
-      occasion: "Work, brunch, first dates",
+      occasion: "Office, meetings, family lunches",
       time: "10 minutes",
       shades: ["shimmer", "liner", "nude"],
       steps: [
@@ -773,7 +773,7 @@ export const LOOKS: Record<Essence, LookTemplate[]> = {
     },
     {
       name: "Sunset evening",
-      occasion: "Dinners, parties, weddings",
+      occasion: "Weddings, dinners, celebrations",
       time: "20 minutes",
       shades: ["shimmer", "liner", "bold"],
       steps: [
@@ -790,7 +790,7 @@ export const LOOKS: Record<Essence, LookTemplate[]> = {
   Edgy: [
     {
       name: "Clean and sharp",
-      occasion: "Everyday, studio, city days",
+      occasion: "Work-from-home, city days, travel",
       time: "5 minutes",
       shades: ["liner", "blush", "nude"],
       steps: [
@@ -804,7 +804,7 @@ export const LOOKS: Record<Essence, LookTemplate[]> = {
     },
     {
       name: "Graphic edge",
-      occasion: "Work events, shows, dinners",
+      occasion: "Office, meetings, hangouts with friends",
       time: "10 minutes",
       shades: ["bronze", "liner", "nude"],
       steps: [
@@ -818,7 +818,7 @@ export const LOOKS: Record<Essence, LookTemplate[]> = {
     },
     {
       name: "After dark",
-      occasion: "Parties, concerts, late nights",
+      occasion: "Weddings, parties, late nights",
       time: "20 minutes",
       shades: ["bronze", "liner", "bold"],
       steps: [
