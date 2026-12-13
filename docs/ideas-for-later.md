@@ -51,6 +51,23 @@ prompt.
 - A share card for the result.
 - An optional height question (petite, average, tall) for the outfit advice.
 
+### "Does this suit me?" check (after payments)
+
+She snaps a lipstick, top or scarf (in a shop or her closet) and gets: yes, in your palette / close, try
+the warmer one / skip it. Unlike the report, this runs again and again after she has paid, so:
+
+- **Cost:** roughly 1–2 cents per AI check (estimate). Unlimited checks could cost more than she paid.
+- **Limits must be counted on the server**, tied to her order. Reports live only in her browser, so a
+  browser-side limit is easy to reset. That is why this waits for payments.
+- **Accuracy:** shop light and phone cameras shift colours, and a lipstick in the tube differs from one on
+  the lips. Show "Best in daylight. Swatch it on your hand." with every answer.
+- **Options:**
+  - A. A free tap-to-check colour picker with no AI: she taps the item in her photo and we compare that
+    colour to her 12 with maths. No cost and nothing to abuse, but it can't correct for lighting.
+  - B. AI checks included in Signature (e.g. 10), counted on the server.
+  - C. Extra check packs (e.g. $3 for 20 more): income after the first sale.
+- **Plan:** A first as a free Signature feature, then B + C once payments are on.
+
 ## Report review: where personalisation still feels thin
 
 ### Contradictions and repetition between sections
