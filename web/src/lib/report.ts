@@ -119,6 +119,8 @@ export type Report = {
   note?: string;
   /** What the photo check noticed, in one sentence, so she knows how far to trust the read. */
   photoNote?: string;
+  /** She wore headphones, a hat or a hair accessory in her photo: the makeovers are asked to take it off. */
+  accessories?: boolean;
   features?: {
     eyeColour: string;
     hairColour: string;
@@ -342,6 +344,7 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
     },
     note: f?.note,
     photoNote,
+    accessories: (analysis.cautions ?? []).includes("accessories") || undefined,
     features,
     tryOn: { everyday: sw.nude, statement: sw.bold, liner: sw.liner },
     drape: {

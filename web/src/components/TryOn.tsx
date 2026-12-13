@@ -356,5 +356,6 @@ export function glamPayload(report: Report, i: number) {
     placement: placementFor(look),
     eyeShape: keys?.eyeShape,
     ...(look.chart.underEye ? { underEye: look.chart.underEye } : {}),
+    ...(report.accessories ? { accessories: true } : {}),
   };
 }

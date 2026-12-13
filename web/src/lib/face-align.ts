@@ -327,6 +327,24 @@ function keepHerFace(out: Uint8ClampedArray, photo: Uint8ClampedArray, W: number
     for (let i = 0; i < b.length; i++) b[i] = clearNear[i] > 0.05 ? b[i] / clearNear[i] : closed[c][i];
     return b;
   });
+  // Only paint where the pixel really is darker than the skin around it, as a hair is. Skin texture and shine
+  // (a glowing forehead, pores) are as often lighter as darker, so they keep their texture instead of turning
+  // into a flat, smooth patch. Where hair is so thick that the skin nearby is hairy too, a pixel far darker
+  // than her usual skin is hair as well. And never paint where there is no clean skin nearby to take colour from.
+  const refLum = [...FOREHEAD_SKIN, 50, 280, 205, 425]
+    .map((i) => colourAt({ data: photo, w: W, h: H }, pt(i)[0], pt(i)[1], Math.max(1, faceW * 0.01)))
+    .filter(Boolean)
+    .map((v) => 0.3 * v![0] + 0.59 * v![1] + 0.11 * v![2])
+    .sort((a, b) => a - b);
+  const skinLum = refLum.length >= 3 ? refLum[Math.floor(refLum.length / 2)] : null;
+  for (let i = 0; i < W * H; i++) {
+    const p = 0.3 * photo[i * 4] + 0.59 * photo[i * 4 + 1] + 0.11 * photo[i * 4 + 2];
+    const darker = 0.3 * fill[0][i] + 0.59 * fill[1][i] + 0.11 * fill[2][i] - p;
+    const local = Math.max(0, Math.min(1, (darker - 2) / 6));
+    const overall = skinLum === null ? 0 : Math.max(0, Math.min(1, (skinLum - p - 25) / 15));
+    const gate = Math.max(local * Math.min(1, clearNear[i] / 0.1), overall);
+    clear[i] = 1 - (1 - clear[i]) * gate;
+  }
   const her = new Uint8ClampedArray(photo);
   for (let i = 0; i < W * H; i++) {
     const m = 1 - clear[i];

@@ -49,7 +49,7 @@ const LIFE_QUESTIONS: { key: keyof Life; prompt: string; options: [string, strin
 
 /** Small things in a usable photo: what they can change, so she can decide. */
 const CAUTION_TEXT: Record<string, string> = {
-  accessories: "You're wearing headphones, a hat or a hair accessory. Your makeovers will take it off, but it can shade your face and hairline.",
+  accessories: "You're wearing headphones, a hat or a hair accessory. Your makeovers will try to take it off, but the AI doesn't always manage it, and it can shade your face and hairline. A photo without it works best.",
   hair_over_face: "Hair falls across your face. It can hide your skin and brows, and make your face shape harder to read.",
   strong_top: "Your top is a strong colour or pattern. It can reflect onto your skin and change how your colours read.",
   harsh_shadows: "Strong shadows fall across your face, so part of your skin looks darker than it is.",

@@ -46,6 +46,8 @@ const Glam = z.object({
   eyeShape: z.enum(EYE_SHAPE_KEYS).optional(),
   /** Under-eye extras that suit her. */
   underEye: z.object({ aegyoSal: z.boolean(), lowerLiner: z.boolean(), lowerLashes: z.boolean() }).optional(),
+  /** Her photo check saw headphones, a hat or a hair accessory: say so first, so it really comes off. */
+  accessories: z.boolean().optional(),
   /** Older clients sent a hairstyle; her own hair is now kept, so it is ignored. */
   hair: z.object({ name: Text, how: Text }).optional(),
 });
@@ -128,6 +130,9 @@ function glamPrompt(b: z.infer<typeof Glam>) {
   const oldList = !p && b.shades?.length ? `Use these shades on the eyes and cheeks: ${b.shades.map((x) => x.name).join(", ")}.` : "";
   return [
     "Give this woman a professional makeup look, as a top makeup artist would for a beauty shoot, then show the finished result in this same photo. Only her makeup changes; her hair stays her own.",
+    b.accessories
+      ? "First, before anything else: she is wearing headphones, a headset, earbuds, a hat or a hair accessory in this photo. Remove it completely, including any headband, ear cups and cable, and show her own hair, ears and the background where it was, as if she never wore it. The finished photo must not show it at all."
+      : "If she wears headphones, earbuds, a headset, a hat, a cap or a hair clip, remove it completely, including any headband, ear cups and cable, and show her own hair and ears where it was.",
     SAME_FACE,
     STRENGTH[step],
     "Skin: prep and a light foundation exactly matched to her own skin tone, with concealer under the eyes and over any redness or dark spots. Even, bright, healthy and luminous, never dull, grey or flat; real skin, not plastic or airbrushed.",
@@ -137,8 +142,8 @@ function glamPrompt(b: z.infer<typeof Glam>) {
     where.length ? `Colour: ${where.join("; ")}.` : oldList,
     `Lips: ${b.lips.name.toLowerCase()}, neatly defined along her natural lip line, satin finish.`,
     "Hair: keep her own hairstyle exactly: the same length, cut, texture (straight stays straight, curls stay curls), volume, parting and the way it falls. Do not restyle it, curl it, wave it, put it up or cut it. Only tidy it, as a stylist would before a shoot: smooth frizz and flyaways and add a little shine. Stray strands that cross her eyes, nose, mouth or the middle of her face are tucked behind, but the hair that frames the sides of her face stays where it is, so her face looks exactly as wide as before.",
-    "Take off any headphones, earbuds, headsets, hats, caps or hair clips; where they were, show her own hair continuing naturally with the same length and texture. Keep glasses if she wears them.",
-    "Keep her pose, clothing, framing and the photo's own lighting and shadows on her face; the background stays the same.",
+    "Where headphones, a hat or a clip came off, her hair continues naturally with the same length and texture. Keep glasses if she wears them.",
+    "Keep her pose, clothing, framing and the photo's own lighting and shadows on her face; the background stays the same (just without any headphones or hat).",
     "Avoid: lighter or whiter skin, harsh contour stripes, round blush circles, glitter, costume-like or clown-like colour.",
     "Photorealistic, high resolution, sharp focus on the eyes.",
   ]
