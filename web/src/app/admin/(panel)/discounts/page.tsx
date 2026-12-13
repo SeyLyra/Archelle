@@ -64,6 +64,13 @@ function Fields({ id, v, names }: { id: string; v?: CodeRow; names: Record<strin
           <span className="block text-[13px] text-taupe">Off: during a sale she simply gets whichever price is lower.</span>
         </span>
       </label>
+      <label className="flex min-h-[44px] items-start gap-2 text-[15px]">
+        <input type="checkbox" name="forReturning" defaultChecked={v?.forReturning ?? false} className="mt-1 size-[18px] accent-espresso" />
+        <span>
+          Offer it to returning customers
+          <span className="block text-[13px] text-taupe">Shown on the last page of every paid report, for her next one (after a hair change, a move, or to try another archetype). If several codes are ticked, the newest one that is on is shown.</span>
+        </span>
+      </label>
       <label className="flex min-h-[44px] items-center gap-2 text-[15px]">
         <input type="checkbox" name="active" defaultChecked={v?.active ?? true} className="size-[18px] accent-espresso" />
         Code is on
@@ -114,7 +121,7 @@ export default async function Discounts({ searchParams }: { searchParams: Promis
                   <summary className="flex cursor-pointer flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[15px]">
                     <span>
                       <span className="font-medium tracking-wide">{c.code}</span>
-                      <span className="text-taupe"> · {describeCode(c, names)}</span>
+                      <span className="text-taupe"> · {describeCode(c, names)}{c.forReturning ? " · for returning customers" : ""}</span>
                     </span>
                     <span className="tabular-nums text-taupe">
                       {problem ? STATUS[problem] : "On"}

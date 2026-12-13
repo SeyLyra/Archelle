@@ -563,6 +563,34 @@ export const SEASONS: Record<SeasonKey, Season> = {
 export const FACE_SHAPE_KEYS = ["oval", "round", "square", "heart", "oblong", "diamond"] as const;
 export type FaceShapeKey = (typeof FACE_SHAPE_KEYS)[number];
 
+/** Glasses frames and earring shapes that balance each face shape. */
+export const FRAMES_AND_EARRINGS: Record<FaceShapeKey, { frames: string; earrings: string }> = {
+  oval: {
+    frames: "Most shapes suit you. Pick frames about as wide as the widest part of your face.",
+    earrings: "Almost anything works: studs, hoops or drops. Let your outfit decide.",
+  },
+  round: {
+    frames: "Angular or rectangular frames, a touch wider than your face, add gentle structure.",
+    earrings: "Long drops and linear shapes add length. Go easy on big round hoops.",
+  },
+  square: {
+    frames: "Round, oval or cat-eye frames soften a strong jaw.",
+    earrings: "Hoops and curved drops. Skip sharp, square shapes.",
+  },
+  heart: {
+    frames: "Light, rimless, oval or bottom-heavy frames. Avoid heavy detail along the top.",
+    earrings: "Teardrops and shapes wider at the bottom balance a narrower chin.",
+  },
+  oblong: {
+    frames: "Deep or oversized frames with strong sides shorten and widen the face.",
+    earrings: "Studs, buttons and wide hoops add width. Skip very long drops.",
+  },
+  diamond: {
+    frames: "Oval, cat-eye or rimless frames, with detail along the top line.",
+    earrings: "Studs and teardrops balance a narrow forehead and chin.",
+  },
+};
+
 export const FACE_SHAPES: Record<
   FaceShapeKey,
   { label: string; summary: string; tips: { area: string; tip: string }[]; hair: string; rule: { title: string; body: string } }

@@ -44,6 +44,7 @@ model DiscountCode {
   maxUses       Int?
   uses          Int       @default(0) // counted when a payment goes through (once payments exist)
   active        Boolean   @default(true)
+  forReturning  Boolean   @default(false) // shown on the last page of paid reports, for her next report
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 }

@@ -14,6 +14,8 @@ export type SiteConfig = {
   saleStartsAt: number | null;
   saleEndsAt: number | null;
   links: Links;
+  /** A discount code offered on the last page of paid reports, for her next report. */
+  comeback: { code: string; text: string } | null;
 };
 
 /** Used when no database is connected: the prices in plans.ts and the optional env settings. */
@@ -28,6 +30,7 @@ export function defaultConfig(): SiteConfig {
     saleStartsAt: null,
     saleEndsAt: Number.isFinite(ends) ? ends : null,
     links: linksFromEnv(),
+    comeback: null,
   };
 }
 

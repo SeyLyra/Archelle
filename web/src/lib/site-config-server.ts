@@ -2,6 +2,7 @@ import "server-only";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { SHOP_KEYS, TIER_LABEL, type Links, type ShopKey, type Tier } from "./affiliate";
 import { db, hasDb } from "./db";
+import { codeProblem, describeCode } from "./discount";
 import { PLAN_KEYS, type PlanKey } from "./plans";
 import { SEASON_KEYS } from "./report-library";
 import { defaultConfig, type SiteConfig } from "./site-config";
@@ -12,10 +13,11 @@ async function load(): Promise<SiteConfig> {
   const base = defaultConfig();
   if (!hasDb) return base;
   try {
-    const [plans, settings, links] = await Promise.all([
+    const [plans, settings, links, returning] = await Promise.all([
       db().plan.findMany(),
       db().settings.findUnique({ where: { id: 1 } }),
       db().affiliateLink.findMany({ where: { active: true }, orderBy: { createdAt: "asc" } }),
+      db().discountCode.findMany({ where: { active: true, forReturning: true }, orderBy: { createdAt: "desc" } }),
     ]);
     for (const p of plans) {
       if (!PLAN_KEYS.includes(p.key as PlanKey)) continue;
@@ -37,6 +39,10 @@ async function load(): Promise<SiteConfig> {
       }
       base.links = out;
     }
+    // The newest returning-customer code that works right now.
+    const names = { essential: base.plans.essential.short, signature: base.plans.signature.short };
+    const ok = returning.find((c) => !codeProblem({ ...c, startsAt: c.startsAt?.getTime() ?? null, endsAt: c.endsAt?.getTime() ?? null }));
+    if (ok) base.comeback = { code: ok.code, text: describeCode(ok, names) };
     return base;
   } catch (e) {
     console.error("Could not load settings from the database; using the built-in ones.", e);

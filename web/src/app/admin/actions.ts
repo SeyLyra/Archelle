@@ -122,6 +122,7 @@ const CodeForm = z
     maxUses: optInt(1, 100000),
     stackWithSale: z.boolean(),
     active: z.boolean(),
+    forReturning: z.boolean(),
   })
   .refine((c) => c.kind === "amount" || c.value <= 90, { message: "percent" });
 
@@ -130,6 +131,7 @@ function codeData(form: FormData) {
     ...Object.fromEntries(["code", "kind", "value", "plan", "maxUses"].map((k) => [k, str(form, k)])),
     stackWithSale: form.get("stackWithSale") === "on",
     active: form.get("active") === "on",
+    forReturning: form.get("forReturning") === "on",
   });
   const startsAt = when(str(form, "startsAt"));
   const endsAt = when(str(form, "endsAt"));
@@ -144,6 +146,7 @@ export async function addCode(form: FormData) {
   if (!data) redirect("/admin/discounts?error=code#add");
   if (await db().discountCode.findUnique({ where: { code: data.code } })) redirect("/admin/discounts?error=taken#add");
   await db().discountCode.create({ data });
+  refreshSiteConfig();
   redirect(`/admin/discounts?saved=1`);
 }
 
@@ -152,6 +155,7 @@ export async function updateCode(form: FormData) {
   const id = str(form, "id");
   if (str(form, "delete") === "1") {
     await db().discountCode.deleteMany({ where: { id } });
+    refreshSiteConfig();
     redirect("/admin/discounts?saved=1");
   }
   const data = codeData(form);
@@ -159,6 +163,7 @@ export async function updateCode(form: FormData) {
   const clash = await db().discountCode.findUnique({ where: { code: data.code } });
   if (clash && clash.id !== id) redirect(`/admin/discounts?error=taken#${id}`);
   await db().discountCode.updateMany({ where: { id }, data });
+  refreshSiteConfig();
   redirect(`/admin/discounts?saved=1#${id}`);
 }
 

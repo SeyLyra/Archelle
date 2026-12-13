@@ -10,6 +10,9 @@ import { ArchetypeCard } from "@/components/ArchetypeCard";
 import { OutfitGuideView } from "@/components/OutfitGuideView";
 import { PdfCapture } from "@/components/PdfCapture";
 import { QuickCard } from "@/components/QuickCard";
+import { FirstTen } from "@/components/FirstTen";
+import { FRAMES_AND_EARRINGS } from "@/lib/report-library";
+import { Wallpaper } from "@/components/Wallpaper";
 import { EmailSummary } from "@/components/EmailSummary";
 import { OutfitMakeover } from "@/components/OutfitMakeover";
 import { TryOn } from "@/components/TryOn";
@@ -115,6 +118,7 @@ export function ReportView({
   planName,
   ai,
   art = null,
+  comeback = null,
 }: {
   report: Report;
   createdAt?: string;
@@ -125,6 +129,8 @@ export function ReportView({
   planName?: string;
   /** The archetype's character picture, if added. */
   art?: string | null;
+  /** A returning-customer code to offer on the last page. */
+  comeback?: { code: string; text: string } | null;
   /** Her own report: AI pictures used so far, and what to do when one is made or she upgrades. */
   ai?: {
     reportId: string;
@@ -405,6 +411,19 @@ export function ReportView({
             </div>
           ))}
         </dl>
+        {signature && FRAMES_AND_EARRINGS[report.faceShape.key] && (
+          <div className="mt-8 grid gap-3 sm:grid-cols-2" data-pdf-keep>
+            {[
+              ["Glasses frames", FRAMES_AND_EARRINGS[report.faceShape.key].frames],
+              ["Earrings", FRAMES_AND_EARRINGS[report.faceShape.key].earrings],
+            ].map(([k, v]) => (
+              <div key={k} className="rounded-card bg-cream p-5">
+                <p className="label-caps text-gold-deep">{k}</p>
+                <p className="mt-2 text-[16px]">{v}</p>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {report.features && (
@@ -745,6 +764,7 @@ export function ReportView({
         {signature && guide ? (
           <>
             <OutfitGuideView guide={guide} report={report} photoShown={!report.isSample && Boolean(tryOn && ai)} />
+            <FirstTen report={report} saveKey={ai?.reportId} />
             {report.isSample ? (
               <p className="mt-8 rounded-card border border-line p-6 text-[16px]">
                 In a Signature report, you also get a picture of yourself,
@@ -886,8 +906,9 @@ export function ReportView({
             Your next step: try one look this week, starting with {report.looks[0]?.name.toLowerCase()}.
           </p>
         )}
-        <div className="mt-8">
+        <div className="mt-8 flex flex-col items-center gap-10 sm:flex-row sm:items-start sm:justify-center">
           <QuickCard report={report} title={a.title} />
+          {signature && <Wallpaper report={report} title={a.title} />}
         </div>
 
         {!report.isSample && (
@@ -902,6 +923,21 @@ export function ReportView({
                 </li>
               ))}
             </ul>
+            {comeback && (
+              <p className="mt-5 rounded-card bg-cream p-5 text-[16px]">
+                <span className="label-caps block text-gold-deep">For your next report</span>
+                <span className="mt-2 block">
+                  Use code <strong className="font-medium tracking-wide">{comeback.code}</strong> for {comeback.text}.{" "}
+                  <Link
+                    href={`/report/create?code=${encodeURIComponent(comeback.code)}`}
+                    className="underline decoration-gold underline-offset-4"
+                    data-pdf-hide
+                  >
+                    Start a new one
+                  </Link>
+                </span>
+              </p>
+            )}
           </div>
         )}
       </section>

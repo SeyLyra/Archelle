@@ -25,7 +25,7 @@ const METAL_HEX: [RegExp, string][] = [
   [/bronze|brass|antique/i, "#9C7A3C"],
   [/gold/i, "#C9A45C"],
 ];
-const metalSwatch = (name: string): Swatch => ({ name, hex: METAL_HEX.find(([r]) => r.test(name))?.[1] ?? "#B8976A" });
+export const metalSwatch = (name: string): Swatch => ({ name, hex: METAL_HEX.find(([r]) => r.test(name))?.[1] ?? "#B8976A" });
 
 export function outfitFormulas(report: Report): Formula[] {
   const group = (g: string) => report.palette.find((p) => p.group === g)?.colours ?? [];
