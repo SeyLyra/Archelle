@@ -43,6 +43,10 @@ prompt.
 ## Product
 
 - Payments for the Essential and Signature plans.
+  - Charge the price from lib/discount.ts quote() on the server (admin prices, sale, discount code), and
+    count a code's use only when the payment goes through.
+  - Keep the promise on the plan cards: one free remake per paid report (new photos, same plan) when the
+    first photos were too dark or blurry.
 - Email a link to the report.
 - A share card for the result.
 - An optional height question (petite, average, tall) for the outfit advice.

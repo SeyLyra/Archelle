@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PLAN_KEYS } from "@/lib/plans";
 import { getSiteConfig } from "@/lib/site-config-server";
 import { PlanPrice, SaleNote } from "@/components/PlanPrice";
+import { PlanPromise } from "@/components/PlanPromise";
 import { SAMPLE_REPORT } from "@/lib/report";
 
 /** Locked preview of the paid report on the free result page (DESIGN.md §6.5, item 6). */
@@ -77,6 +78,7 @@ export async function LockedReport({ archetype }: { archetype: string }) {
             );
           })}
         </div>
+        <PlanPromise className="mt-4" />
         <Link
           href="/report/sample"
           className="mt-5 inline-flex min-h-[48px] items-center text-[16px] text-espresso underline decoration-gold underline-offset-4"

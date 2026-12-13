@@ -196,7 +196,7 @@ export function ReportView({
         <p className="mt-4 text-[15px] text-taupe">
           {report.isSample
             ? "An estimate from photos and answers. This sample shows an illustrative result."
-            : "An estimate from your photos and answers. If your lighting was off, you can make it again with new photos."}
+            : "An estimate from your photos and answers. If your photos were too dark or blurry, you can remake your report once, free, with new photos."}
         </p>
         {createdAt && (
           <p className="mt-1 text-[15px] text-taupe">

@@ -10,6 +10,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { OutfitPhotoPicker } from "@/components/OutfitPhotoPicker";
 import { PlanPrice, SaleNote } from "@/components/PlanPrice";
 import { DiscountCodeBox, type AppliedCode } from "@/components/DiscountCodeBox";
+import { PlanPromise } from "@/components/PlanPromise";
 import { RESULT_KEY } from "@/components/Quiz";
 import { getArchetype, QUESTIONS, type Archetype } from "@/lib/archetypes";
 import { loadFaceMapper, makeTryOnData } from "@/lib/face-map";
@@ -343,6 +344,7 @@ export function CreateReport() {
               })}
             </div>
           </fieldset>
+          <PlanPromise className="mt-4" />
           <label className="mt-8 flex min-h-[48px] cursor-pointer items-start gap-3 rounded-card border border-line p-4 text-[16px]">
             <input
               type="checkbox"
@@ -499,6 +501,7 @@ export function CreateReport() {
                 "Bare skin or very light makeup.",
                 "No filters or beauty mode.",
                 "Hair away from your face, looking straight at the camera.",
+                "Take off headphones, glasses, hats and hair clips.",
               ].map((t, i) => (
                 <li key={t} className="grid grid-cols-[28px_1fr]">
                   <span className="font-serif text-[18px] leading-[1.4] text-gold-deep" aria-hidden="true">{i + 1}</span>

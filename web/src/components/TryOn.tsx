@@ -62,7 +62,7 @@ function TryOnPrint({ report, data, glam }: TryOnProps) {
               )}
             </div>
             <Steps report={report} i={i} />
-            {after && <CloseUps report={report} data={data} after={after} i={0} />}
+            {after && <CloseUps report={report} data={data} after={after} i={i} />}
           </div>
         );
       })}
@@ -189,6 +189,17 @@ function CloseUps({ report, data, after, i }: { report: Report; data: TryOnData;
     liner === "none"
       ? "A tightline at the lash roots makes your lashes look fuller without any visible liner."
       : keys && EYE_WHY[keys.eyeShape];
+  // How each look wears the same lip and cheek colour, from soft (Look 1) to strong (Look 3).
+  const lipHow = [
+    "Tapped on with a fingertip for a soft, sheer stain.",
+    "Lined, then filled in with a brush, for a polished edge that lasts the day.",
+    "Full colour with a crisp, defined edge, made for evening.",
+  ][Math.min(i, 2)];
+  const cheekHow = [
+    "Sheer, tapped high on the cheeks so it looks like your own flush.",
+    "Built up a little and swept up toward the temples for more lift.",
+    "Deeper, with soft sculpting underneath, so your face holds its shape in evening light.",
+  ][Math.min(i, 2)];
   const parts: [string, string, Box, string | undefined][] = [
     [
       "Your eyes",
@@ -200,15 +211,15 @@ function CloseUps({ report, data, after, i }: { report: Report; data: TryOnData;
       "Your lips",
       `${statement ? "A statement lip" : "An everyday lip"} in ${lip.name.toLowerCase()}`,
       boxes.lips,
-      [keys && LIP_WHY[keys.lips], statement && smoky && /blot/i.test(steps)
+      [lipHow, keys && LIP_WHY[keys.lips], statement && smoky && /blot/i.test(steps)
         ? "Blotted, a bold lip has soft edges, so it sits beside a smoky eye without the two competing."
         : undefined].filter(Boolean).join(" ") || undefined,
     ],
     [
       "Your cheeks",
-      `${blush ? blush.replace(/ blush$/, "") + " blush" : "A soft flush"}${look.chart.contour ? " and contour" : ""}`,
+      `${blush ? blush.replace(/ blush$/, "").replace(/^./, (c) => c.toUpperCase()) + " blush" : "A soft flush"}${look.chart.contour ? " and contour" : ""}`,
       boxes.cheek,
-      keys && CONTRAST_WHY[keys.contrast],
+      [cheekHow, keys && CONTRAST_WHY[keys.contrast]].filter(Boolean).join(" "),
     ],
   ];
   return (

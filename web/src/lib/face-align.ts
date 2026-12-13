@@ -159,6 +159,14 @@ function pixelsOf(img: HTMLImageElement): Pixels {
   return { data: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height };
 }
 
+/** A position folded back inside 0…max, like a mirror at each edge. */
+function mirror(v: number, max: number) {
+  if (max <= 0) return 0;
+  const p = 2 * max;
+  const m = ((v % p) + p) % p;
+  return m > max ? p - m : m;
+}
+
 /** One channel, blurred with three box passes (close to a gaussian). */
 function blur(a: Float32Array, W: number, H: number, r: number): Float32Array {
   const n = 2 * r + 1;
@@ -565,11 +573,14 @@ export async function alignToHerFace(makeover: string, herPoints: number[], herP
       const a = j * gw + i;
       const sx = (gx[a] * (1 - tx) + gx[a + 1] * tx) * (1 - ty) + (gx[a + gw] * (1 - tx) + gx[a + gw + 1] * tx) * ty;
       const sy = (gy[a] * (1 - tx) + gy[a + 1] * tx) * (1 - ty) + (gy[a + gw] * (1 - tx) + gy[a + gw + 1] * tx) * ty;
-      // Bilinear sample from the makeover.
-      const x0 = Math.max(0, Math.min(W - 2, Math.floor(sx)));
-      const y0 = Math.max(0, Math.min(H - 2, Math.floor(sy)));
-      const fx = Math.max(0, Math.min(1, sx - x0));
-      const fy = Math.max(0, Math.min(1, sy - y0));
+      // Bilinear sample from the makeover. Past its edge (the top of her head, say), mirror the picture back
+      // in, so hair continues with its own texture instead of one row of pixels stretched into stripes.
+      const rx = mirror(sx, W - 1);
+      const ry = mirror(sy, H - 1);
+      const x0 = Math.max(0, Math.min(W - 2, Math.floor(rx)));
+      const y0 = Math.max(0, Math.min(H - 2, Math.floor(ry)));
+      const fx = Math.max(0, Math.min(1, rx - x0));
+      const fy = Math.max(0, Math.min(1, ry - y0));
       const p = (y0 * W + x0) * 4;
       const q = p + W * 4;
       const d = (y * OW + x) * 4;
