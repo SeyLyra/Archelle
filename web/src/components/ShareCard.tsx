@@ -2,13 +2,13 @@
 
 import { useRef, useState } from "react";
 import type { Archetype } from "@/lib/archetypes";
-import { luminance } from "@/components/ArchetypeCard";
+import { ArchetypeCard, luminance } from "@/components/ArchetypeCard";
 
 /**
  * "Share my archetype": a 1080×1920 story image (DESIGN.md 6.6). On phones it opens the share sheet;
  * elsewhere it downloads the picture.
  */
-export function ShareCard({ archetype: a }: { archetype: Archetype }) {
+export function ShareCard({ archetype: a, art = null }: { archetype: Archetype; art?: string | null }) {
   const ref = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"idle" | "making" | "error">("idle");
   const sorted = [...a.palette].sort((x, y) => luminance(y) - luminance(x));
@@ -51,19 +51,14 @@ export function ShareCard({ archetype: a }: { archetype: Archetype }) {
         <div className="origin-top-left scale-50">
           <div
             ref={ref}
-            className="flex h-[640px] w-[360px] flex-col items-center justify-between px-8 py-14 text-center"
+            className="flex h-[640px] w-[360px] flex-col items-center justify-between px-8 py-12 text-center"
             style={{ background: `linear-gradient(180deg, ${light} 0%, ${far} 100%)`, color: ink }}
           >
             <p className="label-caps" style={{ color: ink, opacity: 0.8 }}>My beauty archetype</p>
-            <div>
-              <p className="font-serif text-[54px] font-medium leading-[0.95]">{a.title}</p>
-              <p className="mt-3 font-serif text-[24px] italic">{a.name}</p>
-              <p className="mx-auto mt-5 max-w-[24ch] text-[15px] leading-snug" style={{ opacity: 0.85 }}>{a.tagline}</p>
-              <div className="mt-8 flex justify-center gap-4">
-                {a.palette.map((hex) => (
-                  <span key={hex} className="block size-12 rounded-full" style={{ backgroundColor: hex, boxShadow: "0 0 0 2px rgba(250,247,242,0.9)" }} />
-                ))}
-              </div>
+            <div className="flex flex-col items-center">
+              <ArchetypeCard archetype={a} art={art} sizes="230px" priority className="w-[230px]" />
+              <p className="mt-6 font-serif text-[40px] font-medium leading-[0.95]">{a.title}</p>
+              <p className="mt-2 font-serif text-[20px] italic">{a.name}</p>
             </div>
             <div>
               <p className="font-serif text-[22px]">Archelle</p>
