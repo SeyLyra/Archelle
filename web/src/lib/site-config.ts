@@ -16,6 +16,8 @@ export type SiteConfig = {
   links: Links;
   /** A discount code offered on the last page of paid reports, for her next report. */
   comeback: { code: string; text: string } | null;
+  /** Where shoppers can write to us (Terms, Privacy and Refunds pages). */
+  contactEmail: string | null;
 };
 
 /** Used when no database is connected: the prices in plans.ts and the optional env settings. */
@@ -31,6 +33,7 @@ export function defaultConfig(): SiteConfig {
     saleEndsAt: Number.isFinite(ends) ? ends : null,
     links: linksFromEnv(),
     comeback: null,
+    contactEmail: process.env.CONTACT_EMAIL?.trim() || null,
   };
 }
 

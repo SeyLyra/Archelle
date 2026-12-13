@@ -28,6 +28,7 @@ async function load(): Promise<SiteConfig> {
       base.saleLabel = settings.saleLabel;
       base.saleStartsAt = settings.saleStartsAt?.getTime() ?? null;
       base.saleEndsAt = settings.saleEndsAt?.getTime() ?? null;
+      if (settings.contactEmail) base.contactEmail = settings.contactEmail;
     }
     if (settings || links.length) {
       const out: Links = {};

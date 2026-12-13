@@ -9,6 +9,7 @@ const NAV = [
   { href: "/admin/pricing", label: "Prices & sale" },
   { href: "/admin/discounts", label: "Discount codes" },
   { href: "/admin/links", label: "Shop links" },
+  { href: "/admin/settings", label: "Settings" },
 ];
 
 export default async function Panel({ children }: { children: React.ReactNode }) {

@@ -1,14 +1,11 @@
 import type { ReactNode } from "react";
+import { getSiteConfig } from "@/lib/site-config-server";
 import { SiteFooter } from "./SiteFooter";
 import { Wordmark } from "./Wordmark";
 
-/** Where people can reach us. Set CONTACT_EMAIL in Vercel before launch. */
-export function contactEmail() {
-  return process.env.CONTACT_EMAIL?.trim() || null;
-}
-
-export function ContactLine() {
-  const email = contactEmail();
+/** Where people can reach us: set in /admin → Settings, or CONTACT_EMAIL in Vercel. */
+export async function ContactLine() {
+  const email = (await getSiteConfig()).contactEmail;
   return email ? (
     <a href={`mailto:${email}`} className="underline decoration-gold underline-offset-4">
       {email}

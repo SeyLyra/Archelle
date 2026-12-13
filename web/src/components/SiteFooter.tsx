@@ -13,6 +13,9 @@ export function SiteFooter() {
           <Link href="/terms" className="inline-flex min-h-[44px] items-center hover:text-espresso">
             Terms
           </Link>
+          <Link href="/refunds" className="inline-flex min-h-[44px] items-center hover:text-espresso">
+            Refunds
+          </Link>
           <p>© {new Date().getFullYear()} Archelle</p>
         </nav>
       </div>

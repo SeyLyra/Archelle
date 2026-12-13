@@ -47,6 +47,9 @@ prompt.
     count a code's use only when the payment goes through.
   - Keep the promise on the plan cards: one free remake per paid report (new photos, same plan) when the
     first photos were too dark or blurry.
+  - Match the Refunds page: at checkout, EU/UK buyers tick "I agree my report starts now, so the 14-day
+    cancellation right ends once it is made". Use a Merchant of Record (Lemon Squeezy first, Paddle
+    second) so it handles VAT/GST, receipts and refunds worldwide.
 - Email a link to the report.
 - A share card for the result.
 - An optional height question (petite, average, tall) for the outfit advice.

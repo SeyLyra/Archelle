@@ -64,7 +64,11 @@ export default function TermsPage() {
 
       <h2>Paid reports</h2>
       <p>
-        If you buy a report, the price and what is included will be shown before you pay, together with how refunds work.
+        If you buy a report, the price and what is included are shown before you pay. Our{" "}
+        <Link href="/refunds" className="underline decoration-gold underline-offset-4">
+          Refunds
+        </Link>{" "}
+        page explains the free remake and when you can get your money back.
       </p>
 
       <h2>Our content</h2>

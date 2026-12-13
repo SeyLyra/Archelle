@@ -28,6 +28,7 @@ model Settings {
   saleLabel    String    @default("Launch price")
   saleStartsAt DateTime?
   saleEndsAt   DateTime?
+  contactEmail String? // shown on the Terms, Privacy and Refunds pages; empty: CONTACT_EMAIL from the env
   updatedAt    DateTime  @updatedAt
 }
 

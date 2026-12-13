@@ -109,6 +109,32 @@ export async function saveSale(form: FormData) {
   redirect("/admin/pricing?saved=sale#sale");
 }
 
+// ── Site settings ─────────────────────────────────────────────────────────
+
+const EmailField = z.union([z.literal(""), z.string().trim().toLowerCase().email().max(120)]);
+
+export async function saveContact(form: FormData) {
+  await guard();
+  const v = EmailField.safeParse(str(form, "contactEmail").trim());
+  if (!v.success) redirect("/admin/settings?error=email#contact");
+  const contactEmail = v.data || null;
+  // The first save of settings also stores today's sale, so the sale doesn't change by saving an email.
+  const c = await getSiteConfig();
+  await db().settings.upsert({
+    where: { id: 1 },
+    create: {
+      id: 1,
+      contactEmail,
+      saleLabel: c.saleLabel,
+      saleStartsAt: c.saleStartsAt ? new Date(c.saleStartsAt) : null,
+      saleEndsAt: c.saleEndsAt ? new Date(c.saleEndsAt) : null,
+    },
+    update: { contactEmail },
+  });
+  refreshSiteConfig();
+  redirect("/admin/settings?saved=1#contact");
+}
+
 // ── Discount codes ────────────────────────────────────────────────────────
 
 const optInt = (min: number, max: number) => z.union([z.literal("").transform(() => null), z.coerce.number().int().min(min).max(max)]);
