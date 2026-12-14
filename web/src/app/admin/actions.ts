@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { SHOP_KEYS, TIER_LABEL } from "@/lib/affiliate";
-import { endAdminSession, passwordMatches, requireAdmin, startAdminSession } from "@/lib/admin-auth";
+import { adminLogin, credentialsMatch, endAdminSession, requireAdmin, startAdminSession, visitorTag } from "@/lib/admin-auth";
+import { checkTotp, cleanTotpSecret } from "@/lib/totp";
 import { db, hasDb } from "@/lib/db";
 import { PLAN_KEYS, type PlanKey } from "@/lib/plans";
 import { SEASON_KEYS } from "@/lib/report-library";
@@ -13,26 +14,65 @@ import { cleanCode } from "@/lib/discount";
 const text = (max: number) => z.string().trim().min(1).max(max);
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 
-// After 10 wrong passwords in 15 minutes, sign-in pauses for everyone until the window passes.
-const FAIL_LIMIT = 10;
+// Wrong sign-ins are counted per visitor (by a one-way tag of their network address):
+// 5 wrong tries in 15 minutes pauses sign-in for that visitor only, so a stranger can't lock you out.
+// If the whole site sees lots of wrong tries, every try gets slower too.
+const FAIL_LIMIT = 5;
+const BUSY_LIMIT = 50;
 const FAIL_WINDOW_MS = 15 * 60_000;
+const memoryFails: { tag: string; at: number }[] = [];
 
-async function recentFailures() {
-  if (!hasDb) return 0;
-  return db()
-    .usageEvent.count({ where: { kind: "admin_fail", createdAt: { gte: new Date(Date.now() - FAIL_WINDOW_MS) } } })
-    .catch(() => 0);
+async function failures(tag: string) {
+  const since = Date.now() - FAIL_WINDOW_MS;
+  if (!hasDb) {
+    const recent = memoryFails.filter((f) => f.at >= since);
+    memoryFails.splice(0, memoryFails.length, ...recent);
+    return { mine: recent.filter((f) => f.tag === tag).length, all: recent.length };
+  }
+  const where = { createdAt: { gte: new Date(since) } };
+  const [mine, all] = await Promise.all([
+    db().usageEvent.count({ where: { ...where, kind: `admin_fail:${tag}` } }),
+    db().usageEvent.count({ where: { ...where, kind: { startsWith: "admin_fail" } } }),
+  ]).catch(() => [0, 0]);
+  return { mine, all };
+}
+
+async function codeAlreadyUsed(step: number) {
+  if (!hasDb) return false;
+  const kind = `admin_code:${step}`;
+  const seen = await db().usageEvent.findFirst({ where: { kind } }).catch(() => null);
+  if (seen) return true;
+  await db().usageEvent.create({ data: { kind } }).catch(() => {});
+  return false;
 }
 
 export async function login(form: FormData) {
-  if ((await recentFailures()) >= FAIL_LIMIT) redirect("/admin/login?error=locked");
-  if (!passwordMatches(str(form, "password"))) {
-    if (hasDb) await db().usageEvent.create({ data: { kind: "admin_fail" } }).catch(() => {});
-    await new Promise((r) => setTimeout(r, 1000)); // slows down guessing
-    redirect("/admin/login?error=1");
+  const a = adminLogin();
+  if (!a) redirect("/admin/login");
+  const tag = await visitorTag();
+  const { mine, all } = await failures(tag);
+  if (mine >= FAIL_LIMIT) redirect("/admin/login?error=locked");
+
+  // Check everything before answering, so a wrong try never says which part was wrong.
+  const okLogin = credentialsMatch(str(form, "email"), str(form, "password"));
+  const step = a.totp ? checkTotp(a.totp, str(form, "code")) : 0;
+  const okCode = step !== null && (!a.totp || !(okLogin && (await codeAlreadyUsed(step))));
+
+  if (!okLogin || !okCode) {
+    if (hasDb) await db().usageEvent.create({ data: { kind: `admin_fail:${tag}` } }).catch(() => {});
+    else memoryFails.push({ tag, at: Date.now() });
+    await new Promise((r) => setTimeout(r, all >= BUSY_LIMIT ? 4000 : 1000)); // slows down guessing
+    redirect(mine + 1 >= FAIL_LIMIT ? "/admin/login?error=locked" : "/admin/login?error=1");
   }
   await startAdminSession();
   redirect("/admin");
+}
+
+/** Settings → Two-step sign-in: checks a code from the app against the new secret before you save it. */
+export async function testTotp(_prev: { ok: boolean | null }, form: FormData): Promise<{ ok: boolean | null }> {
+  await requireAdmin();
+  const secret = cleanTotpSecret(str(form, "secret"));
+  return { ok: Boolean(secret && checkTotp(secret, str(form, "code")) !== null) };
 }
 
 export async function logout() {

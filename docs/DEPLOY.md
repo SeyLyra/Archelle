@@ -59,6 +59,7 @@ if you like). After changing any of them, **redeploy** (Deployments → ⋯ → 
 |---|---|---|
 | `OPENROUTER_API_KEY` | Your OpenRouter key 🔑 | openrouter.ai → Keys. Add some credit first. |
 | `DATABASE_URL` | Your database address 🔑 | Added for you in step 2 |
+| `ADMIN_EMAIL` | The email you'll sign in to the admin with | Your own email (it is never shown on the site) |
 | `ADMIN_PASSWORD` | A long password, **at least 12 characters** (16+ is better) 🔑 | Make one up; keep it in a password manager |
 | `SITE_URL` | Your real address, e.g. `https://archelle.com` (no `/` at the end) | Your domain (step 5). Until then, your `….vercel.app` address |
 
@@ -107,15 +108,19 @@ From now on, **every push to the `main` branch on GitHub deploys the site automa
 
 ## Step 7. Set up the admin
 
-Go to **`yoursite.com/admin`** and sign in with your `ADMIN_PASSWORD`.
+Go to **`yoursite.com/admin`** and sign in with your `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 
-1. **Settings → Setup check.** Every line should show ✓. A ✗ tells you exactly which setting is missing.
-2. **Settings → Contact email.** Add your support email and Save.
-3. **Prices & sale.** Check the two plans' names, prices and "What's included". Start a sale if you want
+1. **Settings → Two-step sign-in (do this first!).** Scan the QR code with an authenticator app on your phone
+   (Google Authenticator, Microsoft Authenticator, 1Password or Authy), type a code to check it works, then add
+   `ADMIN_TOTP_SECRET` with the key shown there in Vercel → Environment Variables and redeploy. From then on,
+   sign-in asks for the 6-digit code from your phone too. 🔑
+2. **Settings → Setup check.** Every line should show ✓. A ✗ tells you exactly which setting is missing.
+3. **Settings → Contact email.** Add your support email and Save.
+4. **Prices & sale.** Check the two plans' names, prices and "What's included". Start a sale if you want
    one (name, start, end, sale prices). It shows to everyone at the same moment.
-4. **Discount codes** (optional). Make codes like `WELCOME10`. Tick **"Offer it to returning customers"** on
+5. **Discount codes** (optional). Make codes like `WELCOME10`. Tick **"Offer it to returning customers"** on
    one code to show it on the last page of every report.
-5. **Shop links** (optional). Add real product links for the shade list: pick the row, season, price level
+6. **Shop links** (optional). Add real product links for the shade list: pick the row, season, price level
    (Drugstore / Mid-range / High-end) and market. Clicks are counted on the Overview.
 
 ### What the admin pages do
@@ -126,13 +131,18 @@ Go to **`yoursite.com/admin`** and sign in with your `ADMIN_PASSWORD`.
 | **Prices & sale** | Plan names, prices, what's included; start, schedule or end a sale |
 | **Discount codes** | Make, edit, switch off or delete codes; % or $ off; one plan or both; start/end dates; max uses; returning-customer code |
 | **Shop links** | Product links per shade row, season, price level and market; turn links on or off; see clicks |
-| **Settings** | Setup check; contact email |
+| **Settings** | Setup check; two-step sign-in; contact email |
 
 ### Admin safety
 
 - Sign-in lasts 7 days on that browser. **Sign out** on shared computers.
-- After **10 wrong passwords in 15 minutes**, sign-in pauses for 15 minutes.
-- **Changing `ADMIN_PASSWORD`** (and redeploying) signs out every open admin session.
+- Sign-in needs your email, your password and (once you turn it on) the 6-digit code from your phone.
+- After **5 wrong tries in 15 minutes from one device or network**, sign-in pauses there for 15 minutes.
+  It only pauses for that visitor, so a stranger guessing can't lock *you* out.
+- A wrong try never says which part was wrong, and each 6-digit code works only once.
+- **Changing `ADMIN_EMAIL`, `ADMIN_PASSWORD` or `ADMIN_TOTP_SECRET`** (and redeploying) signs out every open admin session.
+- **Lost your phone?** Remove `ADMIN_TOTP_SECRET` on your host and redeploy, sign in with email and password,
+  then set two-step up again on your new phone.
 - The admin is hidden from Google.
 
 ## Step 8. Test it yourself (before telling anyone)
@@ -181,7 +191,7 @@ Payments are not switched on yet. The plan (see `docs/ideas-for-later.md`):
 | What you see | What to do |
 |---|---|
 | Build fails with "Database setup failed" | `DATABASE_URL` is wrong or the database is asleep. Check it in Vercel → Storage, then redeploy. |
-| `/admin` says "Admin is switched off" | `ADMIN_PASSWORD` is missing or shorter than 12 characters. Fix it and redeploy. |
+| `/admin` says "Admin is switched off" | `ADMIN_EMAIL` is missing, or `ADMIN_PASSWORD` is missing or shorter than 12 characters. Fix it and redeploy. |
 | Admin says "No database" | `DATABASE_URL` isn't set for Production. Add it and redeploy. |
 | Making a report says the service isn't set up | `OPENROUTER_API_KEY` is missing, wrong, or the OpenRouter account has no credit. |
 | "Email isn't switched on yet" | `RESEND_API_KEY` or `EMAIL_FROM` is missing, or the domain isn't verified in Resend. |

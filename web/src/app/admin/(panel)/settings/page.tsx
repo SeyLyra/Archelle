@@ -1,6 +1,9 @@
 import { saveContact } from "@/app/admin/actions";
 import { Card, NoDatabase, Notice, field, labelCls, primaryBtn } from "@/components/admin/ui";
-import { requireAdmin } from "@/lib/admin-auth";
+import QRCode from "qrcode";
+import { TotpSetup } from "@/components/admin/TotpSetup";
+import { adminLogin, requireAdmin, totpSecretBroken } from "@/lib/admin-auth";
+import { newTotpSecret, otpauthUrl } from "@/lib/totp";
 import { hasDb } from "@/lib/db";
 import { getSiteConfig } from "@/lib/site-config-server";
 
@@ -14,7 +17,14 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const c = await getSiteConfig();
   const env = (k: string) => Boolean(process.env[k]?.trim());
   const site = process.env.SITE_URL?.trim() ?? "";
+  const admin = adminLogin();
+  const twoStep = Boolean(admin?.totp);
+  const setupSecret = twoStep ? null : newTotpSecret();
+  const qrSvg = setupSecret
+    ? await QRCode.toString(otpauthUrl(setupSecret, admin?.email ?? "admin"), { type: "svg", margin: 1, color: { dark: "#2B2420", light: "#FFFFFF" } })
+    : "";
   const checks = [
+    { label: "Two-step sign-in (ADMIN_TOTP_SECRET)", ok: twoStep, yes: "Sign-in asks for a code from your authenticator app.", no: totpSecretBroken() ? "ADMIN_TOTP_SECRET is set but isn't a valid key, so it's off. Copy the key again from below." : "Strongly recommended: set it up below." },
     { label: "AI (OPENROUTER_API_KEY)", ok: env("OPENROUTER_API_KEY"), yes: "Photo readings and AI pictures are on.", no: "Reports can't be made until this is set." },
     { label: "Database (DATABASE_URL)", ok: hasDb, yes: "Prices, codes, links and report links are saved.", no: "The site uses built-in prices; report links and this admin can't save." },
     { label: "Site address (SITE_URL)", ok: site.startsWith("https://"), yes: `Links and Google use ${site}.`, no: "Set it to your real address, like https://yoursite.com." },
@@ -42,6 +52,20 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             </li>
           ))}
         </ul>
+      </Card>
+
+      <Card
+        id="two-step"
+        title="Two-step sign-in"
+        note="Even if someone learns your password, they can't get in without the 6-digit code on your phone."
+      >
+        {twoStep ? (
+          <p className="text-[15px]">
+            <span className="text-gold-deep">✓ On.</span> To turn it off or move to a new phone, remove ADMIN_TOTP_SECRET on your host and redeploy, then set it up again here.
+          </p>
+        ) : (
+          <TotpSetup secret={setupSecret!} qrSvg={qrSvg} />
+        )}
       </Card>
 
       <Card
