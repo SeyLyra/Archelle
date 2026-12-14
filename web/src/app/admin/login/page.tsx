@@ -20,7 +20,11 @@ export default async function AdminLogin({ searchParams }: { searchParams: Promi
           </Notice>
         ) : (
           <form action={login}>
-            {error && <Notice kind="error">That password didn&apos;t match. Please try again.</Notice>}
+            {error === "locked" ? (
+              <Notice kind="error">Too many wrong passwords. Sign-in is paused for 15 minutes to keep your admin safe.</Notice>
+            ) : (
+              error && <Notice kind="error">That password didn&apos;t match. Please try again.</Notice>
+            )}
             <label htmlFor="password" className={labelCls}>
               Password
             </label>

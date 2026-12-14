@@ -36,6 +36,14 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const { error } = await searchParams;
   const config = await getSiteConfig();
   const usage = hasDb ? await stats().catch(() => null) : null;
+  const reports = hasDb
+    ? await Promise.all([
+        ...WINDOWS.map((w) => db().report.count({ where: { createdAt: { gte: new Date(Date.now() - w.days * 864e5) } } })),
+        db().report.count(),
+        db().report.count({ where: { plan: "signature" } }),
+        db().report.aggregate({ _sum: { emailsSent: true } }),
+      ]).catch(() => null)
+    : null;
   const links = hasDb
     ? await db().affiliateLink.findMany({ orderBy: { clicks: "desc" }, take: 5, select: { id: true, label: true, clicks: true } }).catch(() => [])
     : [];
@@ -63,6 +71,24 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           )}
         </p>
       </Card>
+
+      {reports && (
+        <Card title="Reports" note="Reports saved with a private link. Deleted reports aren't counted.">
+          <dl className="grid grid-cols-2 gap-4 text-[15px] sm:grid-cols-3">
+            {[
+              ...WINDOWS.map((w, i) => [w.label, reports[i] as number] as const),
+              ["All time", reports[3] as number] as const,
+              ["Signature", reports[4] as number] as const,
+              ["Report links emailed", ((reports[5] as { _sum: { emailsSent: number | null } })._sum.emailsSent ?? 0)] as const,
+            ].map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-taupe">{k}</dt>
+                <dd className="mt-1 font-serif text-[28px] tabular-nums leading-none">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      )}
 
       {usage && (
         <Card title="AI use" note="Counted each time the AI reads photos or makes a picture. Cost is a rough estimate; your OpenRouter activity page has the exact amounts.">

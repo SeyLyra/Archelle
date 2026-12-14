@@ -13,8 +13,21 @@ import { cleanCode } from "@/lib/discount";
 const text = (max: number) => z.string().trim().min(1).max(max);
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 
+// After 10 wrong passwords in 15 minutes, sign-in pauses for everyone until the window passes.
+const FAIL_LIMIT = 10;
+const FAIL_WINDOW_MS = 15 * 60_000;
+
+async function recentFailures() {
+  if (!hasDb) return 0;
+  return db()
+    .usageEvent.count({ where: { kind: "admin_fail", createdAt: { gte: new Date(Date.now() - FAIL_WINDOW_MS) } } })
+    .catch(() => 0);
+}
+
 export async function login(form: FormData) {
+  if ((await recentFailures()) >= FAIL_LIMIT) redirect("/admin/login?error=locked");
   if (!passwordMatches(str(form, "password"))) {
+    if (hasDb) await db().usageEvent.create({ data: { kind: "admin_fail" } }).catch(() => {});
     await new Promise((r) => setTimeout(r, 1000)); // slows down guessing
     redirect("/admin/login?error=1");
   }
