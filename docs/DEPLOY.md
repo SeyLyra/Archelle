@@ -7,6 +7,7 @@ Do the steps in order; most take a few minutes.
 > your hosting settings (Vercel → Environment Variables).
 
 > Prefer your own server instead of Vercel? See [`DOCKER.md`](DOCKER.md): one command runs the site and its database.
+> On a Hetzner server, follow [`HETZNER.md`](HETZNER.md) (with automatic updates from GitHub).
 
 ---
 

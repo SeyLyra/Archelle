@@ -1,0 +1,64 @@
+# CI/CD: every push to main is checked, then (if the checks pass) put live on your Hetzner server.
+# Setup: docs/HETZNER.md, "Automatic updates (CI/CD)". Until the three HETZNER_* secrets are added,
+# only the checks run.
+name: Check and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check (types, lint, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Types
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npx eslint src scripts
+      - name: Build
+        run: npm run build
+        env:
+          SITE_URL: https://www.archelle.beauty
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  deploy:
+    name: Deploy to Hetzner
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      HOST: ${{ secrets.HETZNER_HOST }}
+    steps:
+      - name: Skip until the server secrets are added
+        if: env.HOST == ''
+        run: echo "No HETZNER_HOST secret yet, so nothing was deployed. See docs/HETZNER.md."
+      - name: Update the server
+        if: env.HOST != ''
+        env:
+          SSH_KEY: ${{ secrets.HETZNER_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.HETZNER_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # The server only lets this key run the deploy script (see docs/HETZNER.md).
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes "root@$HOST" deploy
