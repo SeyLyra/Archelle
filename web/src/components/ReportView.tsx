@@ -12,6 +12,8 @@ import { PdfCapture } from "@/components/PdfCapture";
 import { QuickCard } from "@/components/QuickCard";
 import { FirstTen } from "@/components/FirstTen";
 import { EmailReport } from "@/components/EmailReport";
+import { LookGuide } from "@/components/LookGuide";
+import { ProductPalette } from "@/components/ProductPalette";
 import { FRAMES_AND_EARRINGS } from "@/lib/report-library";
 import { Wallpaper } from "@/components/Wallpaper";
 import { EmailSummary } from "@/components/EmailSummary";
@@ -25,7 +27,7 @@ import { getArchetype } from "@/lib/archetypes";
 import { AFFILIATE_NOTE, MARKET_LABEL, TIER_LABEL } from "@/lib/affiliate";
 import { FoundationTest } from "@/components/FoundationTest";
 import { archetypeSeasonLines } from "@/lib/colour-advice";
-import { chartLegend, type Report, type Swatch } from "@/lib/report";
+import { type Report, type Swatch } from "@/lib/report";
 
 const ALL_SECTIONS = [
   ["undertone", "Your undertone"],
@@ -598,43 +600,25 @@ export function ReportView({
                 </p>
               )}
               <div
-                className={`mt-6 grid items-center gap-6 ${tryOn && ai ? "sm:grid-cols-[220px_1fr]" : ""}`}
+                className={`mt-6 grid items-start gap-6 ${tryOn && ai ? "sm:grid-cols-[280px_1fr]" : ""}`}
               >
                 {tryOn && ai && (
-                  <div className="mx-auto w-[240px] sm:w-[220px]">
+                  <div className="w-full">
                     <LookPhoto photo={tryOn.photo} look={look} reportId={ai.reportId} />
                   </div>
                 )}
-                <div>
-                  <p className="label-caps text-espresso">Where it goes</p>
-                  <ul className="mt-3 grid gap-1.5 text-[15px]">
-                    {chartLegend(look.chart).map(([zone, hex]) => (
-                      <li key={zone} className="flex items-center gap-2.5">
-                        <span
-                          className="size-3.5 shrink-0 rounded-full border border-espresso/10"
-                          style={swatchStyle(hex)}
-                          aria-hidden="true"
-                        />
-                        {zone}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <LookGuide
+                  look={look}
+                  contrast={report.contrast}
+                  photo={tryOn && ai ? tryOn.photo : undefined}
+                  points={tryOn && ai ? tryOn.points : undefined}
+                  reportId={tryOn && ai ? ai.reportId : undefined}
+                  sample={report.isSample}
+                />
               </div>
-              <ul
-                className="mt-6 flex flex-wrap gap-x-5 gap-y-3"
-                aria-label="Key shades"
-              >
-                {look.shades.map((s) => (
-                  <li
-                    key={s.name}
-                    className="flex items-center gap-2 text-[14px]"
-                  >
-                    <Dot swatch={s} size="size-7" />
-                    {s.name}
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-8 border-t border-line pt-6">
+                <ProductPalette look={look} sample={report.isSample} />
+              </div>
               <ol className="mt-6 grid gap-3 border-t border-line pt-6">
                 {look.steps.map((step, k) => (
                   <li key={k} className="grid grid-cols-[28px_1fr] text-[16px]">
