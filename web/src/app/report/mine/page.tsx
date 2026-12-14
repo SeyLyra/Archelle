@@ -4,7 +4,7 @@ import { Wordmark } from "@/components/Wordmark";
 import { SiteFooter } from "@/components/SiteFooter";
 
 export const metadata = {
-  title: "Your report · Archelle",
+  title: "Your report",
   robots: { index: false },
 };
 

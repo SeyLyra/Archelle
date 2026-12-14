@@ -1,3 +1,6 @@
+import { JsonLd } from "@/components/JsonLd";
+import { siteUrl } from "@/lib/site-url";
+import { pageMeta } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,7 +19,13 @@ export function generateStaticParams(): Params[] {
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const a = getArchetype((await params).slug);
-  return a ? { title: `${a.title} · ${a.name} · Archelle`, description: a.tagline } : {};
+  if (!a) return {};
+  return pageMeta({
+    title: `${a.title}: the ${a.name} beauty archetype`,
+    description: `${a.tagline} ${a.vibe} Makeup, hair and the signature lip for ${a.title}, and a free quiz to find your own archetype.`,
+    path: `/result/${a.slug}`,
+    image: { url: `/og/${a.slug}.jpg`, alt: `${a.title} archetype card: ${a.name}` },
+  });
 }
 
 export default async function ResultPage({ params }: { params: Promise<Params> }) {
@@ -32,6 +41,15 @@ export default async function ResultPage({ params }: { params: Promise<Params> }
 
   return (
     <>
+      <JsonLd data={{
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Archelle", item: siteUrl() },
+          { "@type": "ListItem", position: 2, name: "The 12 archetypes", item: `${siteUrl()}/archetypes` },
+          { "@type": "ListItem", position: 3, name: a.title, item: `${siteUrl()}/result/${a.slug}` },
+        ],
+      }} />
       <header className="mx-auto flex h-16 max-w-[1200px] items-center px-6 sm:px-12">
         <Wordmark />
       </header>

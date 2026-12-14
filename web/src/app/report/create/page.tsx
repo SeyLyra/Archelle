@@ -3,7 +3,7 @@ import { CreateReport } from "@/components/CreateReport";
 import { Wordmark } from "@/components/Wordmark";
 
 export const metadata = {
-  title: "Create your report · Archelle",
+  title: "Create your report",
   description: "Read your undertone, colour season and face shape from a selfie.",
   robots: { index: false },
 };

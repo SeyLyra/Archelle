@@ -1,12 +1,10 @@
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { ContactLine, LegalPage } from "@/components/LegalPage";
 
 // Plain-English draft. Have a lawyer check it for the countries you sell in before launch.
 
-export const metadata = {
-  title: "Privacy · Archelle",
-  description: "How Archelle handles your photos and answers.",
-};
+export const metadata = pageMeta({ title: "Privacy", description: "How Archelle handles your photos and answers.", path: "/privacy" });
 
 export default function PrivacyPage() {
   return (

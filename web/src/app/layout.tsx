@@ -7,11 +7,12 @@ import "./globals.css";
 import { PreviewCode } from "@/components/PreviewCode";
 import { SiteConfigProvider } from "@/components/SiteConfig";
 import { getSiteConfig } from "@/lib/site-config-server";
+import { siteUrl } from "@/lib/site-url";
 
 export const metadata: Metadata = {
-  title: "Archelle · Discover your beauty archetype",
-  description:
-    "12 archetypes. 10 questions. The look you were born for. A two-minute quiz, free.",
+  metadataBase: new URL(siteUrl()),
+  title: { default: "Archelle · Discover your beauty archetype", template: "%s · Archelle" },
+  applicationName: "Archelle",
 };
 
 export const viewport: Viewport = {

@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { artFor } from "@/components/ArchetypeArt";
 import { ReportView } from "@/components/ReportView";
@@ -5,10 +6,12 @@ import { Wordmark } from "@/components/Wordmark";
 import { SAMPLE_REPORT } from "@/lib/report";
 import { SiteFooter } from "@/components/SiteFooter";
 
-export const metadata = {
-  title: "Sample report · Archelle",
-  description: "An example of the personal Archelle Report.",
-};
+export const metadata = pageMeta({
+  title: "Sample report: personal colour analysis and makeup guide",
+  description:
+    "See a full example of the personal Archelle report: undertone, seasonal colour palette, face shape, three makeup looks, hair, outfits and a shade list.",
+  path: "/report/sample",
+});
 
 export default function SampleReportPage() {
   return (

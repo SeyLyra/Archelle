@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 // Private: never in search results, and the link isn't passed on to other sites.
 export const metadata = {
-  title: "Your report · Archelle",
+  title: "Your report",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

@@ -1,3 +1,6 @@
+import { pageMeta } from "@/lib/seo";
+import { JsonLd } from "@/components/JsonLd";
+import { siteUrl } from "@/lib/site-url";
 import { BeginButton } from "@/components/BeginButton";
 import { ExampleResult } from "@/components/ExampleResult";
 import { HeroDeck } from "@/components/HeroDeck";
@@ -22,9 +25,24 @@ const STEPS = [
   },
 ];
 
+export const metadata = pageMeta({
+  title: "Archelle · Discover your beauty archetype",
+  absoluteTitle: true,
+  description:
+    "Free beauty archetype quiz: 12 archetypes, 10 questions, two minutes. Then a personal report from your selfie with your undertone, colour season, face shape, makeup looks and outfit colours.",
+  path: "/",
+});
+
 export default function Home() {
   return (
     <>
+      <JsonLd data={{
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "WebSite", "@id": `${siteUrl()}/#website`, url: siteUrl(), name: "Archelle", inLanguage: "en" },
+          { "@type": "Organization", "@id": `${siteUrl()}/#org`, url: siteUrl(), name: "Archelle", logo: `${siteUrl()}/apple-icon.png` },
+        ],
+      }} />
       <header className="mx-auto flex h-16 max-w-[1200px] items-center px-6 sm:px-12">
         <Wordmark />
       </header>

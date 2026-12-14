@@ -1,17 +1,28 @@
+import { JsonLd } from "@/components/JsonLd";
+import { siteUrl } from "@/lib/site-url";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { BeginButton } from "@/components/BeginButton";
 import { ArchetypeArt } from "@/components/ArchetypeArt";
 import { Wordmark } from "@/components/Wordmark";
 import { ARCHETYPES } from "@/lib/archetypes";
 
-export const metadata = {
-  title: "The 12 archetypes · Archelle",
-  description: "Twelve beauty archetypes, from The Dreamer to The Witch. Which one are you?",
-};
+export const metadata = pageMeta({
+  title: "The 12 beauty archetypes",
+  description:
+    "Meet all twelve beauty archetypes, from soft and romantic to bold and edgy: each with its own makeup, hair, signature lip and colours. Which one are you?",
+  path: "/archetypes",
+});
 
 export default function ArchetypesPage() {
   return (
     <>
+      <JsonLd data={{
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: "The 12 beauty archetypes",
+        itemListElement: ARCHETYPES.map((a, i) => ({ "@type": "ListItem", position: i + 1, name: `${a.title} (${a.name})`, url: `${siteUrl()}/result/${a.slug}` })),
+      }} />
       <header className="mx-auto flex h-16 max-w-[1200px] items-center px-6 sm:px-12">
         <Wordmark />
       </header>

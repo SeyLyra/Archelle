@@ -1,12 +1,10 @@
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { ContactLine, LegalPage } from "@/components/LegalPage";
 
 // Plain-English draft. Have a lawyer check it for the countries you sell in before launch.
 
-export const metadata = {
-  title: "Refunds · Archelle",
-  description: "The free remake, and when you can get your money back.",
-};
+export const metadata = pageMeta({ title: "Refunds", description: "The free remake, and when you can get your money back.", path: "/refunds" });
 
 export default function RefundsPage() {
   return (

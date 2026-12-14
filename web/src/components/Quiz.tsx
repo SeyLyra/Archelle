@@ -128,9 +128,7 @@ export function Quiz() {
     buttons[next]?.focus();
   }
 
-  if (!ready) {
-    return <div className="min-h-svh" aria-busy="true" />;
-  }
+  // Before saved progress is read, show question 1: visitors (and search engines) see the quiz at once.
 
   if (phase === "reading") {
     return (

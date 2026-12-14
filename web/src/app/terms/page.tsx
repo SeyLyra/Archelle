@@ -1,12 +1,10 @@
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { ContactLine, LegalPage } from "@/components/LegalPage";
 
 // Plain-English draft. Have a lawyer check it for the countries you sell in before launch.
 
-export const metadata = {
-  title: "Terms · Archelle",
-  description: "The terms for using Archelle.",
-};
+export const metadata = pageMeta({ title: "Terms", description: "The terms for using Archelle.", path: "/terms" });
 
 export default function TermsPage() {
   return (
