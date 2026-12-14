@@ -1,0 +1,51 @@
+# Caddy: HTTPS for Archelle. It gets and renews free certificates by itself.
+# Started by:  docker compose --profile https up -d     (see docs/DOCKER.md)
+#
+#   https://www.archelle.beauty    the shop
+#   https://archelle.beauty        sends visitors on to www
+#   https://admin.archelle.beauty  your admin
+#
+# http:// addresses are sent to https:// automatically.
+# Before starting, point all three names at your server (DNS "A" records), or Caddy can't get certificates.
+
+(security) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	encode zstd gzip
+}
+
+# The shop.
+www.archelle.beauty {
+	import security
+
+	# The admin only opens on admin.archelle.beauty.
+	@admin path /admin /admin/*
+	redir @admin https://admin.archelle.beauty{uri}
+
+	reverse_proxy web:3000
+}
+
+# Without www: send visitors to the www address (keeps the page they asked for).
+archelle.beauty {
+	import security
+	redir https://www.archelle.beauty{uri} permanent
+}
+
+# The admin.
+admin.archelle.beauty {
+	import security
+	header X-Robots-Tag "noindex, nofollow"
+
+	# admin.archelle.beauty on its own opens the admin.
+	redir / /admin
+
+	# Shop pages typed here go to the shop. The admin's own files (/admin, /_next) stay here.
+	@shop not path /admin /admin/* /_next/* /favicon.ico /icon.svg /apple-icon.png
+	redir @shop https://www.archelle.beauty{uri}
+
+	reverse_proxy web:3000
+}

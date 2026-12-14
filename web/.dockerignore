@@ -9,5 +9,6 @@ src/generated
 tsconfig.tsbuildinfo
 npm-debug.log*
 Dockerfile
+Caddyfile
 docker-compose.yml
 .dockerignore

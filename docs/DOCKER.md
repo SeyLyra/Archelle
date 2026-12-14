@@ -99,22 +99,50 @@ docker compose exec db pg_dump -U archelle archelle > archelle-backup.sql
 
 ⚠️ `docker compose down -v` **deletes the database**. Don't add `-v` unless you mean it.
 
-## Putting it online on your own server
+## Putting it online on your own server (www.archelle.beauty)
 
-The container serves plain `http` on port 3000. For a real site you also need:
+The `Caddyfile` in the `web` folder is ready for your domain. Caddy gets free HTTPS certificates by itself:
 
-1. A domain pointing to your server (an A record to its IP address).
-2. **HTTPS** in front of it. The simplest is **Caddy**, which gets certificates by itself. A `Caddyfile`
-   with these two lines is enough:
+| Address | What it opens |
+|---|---|
+| `https://www.archelle.beauty` | The shop |
+| `https://archelle.beauty` | Sends visitors on to `www` |
+| `https://admin.archelle.beauty` | Your admin (`www.archelle.beauty/admin` sends you there too) |
 
-   ```
-   archelle.com {
-     reverse_proxy localhost:3000
-   }
-   ```
+Any `http://` address goes to `https://` automatically.
 
-3. `SITE_URL=https://archelle.com` in `.env`, then rebuild.
-4. Keep the server updated, and back up the database regularly.
+**1. Point your domain at the server.** In your domain's DNS settings, add three **A** records with your
+server's IP address:
+
+| Type | Name / Host | Value |
+|---|---|---|
+| A | `@` | your server's IP |
+| A | `www` | your server's IP |
+| A | `admin` | your server's IP |
+
+Leave the email records (MX, and Resend's records) as they are. Wait until the names work (a few minutes to a
+few hours).
+
+**2. Tell the site its address.** In `.env`:
+
+```
+SITE_URL=https://www.archelle.beauty
+```
+
+**3. Start everything, with HTTPS:**
+
+```bash
+docker compose --profile https up --build -d
+```
+
+Open `https://www.archelle.beauty` 🎉. The first visit can take a few seconds while Caddy gets the certificates.
+
+Good to know:
+- The server's firewall must allow ports **80** and **443**.
+- The site itself (port 3000) only answers on the server, so the only way in from outside is through Caddy.
+- Use `--profile https` in every `docker compose up` on the server. Without it, Caddy doesn't start.
+- Domain changed? Edit the names in `web/Caddyfile`, then run the command again.
+- Keep the server updated, and back up the database regularly (see above).
 
 ## Using a hosted database instead (optional)
 

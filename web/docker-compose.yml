@@ -2,6 +2,7 @@
 #   1. cp .env.example .env   and fill it in (at least OPENROUTER_API_KEY, ADMIN_PASSWORD, POSTGRES_PASSWORD)
 #   2. docker compose up --build -d
 #   3. open http://localhost:3000  (admin: /admin)
+#   On your server, with HTTPS for www.archelle.beauty: docker compose --profile https up --build -d
 
 services:
   db:
@@ -47,10 +48,31 @@ services:
       # Inside the container the site always listens on 3000; PORT in .env picks the outside port.
       PORT: "3000"
     ports:
-      - "${PORT:-3000}:3000"
+      # Only reachable from this computer; on a server, Caddy (below) is the way in.
+      - "127.0.0.1:${PORT:-3000}:3000"
     depends_on:
       migrate:
         condition: service_completed_successfully
 
+  # HTTPS for your real domain (www.archelle.beauty, admin.archelle.beauty). Off unless you ask for it:
+  #   docker compose --profile https up -d
+  # Edit the names in ./Caddyfile if your domain changes.
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - web
+
 volumes:
   db-data:
+  caddy-data:
+  caddy-config:
