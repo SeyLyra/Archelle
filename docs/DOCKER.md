@@ -32,12 +32,18 @@ Open `.env` and fill in at least:
 | Setting | What to put |
 |---|---|
 | `POSTGRES_PASSWORD` | A long random password for the database 🔑 |
-| `ADMIN_EMAIL` | The email you sign in to the admin with |
-| `ADMIN_PASSWORD` | Your admin password, at least 12 characters 🔑 |
 | `OPENROUTER_API_KEY` | Your OpenRouter key 🔑 |
 | `SITE_URL` | Your real address, e.g. `https://archelle.com` (on your own computer: `http://localhost:3000`) |
 
 Recommended: `RESEND_API_KEY`, `EMAIL_FROM`, `CONTACT_EMAIL` (see `DEPLOY.md`, step 6).
+
+**Make your admin account** once the site is running. It asks for your email and password (hidden while you type):
+
+```bash
+docker compose run --rm migrate npm run seed
+```
+
+Run it again any time to change your password. Then sign in at `/admin`.
 
 After your first sign-in, turn on two-step sign-in: `/admin` → **Settings → Two-step sign-in** gives you a key;
 put it in `.env` as `ADMIN_TOTP_SECRET=…`, then run `docker compose up -d` again.

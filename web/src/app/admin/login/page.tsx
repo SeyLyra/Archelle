@@ -1,22 +1,25 @@
 import { redirect } from "next/navigation";
 import { login } from "@/app/admin/actions";
 import { Notice, field, labelCls, primaryBtn } from "@/components/admin/ui";
-import { adminLogin, adminSetupProblem, isAdmin } from "@/lib/admin-auth";
+import { adminSource, isAdmin, totpSecret } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminLogin({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   if (await isAdmin()) redirect("/admin");
   const { error } = await searchParams;
-  const login_ = adminLogin();
-  const problem = adminSetupProblem();
+  const ready = (await adminSource()) !== null;
+  const twoStep = Boolean(totpSecret());
   return (
     <main className="mx-auto flex min-h-dvh max-w-[420px] flex-col justify-center px-6 py-16">
       <p className="label-caps text-gold-deep">Archelle</p>
       <h1 className="mt-2 font-serif text-[36px] font-medium leading-tight">Admin</h1>
       <div className="mt-8">
-        {!login_ ? (
-          <Notice kind="error">Admin is switched off. {problem} in your host&apos;s settings, then redeploy.</Notice>
+        {!ready ? (
+          <Notice kind="error">
+            Admin is switched off: there is no admin account yet. Run <code>npm run seed</code> to make one (it asks for your
+            email and password), or set ADMIN_EMAIL and ADMIN_PASSWORD in your host&apos;s settings and redeploy.
+          </Notice>
         ) : (
           <form action={login}>
             {error === "locked" ? (
@@ -33,7 +36,7 @@ export default async function AdminLogin({ searchParams }: { searchParams: Promi
                 <label htmlFor="password" className={labelCls}>Password</label>
                 <input id="password" name="password" type="password" required autoComplete="current-password" className={field} />
               </div>
-              {login_.totp && (
+              {twoStep && (
                 <div>
                   <label htmlFor="code" className={labelCls}>6-digit code from your authenticator app</label>
                   <input

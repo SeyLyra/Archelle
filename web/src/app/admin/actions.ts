@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { SHOP_KEYS, TIER_LABEL } from "@/lib/affiliate";
-import { adminLogin, credentialsMatch, endAdminSession, requireAdmin, startAdminSession, visitorTag } from "@/lib/admin-auth";
+import { adminSource, checkCredentials, endAdminSession, requireAdmin, startAdminSession, totpSecret, visitorTag } from "@/lib/admin-auth";
 import { checkTotp, cleanTotpSecret } from "@/lib/totp";
 import { db, hasDb } from "@/lib/db";
 import { PLAN_KEYS, type PlanKey } from "@/lib/plans";
@@ -47,24 +47,24 @@ async function codeAlreadyUsed(step: number) {
 }
 
 export async function login(form: FormData) {
-  const a = adminLogin();
-  if (!a) redirect("/admin/login");
+  if (!(await adminSource())) redirect("/admin/login");
+  const totp = totpSecret();
   const tag = await visitorTag();
   const { mine, all } = await failures(tag);
   if (mine >= FAIL_LIMIT) redirect("/admin/login?error=locked");
 
   // Check everything before answering, so a wrong try never says which part was wrong.
-  const okLogin = credentialsMatch(str(form, "email"), str(form, "password"));
-  const step = a.totp ? checkTotp(a.totp, str(form, "code")) : 0;
-  const okCode = step !== null && (!a.totp || !(okLogin && (await codeAlreadyUsed(step))));
+  const admin = await checkCredentials(str(form, "email"), str(form, "password"));
+  const step = totp ? checkTotp(totp, str(form, "code")) : 0;
+  const okCode = step !== null && (!totp || !(admin && (await codeAlreadyUsed(step))));
 
-  if (!okLogin || !okCode) {
+  if (!admin || !okCode) {
     if (hasDb) await db().usageEvent.create({ data: { kind: `admin_fail:${tag}` } }).catch(() => {});
     else memoryFails.push({ tag, at: Date.now() });
     await new Promise((r) => setTimeout(r, all >= BUSY_LIMIT ? 4000 : 1000)); // slows down guessing
     redirect(mine + 1 >= FAIL_LIMIT ? "/admin/login?error=locked" : "/admin/login?error=1");
   }
-  await startAdminSession();
+  await startAdminSession(admin);
   redirect("/admin");
 }
 

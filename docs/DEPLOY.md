@@ -59,8 +59,6 @@ if you like). After changing any of them, **redeploy** (Deployments → ⋯ → 
 |---|---|---|
 | `OPENROUTER_API_KEY` | Your OpenRouter key 🔑 | openrouter.ai → Keys. Add some credit first. |
 | `DATABASE_URL` | Your database address 🔑 | Added for you in step 2 |
-| `ADMIN_EMAIL` | The email you'll sign in to the admin with | Your own email (it is never shown on the site) |
-| `ADMIN_PASSWORD` | A long password, **at least 12 characters** (16+ is better) 🔑 | Make one up; keep it in a password manager |
 | `SITE_URL` | Your real address, e.g. `https://archelle.com` (no `/` at the end) | Your domain (step 5). Until then, your `….vercel.app` address |
 
 ### Recommended
@@ -108,7 +106,30 @@ From now on, **every push to the `main` branch on GitHub deploys the site automa
 
 ## Step 7. Set up the admin
 
-Go to **`yoursite.com/admin`** and sign in with your `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+### 7a. Make your admin account (on your computer, once)
+
+You make the account by typing your email and password into a terminal. Your password never goes into
+Vercel, the code or a chat, and the database only keeps a scrambled copy of it.
+
+1. In Neon (or Vercel → Storage → your database), copy the **connection string** (the `DATABASE_URL`).
+2. Open a terminal in the `web` folder and run (paste your address between the quotes):
+
+   ```bash
+   DATABASE_URL="postgresql://…your address…" npm run seed
+   ```
+
+3. It asks for your **email**, then your **password** twice (at least 12 characters; nothing shows while you
+   type, that's normal 🙈). You'll see `✓ Admin account made`.
+
+Run the same command again any time to **change your password** (it signs out open admin sessions) or to add a
+second admin with another email.
+
+> No terminal handy? As a backup you can set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ characters) in Vercel →
+> Environment Variables and redeploy. They only work until an account is made with `npm run seed`.
+
+### 7b. Sign in and finish setup
+
+Go to **`yoursite.com/admin`** and sign in with your email and password.
 
 1. **Settings → Two-step sign-in (do this first!).** Scan the QR code with an authenticator app on your phone
    (Google Authenticator, Microsoft Authenticator, 1Password or Authy), type a code to check it works, then add
@@ -140,7 +161,10 @@ Go to **`yoursite.com/admin`** and sign in with your `ADMIN_EMAIL` and `ADMIN_PA
 - After **5 wrong tries in 15 minutes from one device or network**, sign-in pauses there for 15 minutes.
   It only pauses for that visitor, so a stranger guessing can't lock *you* out.
 - A wrong try never says which part was wrong, and each 6-digit code works only once.
-- **Changing `ADMIN_EMAIL`, `ADMIN_PASSWORD` or `ADMIN_TOTP_SECRET`** (and redeploying) signs out every open admin session.
+- Passwords are saved scrambled (scrypt), never as the real password.
+- **Changing your password** with `npm run seed`, or changing `ADMIN_TOTP_SECRET` (and redeploying), signs out
+  open admin sessions.
+- **Forgot your password?** Just run `npm run seed` again with the same email and pick a new one.
 - **Lost your phone?** Remove `ADMIN_TOTP_SECRET` on your host and redeploy, sign in with email and password,
   then set two-step up again on your new phone.
 - The admin is hidden from Google.
@@ -191,7 +215,7 @@ Payments are not switched on yet. The plan (see `docs/ideas-for-later.md`):
 | What you see | What to do |
 |---|---|
 | Build fails with "Database setup failed" | `DATABASE_URL` is wrong or the database is asleep. Check it in Vercel → Storage, then redeploy. |
-| `/admin` says "Admin is switched off" | `ADMIN_EMAIL` is missing, or `ADMIN_PASSWORD` is missing or shorter than 12 characters. Fix it and redeploy. |
+| `/admin` says "Admin is switched off" | No admin account yet. Run `npm run seed` (step 7a). |
 | Admin says "No database" | `DATABASE_URL` isn't set for Production. Add it and redeploy. |
 | Making a report says the service isn't set up | `OPENROUTER_API_KEY` is missing, wrong, or the OpenRouter account has no credit. |
 | "Email isn't switched on yet" | `RESEND_API_KEY` or `EMAIL_FROM` is missing, or the domain isn't verified in Resend. |

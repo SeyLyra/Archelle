@@ -88,3 +88,13 @@ model Report {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 }
+
+/// Admin accounts, made with `npm run seed` (it asks for the email and password in the terminal).
+/// Only a scrambled, salted copy of the password is kept (scrypt), never the password itself.
+model AdminUser {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
