@@ -137,6 +137,8 @@ export function ReportView({
     reportId: string;
     /** Its private link on the server, and this device's secret for it. */
     link?: { slug: string; token: string };
+    /** The address her report link was emailed to while it was made. */
+    delivered?: string;
     outfitPhoto?: string;
     onOutfitPhoto: (photo: string | undefined) => void;
     used: { glam: number; outfit: number };
@@ -958,7 +960,7 @@ export function ReportView({
           </p>
           {ai?.link && (
             <div className="mt-8 flex justify-center">
-              <EmailReport slug={ai.link.slug} token={ai.link.token} />
+              <EmailReport slug={ai.link.slug} token={ai.link.token} delivered={ai.delivered} />
             </div>
           )}
           <div className="mt-8 flex flex-col items-center gap-2">

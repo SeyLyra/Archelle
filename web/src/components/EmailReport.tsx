@@ -10,9 +10,29 @@ const MESSAGES: Record<string, string> = {
 };
 
 /** Emails her the private link to her report, so she can open it on any device. */
-export function EmailReport({ slug, token }: { slug: string; token: string }) {
+export function EmailReport({ slug, token, delivered }: { slug: string; token: string; delivered?: string }) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | string>("idle");
+  const [another, setAnother] = useState(false);
+
+  if (delivered && !another && state === "idle") {
+    return (
+      <div role="status" className="max-w-[40ch] text-[16px]">
+        <p>
+          <span className="text-gold-deep" aria-hidden="true">✓ </span>
+          We&apos;ve emailed your report link to <strong className="font-medium">{delivered}</strong>. If it&apos;s not there in a few
+          minutes, check your spam folder.
+        </p>
+        <button
+          type="button"
+          onClick={() => setAnother(true)}
+          className="mt-2 inline-flex min-h-[44px] items-center text-[15px] text-espresso underline decoration-gold underline-offset-4"
+        >
+          Send it to another address
+        </button>
+      </div>
+    );
+  }
 
   async function send(e: React.FormEvent) {
     e.preventDefault();

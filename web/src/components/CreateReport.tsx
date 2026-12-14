@@ -122,6 +122,8 @@ const primary =
 const quiet =
   "inline-flex min-h-[48px] items-center text-[16px] text-espresso underline decoration-gold underline-offset-4";
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 export function CreateReport() {
   const { plans } = useSiteConfig();
   const router = useRouter();
@@ -131,6 +133,8 @@ export function CreateReport() {
   const [plan, setPlan] = useState<PlanKey>("signature");
   /** A discount code she applied (shown on the prices; charged once payments exist). */
   const [discount, setDiscount] = useState<AppliedCode | null>(null);
+  const [email, setEmail] = useState("");
+  const [showEmailError, setShowEmailError] = useState(false);
   const [consent, setConsent] = useState(false);
   const [showConsentError, setShowConsentError] = useState(false);
   const [answers, setAnswers] = useState<Answers>({ jewellery: "", sun: "", veins: "" });
@@ -252,7 +256,7 @@ export function CreateReport() {
       if (res.ok && body.ok && body.analysis) {
         // Save the result first, so nothing after this can lose it.
         const analysis = { ...body.analysis, noRed: quizSaysNoRed(archetype!.slug) || undefined, life: Object.keys(life).length ? life : undefined };
-        const base = { archetype: archetype!.slug, plan, analysis, createdAt: new Date().toISOString() };
+        const base = { archetype: archetype!.slug, plan, analysis, createdAt: new Date().toISOString(), email: email.trim().toLowerCase() };
         saveMyReport(base);
         // Then add her photo and face map; if any of this fails, the report still opens.
         const tryOn = (await mapping) ?? undefined;
@@ -345,6 +349,35 @@ export function CreateReport() {
             </div>
           </fieldset>
           <PlanPromise className="mt-4" />
+          <div className="mt-10">
+            <label htmlFor={`${uid}-email`} className="font-serif text-[26px] font-medium leading-snug">
+              Where should we send your report?
+            </label>
+            <p id={`${uid}-email-note`} className="mt-1 text-[15px] text-taupe">
+              We email you the private link as soon as it&apos;s ready, so you can open it on any device. We only use it for that.
+            </p>
+            <input
+              id={`${uid}-email`}
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setShowEmailError(false);
+              }}
+              aria-invalid={showEmailError || undefined}
+              aria-describedby={showEmailError ? `${uid}-email-note ${uid}-email-error` : `${uid}-email-note`}
+              placeholder="you@example.com"
+              className="mt-3 min-h-[52px] w-full rounded-card border border-line bg-ivory px-4 text-[16px] outline-none focus:border-gold"
+            />
+            {showEmailError && (
+              <p id={`${uid}-email-error`} role="alert" className="mt-2 text-[15px] text-espresso">
+                Please type your email, like name@example.com.
+              </p>
+            )}
+          </div>
           <label className="mt-8 flex min-h-[48px] cursor-pointer items-start gap-3 rounded-card border border-line p-4 text-[16px]">
             <input
               type="checkbox"
@@ -377,7 +410,13 @@ export function CreateReport() {
           <button
             type="button"
             className={`${primary} mt-8`}
-            onClick={() => (consent ? setStep("questions") : setShowConsentError(true))}
+            onClick={() => {
+              const emailOk = EMAIL_RE.test(email.trim());
+              setShowEmailError(!emailOk);
+              setShowConsentError(!consent);
+              if (emailOk && consent) setStep("questions");
+              else if (!emailOk) document.getElementById(`${uid}-email`)?.focus();
+            }}
           >
             Continue
           </button>

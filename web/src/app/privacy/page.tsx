@@ -29,7 +29,8 @@ export default function PrivacyPage() {
           <strong>A few report questions,</strong> such as how your skin reacts to the sun and the colour of your veins.
         </li>
         <li>
-          <strong>Your email address, only if you ask us</strong> to email you the link to your report.
+          <strong>Your email address,</strong> so we can send you the private link to your report. We use it only for that:
+          no newsletters and no marketing.
         </li>
         <li>
           <strong>Basic technical data.</strong> Like every website, our host receives your IP address and browser
@@ -48,7 +49,7 @@ export default function PrivacyPage() {
         <li>OpenRouter, which routes the request to the AI provider,</li>
         <li>Anthropic (Claude), which writes your analysis,</li>
         <li>OpenAI, which makes the AI pictures in the Signature report,</li>
-        <li>Resend, which sends the email with your report link, if you ask for one.</li>
+        <li>Resend, which sends the email with your report link.</li>
       </ul>
       <p>
         None of these services may use your photos for training. For your analysis, we only use providers that keep
@@ -70,8 +71,8 @@ export default function PrivacyPage() {
         <strong>With us, as text only:</strong> so you can open your report on any device, we save its results (your
         archetype, undertone, season, face shape, features and your answers about your style and climate) on our server,
         under a private link that is very hard to guess. Anyone who has the link can read it, so keep it to yourself. We
-        never save your photos or AI pictures there. If you ask us to email you the link, we keep your email address with
-        the report and use it only for that.
+        never save your photos or AI pictures there. We keep the email address you gave us with the
+        report and use it only to send you its link.
       </p>
 
       <h2>Deleting your data</h2>

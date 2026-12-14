@@ -9,16 +9,16 @@ import { buildReport } from "@/lib/report";
 import { useSiteConfig } from "@/components/SiteConfig";
 import type { StoredReport } from "@/lib/report-store";
 
-/** Gives a report made before private links existed (or while the server was away) its link. */
+/** Gives the report its private link (and emails it to her, if she gave her email while making it). */
 async function linkReport(r: SavedReport): Promise<SavedReport | null> {
   const res = await fetch("/api/reports", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ archetype: r.archetype, plan: r.plan, analysis: r.analysis }),
+    body: JSON.stringify({ archetype: r.archetype, plan: r.plan, analysis: r.analysis, email: r.email }),
   }).catch(() => null);
   if (!res?.ok) return null;
-  const { slug, token } = (await res.json()) as { slug: string; token: string };
-  const next = { ...r, slug, token };
+  const { slug, token, emailed } = (await res.json()) as { slug: string; token: string; emailed?: SavedReport["emailed"] };
+  const next = { ...r, slug, token, emailed };
   saveMyReport(next);
   return next;
 }
@@ -125,6 +125,7 @@ export function MyReport({ art, stored }: { art: Record<string, string | null>; 
             return { ...r, used: { ...u, [kind]: u[kind] + 1 } };
           }),
         link: saved.slug && saved.token ? { slug: saved.slug, token: saved.token } : undefined,
+        delivered: saved.emailed === "sent" ? saved.email : undefined,
         onUpgrade: () => {
           update((r) => ({ ...r, plan: "signature" }));
           if (saved.slug && saved.token) {

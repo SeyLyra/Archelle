@@ -25,6 +25,9 @@ export type SavedReport = {
   /** Its private link on the server (/r/slug), and the secret that lets this device change or delete it. */
   slug?: string;
   token?: string;
+  /** Where to send her report link (typed while making it), and how that went. */
+  email?: string;
+  emailed?: "sent" | "not_configured" | "failed";
 };
 
 function validTryOn(t: Partial<TryOnData> | undefined): TryOnData | undefined {
@@ -110,6 +113,8 @@ export function loadMyReport(): SavedReport | null {
       analysis: cleanAnalysis(r.archetype, r.analysis)!,
       slug: typeof r.slug === "string" && /^[A-Za-z0-9_-]{16,32}$/.test(r.slug) ? r.slug : undefined,
       token: typeof r.token === "string" && r.token.length <= 64 ? r.token : undefined,
+      email: typeof r.email === "string" && r.email.length <= 120 ? r.email : undefined,
+      emailed: r.emailed === "sent" || r.emailed === "not_configured" || r.emailed === "failed" ? r.emailed : undefined,
     };
   } catch {
     return null;
