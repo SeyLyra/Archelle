@@ -20,9 +20,12 @@ export type SiteConfig = {
   contactEmail: string | null;
 };
 
-/** Used when no database is connected: the prices in plans.ts and the optional env settings. */
+/**
+ * Before anything is saved in /admin (or with no database): the prices in plans.ts and no sale.
+ * Sales are started, scheduled and ended in /admin → Prices & sale. The sale prices here are only
+ * the suggested starting values for that form.
+ */
 export function defaultConfig(): SiteConfig {
-  const ends = Date.parse(process.env.NEXT_PUBLIC_LAUNCH_SALE_ENDS ?? "");
   return {
     plans: {
       essential: { ...PLANS.essential, salePrice: SALE_PRICE.essential },
@@ -30,7 +33,7 @@ export function defaultConfig(): SiteConfig {
     },
     saleLabel: "Launch price",
     saleStartsAt: null,
-    saleEndsAt: Number.isFinite(ends) ? ends : null,
+    saleEndsAt: null,
     links: linksFromEnv(),
     comeback: null,
     contactEmail: process.env.CONTACT_EMAIL?.trim() || null,

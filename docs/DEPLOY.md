@@ -74,7 +74,6 @@ if you like). After changing any of them, **redeploy** (Deployments → ⋯ → 
 |---|---|
 | `PREVIEW_CODE` | Invite-only mode: only people who open `yoursite.com/?preview=YOURCODE` can make reports. **Leave empty to launch to everyone.** |
 | `GLAM_MODEL`, `OUTFIT_MODEL` | Change the AI picture model (see `web/.env.example`) |
-| `NEXT_PUBLIC_LAUNCH_SALE_ENDS` | Only for a sale **without** a database. With a database, use /admin instead. |
 
 🔑 = secret. Never share these.
 

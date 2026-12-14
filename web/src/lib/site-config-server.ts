@@ -23,7 +23,7 @@ async function load(): Promise<SiteConfig> {
       if (!PLAN_KEYS.includes(p.key as PlanKey)) continue;
       base.plans[p.key as PlanKey] = { name: p.name, short: p.short, price: p.price, salePrice: p.salePrice, pitch: p.pitch, includes: p.includes };
     }
-    // Once the owner has saved settings, the database decides the sale (and links), not the env.
+    // Once the owner has saved settings, the database decides the sale and the links.
     if (settings) {
       base.saleLabel = settings.saleLabel;
       base.saleStartsAt = settings.saleStartsAt?.getTime() ?? null;
