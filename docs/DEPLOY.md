@@ -6,6 +6,8 @@ Do the steps in order; most take a few minutes.
 > Never paste keys or passwords into chat, code, screenshots or the database. They only go into
 > your hosting settings (Vercel → Environment Variables).
 
+> Prefer your own server instead of Vercel? See [`DOCKER.md`](DOCKER.md): one command runs the site and its database.
+
 ---
 
 ## What you'll need
