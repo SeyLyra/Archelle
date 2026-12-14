@@ -16,6 +16,9 @@ const EYE = [33, 133, 159, 145, 246, 161, 160, 158, 157, 173, 7, 163, 144, 153, 
 const CHEEK = [50, 101, 118, 205, 36, 142, 203, 206];
 const LIPS = [61, 291, 0, 17, 37, 267, 84, 314, 40, 270];
 const GLOW = [117, 118, 119, 100, 111, 50];
+const FACE = [10, 152, 234, 454, 109, 338, 172, 397];
+
+const FACE_ZONE: Zone = { key: "face", label: "Face", how: "", ids: FACE, pad: 1.08 };
 
 const BROW_SHADE = ["Soft and feathery", "Softly defined", "Crisp and defined"];
 const LINER_HOW = { wing: "with a soft wing", line: "along the lashes", tight: "pressed into the lash roots" };
@@ -81,7 +84,7 @@ export function lookZones(look: MakeupLook, contrast: Report["contrast"], sample
 }
 
 /** A round close-up of one area of her face, cut from her photo. Falls back to the shade's colour. */
-function ZoneCircle({ src, points, zone, size }: { src?: string; points?: number[]; zone: Zone; size: number }) {
+export function ZoneCircle({ src, points, zone, size }: { src?: string; points?: number[]; zone: Zone; size: number }) {
   const [dims, setDims] = useState<{ w: number; h: number } | null>(null);
   const box = points && boxOf(points, zone.ids);
   if (!src || !box) {
@@ -106,6 +109,70 @@ function ZoneCircle({ src, points, zone, size }: { src?: string; points?: number
       {/* eslint-disable-next-line @next/next/no-img-element -- her own photo, kept in her browser */}
       <img src={src} alt="" className="absolute" style={style} onLoad={(e) => setDims({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
     </span>
+  );
+}
+
+const STEP_AREAS: [RegExp, string][] = [
+  [/\bfeature\b|\bskin\b|tint|foundation|concealer|powder|spf|primer/i, "face"],
+  [/brow/i, "brows"],
+  [/\blips?\b|gloss|lipstick/i, "lips"],
+  [/cheek|blush|contour|bronz|flush|apples/i, "cheeks"],
+  [/\blids?\b|shadow|crease|lash|liner|tightline|mascara|wing|\beyes?\b/i, "eyes"],
+  [/highlight|glow|shine/i, "glow"],
+];
+
+/** Which close-up fits a step: the area the step works on, or her whole face. */
+export function stepZone(step: string, zones: Zone[]): Zone {
+  const key = STEP_AREAS.find(([re]) => re.test(step))?.[1];
+  return zones.find((z) => z.key === key) ?? FACE_ZONE;
+}
+
+/** The numbered steps of a look, each beside a close-up of the area it works on. */
+export function LookSteps({
+  look,
+  contrast,
+  photo,
+  points,
+  reportId,
+  sample,
+}: {
+  look: MakeupLook;
+  contrast: Report["contrast"];
+  photo?: string;
+  points?: number[];
+  reportId?: string;
+  sample?: boolean;
+}) {
+  const m = useMakeovers(reportId);
+  const src = (reportId ? m.get(look.name).image : undefined) ?? photo;
+  const zones = lookZones(look, contrast, sample);
+  const pics = Boolean(src && points);
+  return (
+    <ol className={`grid ${pics ? "gap-4" : "gap-3"}`}>
+      {look.steps.map((step, k) =>
+        pics ? (
+          <li key={k} className="grid grid-cols-[56px_1fr] items-center gap-4 text-[16px]">
+            <span className="relative">
+              <ZoneCircle src={src} points={points} zone={stepZone(step, zones)} size={56} />
+              <span
+                className="absolute -left-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-espresso font-serif text-[13px] text-cream"
+                aria-hidden="true"
+              >
+                {k + 1}
+              </span>
+            </span>
+            <span>{step}</span>
+          </li>
+        ) : (
+          <li key={k} className="grid grid-cols-[28px_1fr] text-[16px]">
+            <span className="font-serif text-[18px] leading-[1.4] text-gold-deep" aria-hidden="true">
+              {k + 1}
+            </span>
+            <span>{step}</span>
+          </li>
+        ),
+      )}
+    </ol>
   );
 }
 
@@ -135,18 +202,17 @@ export function LookGuide({
   const m = useMakeovers(reportId);
   const made = reportId ? m.get(look.name).image : undefined;
   const src = made ?? photo;
+  const pics = Boolean(src && points);
   return (
     <div>
       <p className="label-caps text-espresso">Focus areas</p>
-      <ul className="mt-4 grid gap-4">
+      <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-5 sm:gap-x-3">
         {lookZones(look, contrast, sample).map((z) => (
-          <li key={z.key} className="grid grid-cols-[64px_1fr] items-center gap-4">
-            <ZoneCircle src={src} points={points} zone={z} size={64} />
-            <div>
-              <p className="label-caps text-gold-deep">{z.label}</p>
-              {z.shade && <p className="mt-0.5 font-serif text-[19px] leading-snug">{z.shade}</p>}
-              <p className="text-[15px] leading-snug text-espresso/80">{z.how}</p>
-            </div>
+          <li key={z.key} className="flex flex-col items-center text-center">
+            <ZoneCircle src={src} points={points} zone={z} size={pics ? 104 : 72} />
+            <p className="label-caps mt-3 text-gold-deep">{z.label}</p>
+            {z.shade && <p className="mt-1 font-serif text-[18px] leading-snug">{z.shade}</p>}
+            <p className="mt-1 text-[15px] leading-snug text-espresso/80">{z.how}</p>
           </li>
         ))}
       </ul>

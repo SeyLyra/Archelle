@@ -12,7 +12,7 @@ import { PdfCapture } from "@/components/PdfCapture";
 import { QuickCard } from "@/components/QuickCard";
 import { FirstTen } from "@/components/FirstTen";
 import { EmailReport } from "@/components/EmailReport";
-import { LookGuide } from "@/components/LookGuide";
+import { LookGuide, LookSteps } from "@/components/LookGuide";
 import { ProductPalette } from "@/components/ProductPalette";
 import { FRAMES_AND_EARRINGS } from "@/lib/report-library";
 import { Wallpaper } from "@/components/Wallpaper";
@@ -607,6 +607,9 @@ export function ReportView({
                     <LookPhoto photo={tryOn.photo} look={look} reportId={ai.reportId} />
                   </div>
                 )}
+                <ProductPalette look={look} sample={report.isSample} narrow={Boolean(tryOn && ai)} />
+              </div>
+              <div className="mt-8 border-t border-line pt-6">
                 <LookGuide
                   look={look}
                   contrast={report.contrast}
@@ -616,22 +619,16 @@ export function ReportView({
                   sample={report.isSample}
                 />
               </div>
-              <div className="mt-8 border-t border-line pt-6">
-                <ProductPalette look={look} sample={report.isSample} />
+              <div className="mt-6 border-t border-line pt-6">
+                <LookSteps
+                  look={look}
+                  contrast={report.contrast}
+                  photo={tryOn && ai ? tryOn.photo : undefined}
+                  points={tryOn && ai ? tryOn.points : undefined}
+                  reportId={tryOn && ai ? ai.reportId : undefined}
+                  sample={report.isSample}
+                />
               </div>
-              <ol className="mt-6 grid gap-3 border-t border-line pt-6">
-                {look.steps.map((step, k) => (
-                  <li key={k} className="grid grid-cols-[28px_1fr] text-[16px]">
-                    <span
-                      className="font-serif text-[18px] leading-[1.4] text-gold-deep"
-                      aria-hidden="true"
-                    >
-                      {k + 1}
-                    </span>
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ol>
             </div>
           ))}
         </div>

@@ -85,13 +85,13 @@ function Icon({ kind, hex }: { kind: Kind; hex: string }) {
   }
 }
 
-export function ProductPalette({ look, sample }: { look: MakeupLook; sample?: boolean }) {
+export function ProductPalette({ look, sample, narrow }: { look: MakeupLook; sample?: boolean; narrow?: boolean }) {
   const items = paletteFor(look);
   if (!items.length) return null;
   return (
     <div>
       <p className="label-caps text-espresso">Product palette</p>
-      <ul className="mt-4 grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 lg:grid-cols-6" aria-label="Products for this look">
+      <ul className={`mt-4 grid grid-cols-3 gap-x-3 gap-y-5 ${narrow ? "" : "sm:grid-cols-4 lg:grid-cols-6"}`} aria-label="Products for this look">
         {items.map((i) => (
           <li key={i.kind + i.hex} className="flex flex-col items-center text-center">
             <Icon kind={i.kind} hex={i.hex} />
