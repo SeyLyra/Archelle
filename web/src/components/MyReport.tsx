@@ -29,6 +29,9 @@ async function linkReport(r: SavedReport): Promise<SavedReport | null> {
  */
 export function MyReport({ art, stored }: { art: Record<string, string | null>; stored?: StoredReport }) {
   const [saved, setSaved] = useState<SavedReport | null | undefined>(undefined);
+  // At /report/mine, wait for the private link before showing the report, so nothing (like a
+  // finished AI picture) is saved without it. If the link can't be made, show the report anyway.
+  const [linkFailed, setLinkFailed] = useState(false);
   const { links, plans, comeback } = useSiteConfig();
   const router = useRouter();
   useEffect(() => setSaved(loadMyReport()), []);
@@ -42,14 +45,16 @@ export function MyReport({ art, stored }: { art: Record<string, string | null>; 
     }
     let live = true;
     linkReport(saved).then((next) => {
-      if (live && next?.slug) router.replace(`/r/${next.slug}`);
+      if (!live) return;
+      if (next?.slug) router.replace(`/r/${next.slug}`);
+      else setLinkFailed(true);
     });
     return () => {
       live = false;
     };
   }, [saved, stored, router]);
 
-  if (saved === undefined) return <div className="min-h-[70vh]" />;
+  if (saved === undefined || (!stored && saved && !linkFailed)) return <div className="min-h-[70vh]" />;
 
   // Someone opened the link on another device (or after clearing this browser): the text, without photos.
   if (stored && saved?.slug !== stored.slug) {
@@ -98,7 +103,10 @@ export function MyReport({ art, stored }: { art: Record<string, string | null>; 
   const update = (change: (r: SavedReport) => SavedReport) =>
     setSaved((prev) => {
       if (!prev) return prev;
-      const next = change(prev);
+      // Never drop the private link or delivery details that were saved meanwhile.
+      const disk = loadMyReport();
+      const keep = disk && disk.createdAt === prev.createdAt ? { slug: disk.slug, token: disk.token, email: disk.email, emailed: disk.emailed } : {};
+      const next = change({ ...prev, ...Object.fromEntries(Object.entries(keep).filter(([, v]) => v !== undefined)) });
       saveMyReport(next);
       return next;
     });

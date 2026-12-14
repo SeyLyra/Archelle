@@ -18,6 +18,7 @@ export function QuickCard({ report, title }: { report: Report; title: string }) 
     ["Undertone", report.undertone.result],
     ["Season", report.season.result],
     ["Face shape", report.faceShape.result],
+    ...(report.contrast ? [["Contrast", report.contrast.label.replace(/ contrast$/, "")] as [string, string]] : []),
     ["Metals", report.metals.best.slice(0, 2).join(", ")],
   ];
   const lips: [string, Swatch][] = [
@@ -70,8 +71,8 @@ export function QuickCard({ report, title }: { report: Report; title: string }) 
             ))}
           </ul>
           <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4 text-left">
-            {facts.map(([k, v]) => (
-              <div key={k}>
+            {facts.map(([k, v], i) => (
+              <div key={k} className={facts.length % 2 && i === facts.length - 1 ? "col-span-2" : undefined}>
                 <dt className="text-[9.5px] uppercase tracking-[0.2em] text-taupe">{k}</dt>
                 <dd className="mt-0.5 font-serif text-[16px] leading-tight">{v}</dd>
               </div>

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { previewAllowed } from "@/lib/preview";
-import { EYE_SHAPE_KEYS } from "@/lib/report-features";
+import { CONTRAST_KEYS, EYE_SHAPE_KEYS } from "@/lib/report-features";
+import { CONTRAST_MAKEUP } from "@/lib/contrast-makeup";
 import { OpenRouterError, editImage, explainOpenRouterError } from "@/lib/openrouter";
 import { logUsage } from "@/lib/usage";
 import { OUTFITS } from "@/lib/outfits";
@@ -44,6 +45,8 @@ const Glam = z.object({
   /** Older clients sent a plain list of shades. */
   shades: z.array(Shade).max(6).optional(),
   eyeShape: z.enum(EYE_SHAPE_KEYS).optional(),
+  /** Her contrast: sets how soft or defined the whole look is. */
+  contrast: z.enum(CONTRAST_KEYS).optional(),
   /** Under-eye extras that suit her. */
   underEye: z.object({ aegyoSal: z.boolean(), lowerLiner: z.boolean(), lowerLashes: z.boolean() }).optional(),
   /** Her photo check saw headphones, a hat or a hair accessory: say so first, so it really comes off. */
@@ -135,6 +138,7 @@ function glamPrompt(b: z.infer<typeof Glam>) {
       : "If she wears headphones, earbuds, a headset, a hat, a cap or a hair clip, remove it completely, including any headband, ear cups and cable, and show her own hair and ears where it was.",
     SAME_FACE,
     STRENGTH[step],
+    b.contrast ? CONTRAST_MAKEUP[b.contrast].prompt : "",
     "Skin: prep and a light foundation exactly matched to her own skin tone, with concealer under the eyes and over any redness or dark spots. Even, bright, healthy and luminous, never dull, grey or flat; real skin, not plastic or airbrushed.",
     "Brows: groomed, brushed up and softly filled in a shade that matches her hair, keeping her natural brow shape.",
     `Eyes: ${LINER[b.liner]} in ${b.linerShade.name.toLowerCase()}, and ${LASHES[step]}.`,

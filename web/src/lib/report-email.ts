@@ -17,6 +17,7 @@ export async function sendReportEmail(r: Row, email: string, origin: string) {
     ["Season", report.season.result],
     ["Undertone", report.undertone.result],
     ["Face shape", report.faceShape.result],
+    ...(report.contrast ? [["Contrast", report.contrast.label] as [string, string]] : []),
     ["Everyday lip", report.tryOn.everyday.name],
   ];
   const subject = `Your Archelle report: ${a.title}`;

@@ -3,6 +3,7 @@
 // everything else is picked from the written library in report-library.ts.
 
 import { getArchetype } from "./archetypes";
+import { CONTRAST_MAKEUP, type ContrastMakeup } from "./contrast-makeup";
 import { NUANCE } from "./colour-advice";
 import { productsFor, type AffiliateProduct, type Links, type ShopKey } from "./affiliate";
 import { CLIMATE_TIP, HEIGHT_TIP, STYLE_TIP, TEXTURE_NOTE, darkBaseAdvice, hairChange } from "./life-advice";
@@ -140,6 +141,8 @@ export type Report = {
   ownedTips: string[];
   metals: { best: string[]; note: string };
   looksIntro: string;
+  /** Her contrast and how it sets her makeup. Missing on reports made before features were read. */
+  contrast?: ContrastMakeup & { label: string; summary: string };
   looks: MakeupLook[];
   hairstyles: Hairstyle[];
   hairNote: string;
@@ -218,6 +221,9 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
       chart.tightline = sw.liner.hex;
     }
     if (!/mascara|lash/i.test(all)) extra.push("Finish with one coat of mascara, wiggled in at the roots.");
+    // One step per look, tuned to how strong her makeup should be (her contrast).
+    const contrastKey = analysis.features?.contrast;
+    if (contrastKey) extra.push(CONTRAST_MAKEUP[contrastKey].steps[Math.min(looks.length, 2)]);
     if (looks.length >= 1 && !/nose/i.test(all)) {
       extra.push("Shade softly down both sides of your nose with {bronze}, then touch highlight down the bridge and on the tip.");
       chart.nose = sw.bronze.hex;
@@ -359,6 +365,7 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
     avoidColours: season.avoidColours,
     metals: season.metals,
     looksIntro: INTENSITY_NOTES[archetype.intensity].note,
+    contrast: f ? { ...CONTRAST_MAKEUP[f.contrast], label: CONTRAST[f.contrast].label, summary: CONTRAST[f.contrast].summary } : undefined,
     looks,
     hairstyles: (HAIRSTYLES[archetypeSlug] ?? []).map((h) => ({ ...h, change: f ? hairChange(h.name, h.askYourStylist, f.hairLength) : undefined })),
     hairNote: `For your ${face.label.toLowerCase()} face: ${face.hair}`,

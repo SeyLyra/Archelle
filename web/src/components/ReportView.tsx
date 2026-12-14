@@ -196,15 +196,22 @@ export function ReportView({
           </div>
         </div>
 
-        <dl className="mt-10 grid grid-cols-3 border-y border-line">
+        <dl className={`mt-10 grid border-y border-line ${report.contrast ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
           {[
             ["Undertone", report.undertone.result],
             ["Season", report.season.result],
             ["Face shape", report.faceShape.result],
+            ...(report.contrast ? [["Contrast", report.contrast.label.replace(/ contrast$/, "")]] : []),
           ].map(([k, v], i) => (
             <div
               key={k}
-              className={`py-5 ${i > 0 ? "border-l border-line pl-4" : "pr-4"}`}
+              className={`py-5 ${
+                report.contrast
+                  ? `${i % 2 ? "border-l border-line pl-4" : "pr-4"} ${i >= 2 ? "border-t border-line sm:border-t-0" : ""} ${i === 2 ? "sm:border-l sm:pl-4" : ""}`
+                  : i > 0
+                    ? "border-l border-line pl-4"
+                    : "pr-4"
+              }`}
             >
               <dt className="label-caps text-taupe">{k}</dt>
               <dd className="mt-2 font-serif text-[22px] leading-tight sm:text-[26px]">
@@ -569,6 +576,7 @@ export function ReportView({
           result="From everyday to evening"
         />
         <p className="mt-4 text-[17px]">{report.looksIntro}</p>
+        {report.contrast && <ContrastCard contrast={report.contrast} sample={report.isSample} />}
         <div className="mt-8 grid gap-5">
           {report.looks.map((look, i) => (
             <div
@@ -584,6 +592,11 @@ export function ReportView({
               <p className="mt-1 text-[15px] text-espresso/80">
                 {look.occasion}
               </p>
+              {report.contrast && (
+                <p className="mt-2 text-[14px] text-gold-deep">
+                  Tuned for {report.isSample ? "her" : "your"} {report.contrast.label.toLowerCase()}
+                </p>
+              )}
               <div
                 className={`mt-6 grid items-center gap-6 ${tryOn && ai ? "sm:grid-cols-[220px_1fr]" : ""}`}
               >
@@ -1006,3 +1019,47 @@ export function ReportView({
     </article>
   );
 }
+
+/** Her contrast on a low-medium-high scale, and what it means for every part of her makeup. */
+function ContrastCard({ contrast, sample }: { contrast: NonNullable<Report["contrast"]>; sample?: boolean }) {
+  const steps = ["Low", "Medium", "High"];
+  return (
+    <div className="mt-8 rounded-card border border-line bg-ivory p-6 sm:p-8" data-pdf-keep>
+      <p className="label-caps text-gold-deep">{sample ? "Her" : "Your"} contrast</p>
+      <h3 className="mt-2 font-serif text-[30px] font-medium leading-tight">{contrast.label}</h3>
+      <div className="mt-5" role="img" aria-label={`Contrast scale: ${contrast.label.toLowerCase()} on a scale of low, medium and high`}>
+        <div className="grid grid-cols-3 gap-1.5" aria-hidden="true">
+          {steps.map((s, i) => (
+            <span key={s} className={`h-2 rounded-full ${i === contrast.level ? "bg-espresso" : "bg-line"}`} />
+          ))}
+        </div>
+        <div className="mt-2 grid grid-cols-3 text-[13px]" aria-hidden="true">
+          {steps.map((s, i) => (
+            <span
+              key={s}
+              className={`${i === 1 ? "text-center" : i === 2 ? "text-right" : ""} ${i === contrast.level ? "font-medium text-espresso" : "text-taupe"}`}
+            >
+              {s}
+            </span>
+          ))}
+        </div>
+      </div>
+      <p className="mt-5 text-[16px] text-taupe">{contrast.summary}</p>
+      <p className="mt-3 text-[17px]">{contrast.meaning}</p>
+      <dl className="mt-5 grid gap-3 border-t border-line pt-5 text-[16px]">
+        {contrast.rules.map((r) => (
+          <div key={r.area} className="grid grid-cols-[72px_1fr] gap-3">
+            <dt className="label-caps pt-[3px] text-espresso">{r.area}</dt>
+            <dd>{r.how}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-5 rounded-card bg-cream px-4 py-3 text-[15px]">
+        <span className="font-medium">Go easy on: </span>
+        {contrast.avoid}
+      </p>
+      <p className="mt-4 text-[15px] text-taupe">Every look below is tuned to this, and so are {sample ? "her" : "your"} makeover photos.</p>
+    </div>
+  );
+}
+
