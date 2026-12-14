@@ -3,7 +3,7 @@ import { isPlan, type PlanKey } from "./plans";
 import { getArchetype } from "./archetypes";
 import type { Analysis } from "./report";
 import { POINT_COUNT, type TryOnData } from "./face-map";
-import { BROW_KEYS, CONTRAST_KEYS, EYE_SHAPE_KEYS, LIP_KEYS, type Features } from "./report-features";
+import { BROW_KEYS, CHEEKBONE_KEYS, CONTRAST_KEYS, EYE_SHAPE_KEYS, JAW_KEYS, LIP_KEYS, STANDOUT_KEYS, type Features } from "./report-features";
 import { FACE_SHAPE_KEYS, SEASON_KEYS, UNDERTONE_KEYS } from "./report-library";
 
 export const MY_REPORT_KEY = "archelle-report";
@@ -59,7 +59,16 @@ function validFeatures(f: Partial<Features> | undefined): Features | undefined {
     return undefined;
   }
   const text = (t: unknown, max: number) => (typeof t === "string" ? t.slice(0, max) : "");
-  return { ...(f as Features), eyeColour: text(f.eyeColour, 40), hairColour: text(f.hairColour, 40), note: text(f.note, 400) };
+  const standouts = Array.isArray(f.standouts) ? f.standouts.filter((s) => isIn(STANDOUT_KEYS, s)).slice(0, 2) : [];
+  return {
+    ...(f as Features),
+    eyeColour: text(f.eyeColour, 40),
+    hairColour: text(f.hairColour, 40),
+    note: text(f.note, 400),
+    cheekbones: isIn(CHEEKBONE_KEYS, f.cheekbones) ? f.cheekbones : undefined,
+    jawline: isIn(JAW_KEYS, f.jawline) ? f.jawline : undefined,
+    standouts: standouts.length ? standouts : undefined,
+  };
 }
 
 const LIFE: Record<string, readonly string[]> = {

@@ -5,14 +5,17 @@ import { z } from "zod";
 import { chatJson } from "./openrouter";
 import {
   BROW_KEYS,
+  CHEEKBONE_KEYS,
   CONTRAST_KEYS,
   EYE_SHAPE_KEYS,
   HAIR_LENGTH_KEYS,
   HAIR_TEXTURE_KEYS,
+  JAW_KEYS,
   LIP_KEYS,
   PROPORTION_KEYS,
   SKIN_DEPTH_KEYS,
   SPACING_KEYS,
+  STANDOUT_KEYS,
 } from "./report-features";
 import { FACE_SHAPE_KEYS, SEASON_KEYS, UNDERTONE_KEYS, type SeasonKey } from "./report-library";
 
@@ -60,6 +63,9 @@ const Result = z.object({
   hair_length: z.enum(HAIR_LENGTH_KEYS),
   hair_texture: z.enum(HAIR_TEXTURE_KEYS),
   under_eye: z.object({ aegyo_sal: z.boolean(), lower_liner: z.boolean(), lower_lashes: z.boolean() }),
+  cheekbones: z.enum(CHEEKBONE_KEYS),
+  jawline: z.enum(JAW_KEYS),
+  standouts: z.array(z.enum(STANDOUT_KEYS)),
   face_box: z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() }),
 });
 export type AnalysisResult = z.infer<typeof Result>;
@@ -120,6 +126,7 @@ const SCHEMA = {
     "photo_ok", "issues", "undertone", "warmth", "depth", "clarity", "face_shape", "confidence", "signs",
     "eye_shape", "eye_colour", "lips", "brows", "contrast", "hair_colour", "personal_note", "face_box",
     "cautions", "proportions", "eye_spacing", "skin_depth", "hair_length", "hair_texture", "under_eye",
+    "cheekbones", "jawline", "standouts",
   ],
   properties: {
     photo_ok: { type: "boolean" },
@@ -144,6 +151,9 @@ const SCHEMA = {
     skin_depth: { type: "string", enum: [...SKIN_DEPTH_KEYS] },
     hair_length: { type: "string", enum: [...HAIR_LENGTH_KEYS] },
     hair_texture: { type: "string", enum: [...HAIR_TEXTURE_KEYS] },
+    cheekbones: { type: "string", enum: [...CHEEKBONE_KEYS] },
+    jawline: { type: "string", enum: [...JAW_KEYS] },
+    standouts: { type: "array", items: { type: "string", enum: [...STANDOUT_KEYS] } },
     under_eye: {
       type: "object",
       additionalProperties: false,
@@ -188,6 +198,9 @@ Her features (for makeup advice):
   - aegyo_sal: a soft light shimmer just under the lower lashes to suggest a little "smile pouch". Suits eyes with a natural slight fullness under the lower lashes and smooth under-eyes; false for deep hollows, puffiness or noticeable lines, which it would draw attention to.
   - lower_liner: a soft smudged line under the outer third. Suits larger, wide-set or almond eyes; false for small, close-set or very hooded eyes, which it would close in.
   - lower_lashes: mascara on the lower lashes. Suits visible lower lashes and eyes with space below them; false when lower lashes are very sparse or dark circles are pronounced.
+- cheekbones: prominent (high, clearly defined, catching the light), high (sitting high but softly cushioned), soft (full, rounded cheeks where the apples lead) or wide (the widest part of her face).
+- jawline: soft (gently rounded), defined (a clear line with gentle corners), angular (strong, clear corners) or tapered (narrowing to a slimmer chin).
+- standouts: the 1 or 2 features that stand out most and most deserve playing up, from eyes, cheekbones, lips, brows, jawline or skin. Always kind: what is lovely, never what is lacking.
 - face_box: where her face (forehead to chin, ear to ear) sits in the FIRST photo, as fractions of the image width and height from the top-left corner: x, y, w, h between 0 and 1.
 
 Photo check:
@@ -259,6 +272,9 @@ export function fakeAnalysis(cautions?: string): AnalysisResult {
     hair_length: "shoulder",
     hair_texture: "straight",
     under_eye: { aegyo_sal: true, lower_liner: false, lower_lashes: true },
+    cheekbones: "high",
+    jawline: "soft",
+    standouts: ["eyes", "cheekbones"],
     personal_note:
       "Your grey-blue eyes and ash hair share the same cool softness, so dusty rose and mauve make your whole face look rested and clear.",
     face_box: { x: 0.25, y: 0.15, w: 0.5, h: 0.55 },

@@ -11,14 +11,18 @@ import {
   BROW_FOR_FACE,
   BROWS,
   CAUTION_NOTE,
+  CHEEKBONES,
   CONTRAST,
   EYE_SHAPES,
   HAIR_LENGTH_LABEL,
+  JAWLINE,
   LIPS,
   PROPORTIONS,
   SKIN_DEPTH_LABEL,
   SPACING,
+  STANDOUT_LABEL,
   type Features,
+  type Standout,
 } from "./report-features";
 import {
   ESSENCE_RULES,
@@ -85,7 +89,9 @@ export type MakeupLook = {
   chart: FaceChartPlan;
 };
 
-export type FeatureReading = { label: string; result: string; summary: string; tips: string[] };
+/** area: which part of her face the reading is about, for its close-up from her photo. */
+export type FeatureReading = { label: string; result: string; summary: string; tips: string[]; area?: FaceArea };
+export type FaceArea = "eyes" | "lips" | "brows" | "cheeks" | "jaw" | "face" | "both-eyes" | "skin";
 export type Hairstyle = {
   name: string;
   why: string;
@@ -128,6 +134,8 @@ export type Report = {
     /** More of what the photo showed: skin depth, hair length and texture. */
     details: { label: string; value: string }[];
     readings: FeatureReading[];
+    /** The one or two features that stand out most, to open the section. */
+    standouts?: { key: Standout; label: string }[];
     keys: Pick<Features, "eyeShape" | "lips" | "contrast">;
   };
   drape: { best: Swatch[]; avoid: Swatch[] };
@@ -269,13 +277,16 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
     hairColour: f.hairColour,
     keys: { eyeShape: f.eyeShape, lips: f.lips, contrast: f.contrast },
     readings: [
-      { label: "Eyes", result: EYE_SHAPES[f.eyeShape].label, summary: EYE_SHAPES[f.eyeShape].summary, tips: EYE_SHAPES[f.eyeShape].tips },
-      { label: "Lips", result: LIPS[f.lips].label, summary: LIPS[f.lips].summary, tips: LIPS[f.lips].tips },
-      { label: "Brows", result: BROWS[f.brows].label, summary: BROWS[f.brows].summary, tips: [BROW_FOR_FACE[analysis.faceShape][f.brows], BROWS[f.brows].tips[1]] },
-      { label: "Contrast", result: CONTRAST[f.contrast].label, summary: CONTRAST[f.contrast].summary, tips: CONTRAST[f.contrast].tips },
-      ...(f.proportions ? [{ label: "Face proportions", result: PROPORTIONS[f.proportions].label, summary: PROPORTIONS[f.proportions].summary, tips: PROPORTIONS[f.proportions].tips }] : []),
-      ...(f.eyeSpacing ? [{ label: "Eye spacing", result: SPACING[f.eyeSpacing].label, summary: SPACING[f.eyeSpacing].summary, tips: SPACING[f.eyeSpacing].tips }] : []),
-    ],
+      { area: "eyes", label: "Eyes", result: EYE_SHAPES[f.eyeShape].label, summary: EYE_SHAPES[f.eyeShape].summary, tips: EYE_SHAPES[f.eyeShape].tips },
+      ...(f.eyeSpacing ? [{ area: "both-eyes" as const, label: "Eye spacing", result: SPACING[f.eyeSpacing].label, summary: SPACING[f.eyeSpacing].summary, tips: SPACING[f.eyeSpacing].tips }] : []),
+      { area: "brows", label: "Brows", result: BROWS[f.brows].label, summary: BROWS[f.brows].summary, tips: [BROW_FOR_FACE[analysis.faceShape][f.brows], BROWS[f.brows].tips[1]] },
+      ...(f.cheekbones ? [{ area: "cheeks" as const, label: "Cheekbones", result: CHEEKBONES[f.cheekbones].label, summary: CHEEKBONES[f.cheekbones].summary, tips: CHEEKBONES[f.cheekbones].tips }] : []),
+      { area: "lips", label: "Lips", result: LIPS[f.lips].label, summary: LIPS[f.lips].summary, tips: LIPS[f.lips].tips },
+      ...(f.jawline ? [{ area: "jaw" as const, label: "Jawline", result: JAWLINE[f.jawline].label, summary: JAWLINE[f.jawline].summary, tips: JAWLINE[f.jawline].tips }] : []),
+      ...(f.proportions ? [{ area: "face" as const, label: "Face proportions", result: PROPORTIONS[f.proportions].label, summary: PROPORTIONS[f.proportions].summary, tips: PROPORTIONS[f.proportions].tips }] : []),
+      { area: "skin", label: "Contrast", result: CONTRAST[f.contrast].label, summary: CONTRAST[f.contrast].summary, tips: CONTRAST[f.contrast].tips },
+    ] satisfies FeatureReading[],
+    standouts: f.standouts?.length ? f.standouts.map((key) => ({ key, label: STANDOUT_LABEL[key] })) : undefined,
     details: [
       ...(f.skinDepth ? [{ label: "Skin depth", value: SKIN_DEPTH_LABEL[f.skinDepth] }] : []),
       ...(f.hairLength || hairTexture
@@ -414,6 +425,9 @@ export const SAMPLE_REPORT: Report = buildReport(
       brows: "soft_arch",
       contrast: "medium",
       hairColour: "golden brown",
+      cheekbones: "high",
+      jawline: "tapered",
+      standouts: ["eyes", "cheekbones"],
       note: "Your warm hazel eyes pick up the gold in your skin and hair, so bronze and copper shadows make them glow. Keep your cheeks peachy and your lips soft, and let your eyes lead.",
     },
   },

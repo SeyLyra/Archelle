@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import type { MakeupLook, Report, Swatch } from "@/lib/report";
+import type { FaceArea, MakeupLook, Report, Swatch } from "@/lib/report";
 import { swatchStyle } from "@/lib/swatch-style";
 import { useMakeovers } from "@/lib/use-makeovers";
 
 // One look as a visual guide: her makeover photo, then each area of her face as a round close-up
 // (cut from that same photo with her face points), with the shade and one line on how.
 
-type Zone = { key: string; label: string; shade?: string; how: string; hex?: string; ids: number[]; pad: number };
+type Zone = { key: string; label: string; shade?: string; how: string; hex?: string; ids: number[]; pad: number; mirror?: number[] };
 
 // Face points (MediaPipe face mesh). The side shown is the one on the viewer's left.
 const BROW = [70, 63, 105, 66, 107, 46, 53, 52, 65, 55];
@@ -16,6 +16,9 @@ const EYE = [33, 133, 159, 145, 246, 161, 160, 158, 157, 173, 7, 163, 144, 153, 
 const CHEEK = [50, 101, 118, 205, 36, 142, 203, 206];
 const LIPS = [61, 291, 0, 17, 37, 267, 84, 314, 40, 270];
 const GLOW = [117, 118, 119, 100, 111, 50];
+// The same cheek points on her other side: the close-up uses whichever cheek faces the camera more.
+const CHEEK_R = [280, 330, 347, 425, 266, 371, 423, 426];
+const GLOW_R = [346, 347, 348, 329, 340, 280];
 const FACE = [10, 152, 234, 454, 109, 338, 172, 397];
 
 const FACE_ZONE: Zone = { key: "face", label: "Face", how: "", ids: FACE, pad: 1.08 };
@@ -60,6 +63,7 @@ export function lookZones(look: MakeupLook, contrast: Report["contrast"], sample
       how: contour ? "Blush on the apples, blended up; contour just under the cheekbones." : "On the apples, blended up towards the temples.",
       hex: c.blush ?? c.contour,
       ids: CHEEK,
+      mirror: CHEEK_R,
       pad: 1.6,
     },
     {
@@ -78,6 +82,7 @@ export function lookZones(look: MakeupLook, contrast: Report["contrast"], sample
       how: c.highlight ? "A touch on the tops of the cheekbones only." : "Even, fresh skin with no shine.",
       hex: "#F1DEC0",
       ids: GLOW,
+      mirror: GLOW_R,
       pad: 2.6,
     },
   ];
@@ -86,7 +91,7 @@ export function lookZones(look: MakeupLook, contrast: Report["contrast"], sample
 /** A round close-up of one area of her face, cut from her photo. Falls back to the shade's colour. */
 export function ZoneCircle({ src, points, zone, size }: { src?: string; points?: number[]; zone: Zone; size: number }) {
   const [dims, setDims] = useState<{ w: number; h: number } | null>(null);
-  const box = points && boxOf(points, zone.ids);
+  const box = points && widerBox(points, zone);
   if (!src || !box) {
     return (
       <span
@@ -174,6 +179,30 @@ export function LookSteps({
       )}
     </ol>
   );
+}
+
+const AREAS: Record<FaceArea, Zone> = {
+  eyes: { key: "eyes", label: "", how: "", ids: EYE, pad: 1.7 },
+  "both-eyes": { key: "both-eyes", label: "", how: "", ids: [33, 133, 362, 263, 159, 386, 145, 374, 6], pad: 1.2 },
+  brows: { key: "brows", label: "", how: "", ids: BROW, pad: 1.5 },
+  cheeks: { key: "cheeks", label: "", how: "", ids: [...CHEEK, 116, 123, 117], mirror: [...CHEEK_R, 345, 352, 346], pad: 1.7 },
+  lips: { key: "lips", label: "", how: "", ids: LIPS, pad: 1.45 },
+  jaw: { key: "jaw", label: "", how: "", ids: [172, 136, 150, 149, 176, 148, 152, 377, 400, 378, 379, 365, 397, 17], pad: 1.15 },
+  face: FACE_ZONE,
+  skin: { ...FACE_ZONE, key: "skin", pad: 1.3 },
+};
+
+/** A round close-up of one area of her own (bare) photo; nothing without a photo. */
+export function FaceCrop({ src, points, area, size }: { src?: string; points?: number[]; area: FaceArea; size: number }) {
+  if (!src || !points) return null;
+  return <ZoneCircle src={src} points={points} zone={AREAS[area]} size={size} />;
+}
+
+function widerBox(points: number[], zone: Zone) {
+  const a = boxOf(points, zone.ids);
+  const b = zone.mirror && boxOf(points, zone.mirror);
+  if (!a || !b) return a ?? b ?? null;
+  return b.x1 - b.x0 > a.x1 - a.x0 ? b : a;
 }
 
 function boxOf(points: number[], ids: number[]) {

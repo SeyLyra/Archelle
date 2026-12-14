@@ -14,6 +14,12 @@ export const SPACING_KEYS = ["close", "balanced", "wide"] as const;
 export const SKIN_DEPTH_KEYS = ["fair", "light", "light-medium", "medium", "medium-tan", "tan", "deep"] as const;
 export const HAIR_LENGTH_KEYS = ["short", "chin", "shoulder", "long"] as const;
 export const HAIR_TEXTURE_KEYS = ["straight", "wavy", "curly", "coily"] as const;
+export const CHEEKBONE_KEYS = ["prominent", "high", "soft", "wide"] as const;
+export const JAW_KEYS = ["soft", "defined", "angular", "tapered"] as const;
+export const STANDOUT_KEYS = ["eyes", "cheekbones", "lips", "brows", "jawline", "skin"] as const;
+export type Cheekbones = (typeof CHEEKBONE_KEYS)[number];
+export type Jawline = (typeof JAW_KEYS)[number];
+export type Standout = (typeof STANDOUT_KEYS)[number];
 export type HairLength = (typeof HAIR_LENGTH_KEYS)[number];
 export type HairTexture = (typeof HAIR_TEXTURE_KEYS)[number];
 export type UnderEye = { aegyoSal: boolean; lowerLiner: boolean; lowerLashes: boolean };
@@ -35,6 +41,10 @@ export type Features = {
   hairTexture?: HairTexture;
   /** Which under-eye extras suit her eyes. */
   underEye?: UnderEye;
+  cheekbones?: Cheekbones;
+  jawline?: Jawline;
+  /** One or two features that stand out most on her face. */
+  standouts?: Standout[];
 };
 
 type Advice = { label: string; summary: string; tips: string[] };
@@ -267,6 +277,82 @@ export const SPACING: Record<NonNullable<Features["eyeSpacing"]>, Advice> = {
       "Run liner all the way to the inner corner to bring your eyes in.",
     ],
   },
+};
+
+export const CHEEKBONES: Record<Cheekbones, Advice> = {
+  prominent: {
+    label: "Prominent cheekbones",
+    summary: "High, clearly defined cheekbones that catch the light: a naturally sculpted look.",
+    tips: [
+      "Skip heavy contour. A touch of highlighter on the tops is all they need.",
+      "Blush just under the cheekbone, blended up onto it, shows off the shape.",
+    ],
+  },
+  high: {
+    label: "High cheekbones",
+    summary: "Your cheekbones sit high and softly cushioned, which gives your face a lifted look.",
+    tips: [
+      "Place blush on the tops of the cheekbones and sweep it towards the temples.",
+      "A little highlighter on the highest point adds lift in photos.",
+    ],
+  },
+  soft: {
+    label: "Soft, full cheeks",
+    summary: "Rounded cheeks where the apples lead: a fresh, youthful look.",
+    tips: [
+      "Smile, tap blush on the apples, then blend it back towards your ears.",
+      "A soft bronzer just under the cheekbone adds shape without looking heavy.",
+    ],
+  },
+  wide: {
+    label: "Wide cheekbones",
+    summary: "Your cheekbones are the widest part of your face, a striking, open frame.",
+    tips: [
+      "Blend blush a little inwards from the widest point, towards the centre of the cheek.",
+      "Keep highlighter on the top of the cheekbone, not out at the sides.",
+    ],
+  },
+};
+
+export const JAWLINE: Record<Jawline, Advice> = {
+  soft: {
+    label: "Soft jawline",
+    summary: "A gently rounded jaw that gives your face a soft frame.",
+    tips: [
+      "A touch of bronzer just under the jaw edge adds definition in photos.",
+      "Earrings that drop below the jaw add a lovely line.",
+    ],
+  },
+  defined: {
+    label: "Defined jawline",
+    summary: "A clear jaw line with gentle corners, balanced and photogenic.",
+    tips: ["No contour needed here: let it be.", "Hair tucked behind one ear shows off the line."],
+  },
+  angular: {
+    label: "Angular jawline",
+    summary: "Strong, clear corners that give your face structure.",
+    tips: [
+      "If you'd like it softer, blend a little bronzer on the corners only.",
+      "Soft waves or layers near the jaw balance the angles beautifully.",
+    ],
+  },
+  tapered: {
+    label: "Tapered jawline",
+    summary: "Your jaw narrows gently to a slimmer chin.",
+    tips: [
+      "Blush placed outwards on the cheekbones balances the taper.",
+      "Hair with volume around the chin adds width where your face narrows.",
+    ],
+  },
+};
+
+export const STANDOUT_LABEL: Record<Standout, string> = {
+  eyes: "Eyes",
+  cheekbones: "Cheekbones",
+  lips: "Lips",
+  brows: "Brows",
+  jawline: "Jawline",
+  skin: "Skin",
 };
 
 export const SKIN_DEPTH_LABEL: Record<NonNullable<Features["skinDepth"]>, string> = {

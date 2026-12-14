@@ -12,7 +12,10 @@ import { PdfCapture } from "@/components/PdfCapture";
 import { QuickCard } from "@/components/QuickCard";
 import { FirstTen } from "@/components/FirstTen";
 import { EmailReport } from "@/components/EmailReport";
-import { LookGuide, LookSteps } from "@/components/LookGuide";
+import { FaceCrop, LookGuide, LookSteps } from "@/components/LookGuide";
+import type { FaceArea } from "@/lib/report";
+import type { Standout } from "@/lib/report-features";
+
 import { ProductPalette } from "@/components/ProductPalette";
 import { FRAMES_AND_EARRINGS } from "@/lib/report-library";
 import { Wallpaper } from "@/components/Wallpaper";
@@ -28,6 +31,15 @@ import { AFFILIATE_NOTE, MARKET_LABEL, TIER_LABEL } from "@/lib/affiliate";
 import { FoundationTest } from "@/components/FoundationTest";
 import { archetypeSeasonLines } from "@/lib/colour-advice";
 import { type Report, type Swatch } from "@/lib/report";
+
+const STANDOUT_AREA: Record<Standout, FaceArea> = {
+  eyes: "eyes",
+  cheekbones: "cheeks",
+  lips: "lips",
+  brows: "brows",
+  jawline: "jaw",
+  skin: "skin",
+};
 
 const ALL_SECTIONS = [
   ["undertone", "Your undertone"],
@@ -62,7 +74,7 @@ const BRIDGES: Record<string, string> = {
   season: "The undertone sets the temperature. Next: how light, deep, soft or clear?",
   drape: "That's the theory. Does it really show on a face?",
   face: "Colour, sorted. Now shape: where do blush, contour and frames go?",
-  features: "Closer still: eyes, brows and lips, one at a time.",
+  features: "Closer still: eyes, cheekbones, lips and jaw, one at a time.",
   palette: "So which colours, exactly? Here are the twelve.",
   looks: "How does a palette become makeup for real days?",
   tryon: "Curious how it looks on your own face?",
@@ -446,7 +458,7 @@ export function ReportView({
             n={num("features")}
             id="features-h"
             title="Your features"
-            result="Eyes, lips, brows"
+            result="Eyes, cheekbones, lips, jaw"
           />
           <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-[16px]">
             <div className="flex gap-2">
@@ -464,16 +476,40 @@ export function ReportView({
               </div>
             ))}
           </dl>
-          <div className="mt-8 grid gap-5">
+          {report.features.standouts && (
+            <div className="mt-8 rounded-card border border-line bg-cream p-6 shadow-soft">
+              <p className="label-caps text-espresso">What stands out</p>
+              <ul className="mt-5 flex flex-wrap justify-center gap-x-10 gap-y-6 sm:justify-start">
+                {report.features.standouts.map((s) => (
+                  <li key={s.key} className="flex flex-col items-center text-center">
+                    <FaceCrop src={tryOn?.photo} points={tryOn?.points} area={STANDOUT_AREA[s.key]} size={128} />
+                    <p className="mt-3 font-serif text-[22px] leading-tight">
+                      {report.isSample ? "Her" : "Your"} {s.label.toLowerCase()}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-5 text-[16px]">
+                {report.isSample ? "These are her" : "These are your"} best features to play up. Each one has its own
+                reading below.
+              </p>
+            </div>
+          )}
+          <div className="mt-8 grid gap-5 sm:grid-cols-2">
             {report.features.readings.map((r) => (
               <div
                 key={r.label}
                 className="rounded-card border border-line p-6"
               >
-                <p className="label-caps text-gold-deep">{r.label}</p>
-                <h3 className="mt-2 font-serif text-[26px] font-medium leading-tight">
-                  {r.result}
-                </h3>
+                <div className="flex items-center gap-4">
+                  {r.area && <FaceCrop src={tryOn?.photo} points={tryOn?.points} area={r.area} size={88} />}
+                  <div>
+                    <p className="label-caps text-gold-deep">{r.label}</p>
+                    <h3 className="mt-2 font-serif text-[26px] font-medium leading-tight">
+                      {r.result}
+                    </h3>
+                  </div>
+                </div>
                 <p className="mt-2 text-[16px]">{r.summary}</p>
                 <ul className="mt-4 grid gap-2 border-t border-line pt-4 text-[16px]">
                   {r.tips.map((t) => (
