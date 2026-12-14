@@ -1,4 +1,4 @@
-// The visitor's own report lives in this browser only (no accounts yet).
+// The visitor's own report: saved in this browser with its photos, and (text only) on the server under a private link.
 import { isPlan, type PlanKey } from "./plans";
 import { getArchetype } from "./archetypes";
 import type { Analysis } from "./report";
@@ -22,6 +22,9 @@ export type SavedReport = {
   photo?: string;
   /** Face-centred photo and face points for the try-on. Only on this device. */
   tryOn?: TryOnData;
+  /** Its private link on the server (/r/slug), and the secret that lets this device change or delete it. */
+  slug?: string;
+  token?: string;
 };
 
 function validTryOn(t: Partial<TryOnData> | undefined): TryOnData | undefined {
@@ -56,18 +59,44 @@ function validFeatures(f: Partial<Features> | undefined): Features | undefined {
   return { ...(f as Features), eyeColour: text(f.eyeColour, 40), hairColour: text(f.hairColour, 40), note: text(f.note, 400) };
 }
 
+const LIFE: Record<string, readonly string[]> = {
+  climate: ["tropical", "four_seasons", "dry"],
+  style: ["casual", "work", "modest", "mixed"],
+  height: ["petite", "average", "tall"],
+  hairTexture: ["straight", "wavy", "curly", "coily"],
+};
+
+/** Checks an archetype and analysis from anywhere (this browser or a request) and keeps only known values. */
+export function cleanAnalysis(archetype: unknown, a: Partial<Analysis> | undefined): Analysis | null {
+  if (
+    typeof archetype !== "string" ||
+    !getArchetype(archetype) ||
+    !a ||
+    !isIn(UNDERTONE_KEYS, a.undertone) ||
+    !isIn(SEASON_KEYS, a.season) ||
+    !isIn(FACE_SHAPE_KEYS, a.faceShape)
+  ) {
+    return null;
+  }
+  const life = a.life && typeof a.life === "object"
+    ? Object.fromEntries(Object.entries(a.life).filter(([k, v]) => LIFE[k]?.includes(v as string)))
+    : undefined;
+  return {
+    undertone: a.undertone!,
+    season: a.season!,
+    faceShape: a.faceShape!,
+    signs: (Array.isArray(a.signs) ? a.signs : []).filter((x): x is string => typeof x === "string").slice(0, 5).map((x) => x.slice(0, 160)),
+    features: validFeatures(a.features),
+    noRed: a.noRed === true || undefined,
+    cautions: Array.isArray(a.cautions) ? a.cautions.filter((x): x is string => typeof x === "string").slice(0, 6).map((x) => x.slice(0, 40)) : undefined,
+    life: life && Object.keys(life).length ? (life as Analysis["life"]) : undefined,
+  };
+}
+
 export function loadMyReport(): SavedReport | null {
   try {
     const r = JSON.parse(localStorage.getItem(MY_REPORT_KEY) ?? "null") as SavedReport | null;
-    if (
-      !r ||
-      !getArchetype(r.archetype) ||
-      !(UNDERTONE_KEYS as readonly string[]).includes(r.analysis?.undertone) ||
-      !(SEASON_KEYS as readonly string[]).includes(r.analysis?.season) ||
-      !(FACE_SHAPE_KEYS as readonly string[]).includes(r.analysis?.faceShape)
-    ) {
-      return null;
-    }
+    if (!r || !cleanAnalysis(r.archetype, r.analysis)) return null;
     return {
       ...r,
       plan: isPlan(r.plan) ? r.plan : "essential",
@@ -78,11 +107,9 @@ export function loadMyReport(): SavedReport | null {
       outfitPhoto: typeof r.outfitPhoto === "string" && r.outfitPhoto.startsWith("data:image/jpeg;base64,") ? r.outfitPhoto : undefined,
       photo: typeof r.photo === "string" && r.photo.startsWith("data:image/jpeg;base64,") ? r.photo : undefined,
       tryOn: validTryOn(r.tryOn),
-      analysis: {
-        ...r.analysis,
-        signs: (r.analysis.signs ?? []).filter((x) => typeof x === "string"),
-        features: validFeatures(r.analysis.features),
-      },
+      analysis: cleanAnalysis(r.archetype, r.analysis)!,
+      slug: typeof r.slug === "string" && /^[A-Za-z0-9_-]{16,32}$/.test(r.slug) ? r.slug : undefined,
+      token: typeof r.token === "string" && r.token.length <= 64 ? r.token : undefined,
     };
   } catch {
     return null;

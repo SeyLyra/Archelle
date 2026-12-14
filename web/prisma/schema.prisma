@@ -75,3 +75,16 @@ model UsageEvent {
 
   @@index([createdAt])
 }
+
+/// A paid report's text (no photos), under a private, hard-to-guess link: /r/<slug>.
+model Report {
+  slug       String   @id
+  tokenHash  String // sha256 of the secret kept on the device that made it (to change, email or delete it)
+  archetype  String
+  plan       String
+  analysis   Json
+  email      String?
+  emailsSent Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}

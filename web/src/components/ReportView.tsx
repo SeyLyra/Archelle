@@ -11,6 +11,7 @@ import { OutfitGuideView } from "@/components/OutfitGuideView";
 import { PdfCapture } from "@/components/PdfCapture";
 import { QuickCard } from "@/components/QuickCard";
 import { FirstTen } from "@/components/FirstTen";
+import { EmailReport } from "@/components/EmailReport";
 import { FRAMES_AND_EARRINGS } from "@/lib/report-library";
 import { Wallpaper } from "@/components/Wallpaper";
 import { EmailSummary } from "@/components/EmailSummary";
@@ -134,6 +135,8 @@ export function ReportView({
   /** Her own report: AI pictures used so far, and what to do when one is made or she upgrades. */
   ai?: {
     reportId: string;
+    /** Its private link on the server, and this device's secret for it. */
+    link?: { slug: string; token: string };
     outfitPhoto?: string;
     onOutfitPhoto: (photo: string | undefined) => void;
     used: { glam: number; outfit: number };
@@ -946,12 +949,18 @@ export function ReportView({
         <section className="border-t border-line py-14 text-center" data-pdf-hide>
           <p className="label-caps text-gold-deep">Keep it close</p>
           <h2 className="mt-3 font-serif text-[36px] font-medium leading-tight text-balance">
-            Your report is saved in this browser.
+            {ai?.link ? "Your report has its own private link." : "Your report is saved in this browser."}
           </h2>
           <p className="mx-auto mt-3 max-w-[42ch] text-[17px] text-taupe">
-            Bookmark this page to come back. Archelle never stored your photos;
-            the copies in your report live only on this device.
+            {ai?.link
+              ? "Open it on any device. Keep the link to yourself: anyone with it can read your report. Your photos and AI pictures stay only on this device, and in your PDF."
+              : "Bookmark this page to come back. Archelle never stored your photos; the copies in your report live only on this device."}
           </p>
+          {ai?.link && (
+            <div className="mt-8 flex justify-center">
+              <EmailReport slug={ai.link.slug} token={ai.link.token} />
+            </div>
+          )}
           <div className="mt-8 flex flex-col items-center gap-2">
             <Link
               href={`/report/create?archetype=${a.slug}`}
@@ -966,8 +975,8 @@ export function ReportView({
               Back to your archetype
             </Link>
             <DownloadPdf className="my-2" />
-            <EmailSummary report={report} title={a.title} />
-            <ForgetReport />
+            {!ai?.link && <EmailSummary report={report} title={a.title} />}
+            {ai && <ForgetReport />}
           </div>
         </section>
       )}

@@ -1,18 +1,76 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ReportView } from "@/components/ReportView";
 import { loadMyReport, saveMyReport, type SavedReport } from "@/lib/my-report";
 import { buildReport } from "@/lib/report";
 import { useSiteConfig } from "@/components/SiteConfig";
+import type { StoredReport } from "@/lib/report-store";
 
-export function MyReport({ art }: { art: Record<string, string | null> }) {
+/** Gives a report made before private links existed (or while the server was away) its link. */
+async function linkReport(r: SavedReport): Promise<SavedReport | null> {
+  const res = await fetch("/api/reports", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ archetype: r.archetype, plan: r.plan, analysis: r.analysis }),
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  const { slug, token } = (await res.json()) as { slug: string; token: string };
+  const next = { ...r, slug, token };
+  saveMyReport(next);
+  return next;
+}
+
+/**
+ * Her report. At /report/mine it is the one saved in this browser (sent on to its private link).
+ * At /r/<slug> it is the stored text: with her photos when this is the device that made it, without them anywhere else.
+ */
+export function MyReport({ art, stored }: { art: Record<string, string | null>; stored?: StoredReport }) {
   const [saved, setSaved] = useState<SavedReport | null | undefined>(undefined);
   const { links, plans, comeback } = useSiteConfig();
+  const router = useRouter();
   useEffect(() => setSaved(loadMyReport()), []);
 
+  // At /report/mine: move on to the private link, making one if needed.
+  useEffect(() => {
+    if (stored || !saved) return;
+    if (saved.slug) {
+      router.replace(`/r/${saved.slug}`);
+      return;
+    }
+    let live = true;
+    linkReport(saved).then((next) => {
+      if (live && next?.slug) router.replace(`/r/${next.slug}`);
+    });
+    return () => {
+      live = false;
+    };
+  }, [saved, stored, router]);
+
   if (saved === undefined) return <div className="min-h-[70vh]" />;
+
+  // Someone opened the link on another device (or after clearing this browser): the text, without photos.
+  if (stored && saved?.slug !== stored.slug) {
+    return (
+      <>
+        <div className="mx-auto mt-4 max-w-[720px] px-6" data-pdf-hide>
+          <p className="rounded-card bg-cream px-5 py-4 text-[15px]">
+            Your photos and AI pictures stay on the device this report was made on, so they aren&apos;t shown here. Your PDF has them too.
+          </p>
+        </div>
+        <ReportView
+          report={buildReport(stored.archetype, stored.analysis, false, links)}
+          createdAt={stored.createdAt}
+          plan={stored.plan}
+          planName={plans[stored.plan].name}
+          art={art[stored.archetype] ?? null}
+          comeback={comeback}
+        />
+      </>
+    );
+  }
 
   if (saved === null) {
     return (
@@ -66,7 +124,17 @@ export function MyReport({ art }: { art: Record<string, string | null> }) {
             const u = r.used ?? { glam: 0, outfit: 0 };
             return { ...r, used: { ...u, [kind]: u[kind] + 1 } };
           }),
-        onUpgrade: () => update((r) => ({ ...r, plan: "signature" })),
+        link: saved.slug && saved.token ? { slug: saved.slug, token: saved.token } : undefined,
+        onUpgrade: () => {
+          update((r) => ({ ...r, plan: "signature" }));
+          if (saved.slug && saved.token) {
+            fetch(`/api/reports/${saved.slug}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ token: saved.token, plan: "signature" }),
+            }).catch(() => {});
+          }
+        },
       }}
     />
   );
