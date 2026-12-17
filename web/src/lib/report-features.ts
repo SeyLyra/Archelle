@@ -16,6 +16,8 @@ export const HAIR_LENGTH_KEYS = ["short", "chin", "shoulder", "long"] as const;
 export const HAIR_TEXTURE_KEYS = ["straight", "wavy", "curly", "coily"] as const;
 export const CHEEKBONE_KEYS = ["prominent", "high", "soft", "wide"] as const;
 export const JAW_KEYS = ["soft", "defined", "angular", "tapered"] as const;
+export const NOSE_KEYS = ["straight", "soft", "defined", "petite", "full"] as const;
+export type Nose = (typeof NOSE_KEYS)[number];
 export const STANDOUT_KEYS = ["eyes", "cheekbones", "lips", "brows", "jawline", "skin"] as const;
 export type Cheekbones = (typeof CHEEKBONE_KEYS)[number];
 export type Jawline = (typeof JAW_KEYS)[number];
@@ -43,6 +45,7 @@ export type Features = {
   underEye?: UnderEye;
   cheekbones?: Cheekbones;
   jawline?: Jawline;
+  nose?: Nose;
   /** One or two features that stand out most on her face. */
   standouts?: Standout[];
 };
@@ -342,6 +345,50 @@ export const JAWLINE: Record<Jawline, Advice> = {
     tips: [
       "Blush placed outwards on the cheekbones balances the taper.",
       "Hair with volume around the chin adds width where your face narrows.",
+    ],
+  },
+};
+
+// Nose: described kindly and only for makeup. Every tip is optional; nothing here is a flaw to fix.
+export const NOSE: Record<Nose, Advice> = {
+  straight: {
+    label: "Straight nose",
+    summary: "A straight, even bridge that sits quietly in the centre of your face.",
+    tips: [
+      "A tiny dot of highlighter on the bridge catches the light in photos.",
+      "No contour needed: let your blush and lips do the talking.",
+    ],
+  },
+  soft: {
+    label: "Softly rounded nose",
+    summary: "A gentle, rounded tip that keeps your face soft and friendly.",
+    tips: [
+      "Keep highlighter to a small dot on the bridge, not on the tip, for a fresh look.",
+      "Blush warmth across the cheeks and a touch on the tip looks lovely and natural.",
+    ],
+  },
+  defined: {
+    label: "Defined bridge",
+    summary: "A clear, elegant bridge that gives your profile character.",
+    tips: [
+      "Skip shimmer on the bridge; a satin finish keeps it soft in photos.",
+      "Lean on your eyes or lips for the focus, and your profile does the rest.",
+    ],
+  },
+  petite: {
+    label: "Petite nose",
+    summary: "A small, delicate nose that lets your eyes and lips lead.",
+    tips: [
+      "A soft highlight down the centre of the bridge is all it needs.",
+      "Bolder eyes or lips balance beautifully with your fine features.",
+    ],
+  },
+  full: {
+    label: "Full, soft nose",
+    summary: "A soft, full shape that gives your face warmth.",
+    tips: [
+      "If you like a little definition, a whisper of bronzer along the sides, blended well. Entirely optional.",
+      "Satin skin rather than shine on the centre of the face keeps everything soft and even.",
     ],
   },
 };

@@ -12,6 +12,7 @@ import {
   HAIR_TEXTURE_KEYS,
   JAW_KEYS,
   LIP_KEYS,
+  NOSE_KEYS,
   PROPORTION_KEYS,
   SKIN_DEPTH_KEYS,
   SPACING_KEYS,
@@ -65,6 +66,7 @@ const Result = z.object({
   under_eye: z.object({ aegyo_sal: z.boolean(), lower_liner: z.boolean(), lower_lashes: z.boolean() }),
   cheekbones: z.enum(CHEEKBONE_KEYS),
   jawline: z.enum(JAW_KEYS),
+  nose: z.enum(NOSE_KEYS),
   standouts: z.array(z.enum(STANDOUT_KEYS)),
   face_box: z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() }),
 });
@@ -126,7 +128,7 @@ const SCHEMA = {
     "photo_ok", "issues", "undertone", "warmth", "depth", "clarity", "face_shape", "confidence", "signs",
     "eye_shape", "eye_colour", "lips", "brows", "contrast", "hair_colour", "personal_note", "face_box",
     "cautions", "proportions", "eye_spacing", "skin_depth", "hair_length", "hair_texture", "under_eye",
-    "cheekbones", "jawline", "standouts",
+    "cheekbones", "jawline", "nose", "standouts",
   ],
   properties: {
     photo_ok: { type: "boolean" },
@@ -153,6 +155,7 @@ const SCHEMA = {
     hair_texture: { type: "string", enum: [...HAIR_TEXTURE_KEYS] },
     cheekbones: { type: "string", enum: [...CHEEKBONE_KEYS] },
     jawline: { type: "string", enum: [...JAW_KEYS] },
+    nose: { type: "string", enum: [...NOSE_KEYS] },
     standouts: { type: "array", items: { type: "string", enum: [...STANDOUT_KEYS] } },
     under_eye: {
       type: "object",
@@ -200,6 +203,7 @@ Her features (for makeup advice):
   - lower_lashes: mascara on the lower lashes. Suits visible lower lashes and eyes with space below them; false when lower lashes are very sparse or dark circles are pronounced.
 - cheekbones: prominent (high, clearly defined, catching the light), high (sitting high but softly cushioned), soft (full, rounded cheeks where the apples lead) or wide (the widest part of her face).
 - jawline: soft (gently rounded), defined (a clear line with gentle corners), angular (strong, clear corners) or tapered (narrowing to a slimmer chin).
+- nose: the closest neutral description, for makeup tips only: straight (an even, straight bridge), soft (a gently rounded tip), defined (a clear, prominent bridge), petite (small and delicate) or full (a soft, fuller shape). Never treat it as a flaw.
 - standouts: the 1 or 2 features that stand out most and most deserve playing up, from eyes, cheekbones, lips, brows, jawline or skin. Always kind: what is lovely, never what is lacking.
 - face_box: where her face (forehead to chin, ear to ear) sits in the FIRST photo, as fractions of the image width and height from the top-left corner: x, y, w, h between 0 and 1.
 
@@ -274,6 +278,7 @@ export function fakeAnalysis(cautions?: string): AnalysisResult {
     under_eye: { aegyo_sal: true, lower_liner: false, lower_lashes: true },
     cheekbones: "high",
     jawline: "soft",
+    nose: "straight",
     standouts: ["eyes", "cheekbones"],
     personal_note:
       "Your grey-blue eyes and ash hair share the same cool softness, so dusty rose and mauve make your whole face look rested and clear.",

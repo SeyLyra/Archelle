@@ -3,7 +3,7 @@ import { isPlan, type PlanKey } from "./plans";
 import { getArchetype } from "./archetypes";
 import type { Analysis } from "./report";
 import { POINT_COUNT, type TryOnData } from "./face-map";
-import { BROW_KEYS, CHEEKBONE_KEYS, CONTRAST_KEYS, EYE_SHAPE_KEYS, JAW_KEYS, LIP_KEYS, STANDOUT_KEYS, type Features } from "./report-features";
+import { BROW_KEYS, CHEEKBONE_KEYS, CONTRAST_KEYS, EYE_SHAPE_KEYS, JAW_KEYS, LIP_KEYS, NOSE_KEYS, STANDOUT_KEYS, type Features } from "./report-features";
 import { FACE_SHAPE_KEYS, SEASON_KEYS, UNDERTONE_KEYS } from "./report-library";
 
 export const MY_REPORT_KEY = "archelle-report";
@@ -67,6 +67,7 @@ function validFeatures(f: Partial<Features> | undefined): Features | undefined {
     note: text(f.note, 400),
     cheekbones: isIn(CHEEKBONE_KEYS, f.cheekbones) ? f.cheekbones : undefined,
     jawline: isIn(JAW_KEYS, f.jawline) ? f.jawline : undefined,
+    nose: isIn(NOSE_KEYS, f.nose) ? f.nose : undefined,
     standouts: standouts.length ? standouts : undefined,
   };
 }

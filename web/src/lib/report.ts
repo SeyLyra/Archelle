@@ -17,6 +17,7 @@ import {
   HAIR_LENGTH_LABEL,
   JAWLINE,
   LIPS,
+  NOSE,
   PROPORTIONS,
   SKIN_DEPTH_LABEL,
   SPACING,
@@ -91,7 +92,7 @@ export type MakeupLook = {
 
 /** area: which part of her face the reading is about, for its close-up from her photo. */
 export type FeatureReading = { label: string; result: string; summary: string; tips: string[]; area?: FaceArea };
-export type FaceArea = "eyes" | "lips" | "brows" | "cheeks" | "jaw" | "face" | "both-eyes" | "skin";
+export type FaceArea = "eyes" | "lips" | "brows" | "cheeks" | "jaw" | "nose" | "face" | "both-eyes" | "skin";
 export type Hairstyle = {
   name: string;
   why: string;
@@ -281,6 +282,7 @@ export function buildReport(archetypeSlug: string, analysis: Analysis, isSample 
       ...(f.eyeSpacing ? [{ area: "both-eyes" as const, label: "Eye spacing", result: SPACING[f.eyeSpacing].label, summary: SPACING[f.eyeSpacing].summary, tips: SPACING[f.eyeSpacing].tips }] : []),
       { area: "brows", label: "Brows", result: BROWS[f.brows].label, summary: BROWS[f.brows].summary, tips: [BROW_FOR_FACE[analysis.faceShape][f.brows], BROWS[f.brows].tips[1]] },
       ...(f.cheekbones ? [{ area: "cheeks" as const, label: "Cheekbones", result: CHEEKBONES[f.cheekbones].label, summary: CHEEKBONES[f.cheekbones].summary, tips: CHEEKBONES[f.cheekbones].tips }] : []),
+      ...(f.nose ? [{ area: "nose" as const, label: "Nose", result: NOSE[f.nose].label, summary: NOSE[f.nose].summary, tips: NOSE[f.nose].tips }] : []),
       { area: "lips", label: "Lips", result: LIPS[f.lips].label, summary: LIPS[f.lips].summary, tips: LIPS[f.lips].tips },
       ...(f.jawline ? [{ area: "jaw" as const, label: "Jawline", result: JAWLINE[f.jawline].label, summary: JAWLINE[f.jawline].summary, tips: JAWLINE[f.jawline].tips }] : []),
       ...(f.proportions ? [{ area: "face" as const, label: "Face proportions", result: PROPORTIONS[f.proportions].label, summary: PROPORTIONS[f.proportions].summary, tips: PROPORTIONS[f.proportions].tips }] : []),
@@ -427,6 +429,7 @@ export const SAMPLE_REPORT: Report = buildReport(
       hairColour: "golden brown",
       cheekbones: "high",
       jawline: "tapered",
+      nose: "soft",
       standouts: ["eyes", "cheekbones"],
       note: "Your warm hazel eyes pick up the gold in your skin and hair, so bronze and copper shadows make them glow. Keep your cheeks peachy and your lips soft, and let your eyes lead.",
     },

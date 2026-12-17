@@ -72,6 +72,7 @@ export async function POST(request: Request) {
           },
           cheekbones: result.cheekbones,
           jawline: result.jawline,
+          nose: result.nose,
           standouts: [...new Set(result.standouts)].slice(0, 2),
         },
         cautions: result.cautions,

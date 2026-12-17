@@ -188,6 +188,7 @@ const AREAS: Record<FaceArea, Zone> = {
   cheeks: { key: "cheeks", label: "", how: "", ids: [...CHEEK, 116, 123, 117], mirror: [...CHEEK_R, 345, 352, 346], pad: 1.7 },
   lips: { key: "lips", label: "", how: "", ids: LIPS, pad: 1.45 },
   jaw: { key: "jaw", label: "", how: "", ids: [172, 136, 150, 149, 176, 148, 152, 377, 400, 378, 379, 365, 397, 17], pad: 1.15 },
+  nose: { key: "nose", label: "", how: "", ids: [6, 197, 195, 5, 4, 1, 19, 94, 2, 98, 327, 129, 358, 48, 278], pad: 1.35 },
   face: FACE_ZONE,
   skin: { ...FACE_ZONE, key: "skin", pad: 1.3 },
 };

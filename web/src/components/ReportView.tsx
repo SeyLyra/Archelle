@@ -74,7 +74,7 @@ const BRIDGES: Record<string, string> = {
   season: "The undertone sets the temperature. Next: how light, deep, soft or clear?",
   drape: "That's the theory. Does it really show on a face?",
   face: "Colour, sorted. Now shape: where do blush, contour and frames go?",
-  features: "Closer still: eyes, cheekbones, lips and jaw, one at a time.",
+  features: "Closer still: eyes, cheekbones, nose, lips and jaw, one at a time.",
   palette: "So which colours, exactly? Here are the twelve.",
   looks: "How does a palette become makeup for real days?",
   tryon: "Curious how it looks on your own face?",
@@ -458,7 +458,7 @@ export function ReportView({
             n={num("features")}
             id="features-h"
             title="Your features"
-            result="Eyes, cheekbones, lips, jaw"
+            result="Eyes, cheekbones, nose, lips, jaw"
           />
           <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-[16px]">
             <div className="flex gap-2">
