@@ -9,8 +9,10 @@ import { defaultConfig, type SiteConfig } from "./site-config";
 
 const TAG = "site-config";
 
-async function load(): Promise<SiteConfig> {
-  const base = defaultConfig();
+type Loaded = SiteConfig & { contactEmailFromDb?: boolean; linksFromDb?: boolean };
+
+async function load(): Promise<Loaded> {
+  const base: Loaded = defaultConfig();
   if (!hasDb) return base;
   try {
     const [plans, settings, links, returning] = await Promise.all([
@@ -28,7 +30,10 @@ async function load(): Promise<SiteConfig> {
       base.saleLabel = settings.saleLabel;
       base.saleStartsAt = settings.saleStartsAt?.getTime() ?? null;
       base.saleEndsAt = settings.saleEndsAt?.getTime() ?? null;
-      if (settings.contactEmail) base.contactEmail = settings.contactEmail;
+      if (settings.contactEmail) {
+        base.contactEmail = settings.contactEmail;
+        base.contactEmailFromDb = true;
+      }
     }
     if (settings || links.length) {
       const out: Links = {};
@@ -39,6 +44,7 @@ async function load(): Promise<SiteConfig> {
         (row[l.season as keyof typeof row] ??= []).push({ tier: l.tier as Tier, label: l.label, url: `/go/${l.id}`, market: l.market === "local" ? "local" : "global" });
       }
       base.links = out;
+      base.linksFromDb = true;
     }
     // The newest returning-customer code that works right now.
     const names = { essential: base.plans.essential.short, signature: base.plans.signature.short };
@@ -51,8 +57,22 @@ async function load(): Promise<SiteConfig> {
   }
 }
 
-/** The live settings, cached for a minute and refreshed straight away when /admin saves. */
-export const getSiteConfig = unstable_cache(load, [TAG], { tags: [TAG], revalidate: 60 });
+const cached = unstable_cache(load, [TAG], { tags: [TAG], revalidate: 60 });
+
+/**
+ * The live settings, cached for a minute and refreshed straight away when /admin saves.
+ * Values from the server settings (.env) are read fresh on every call, so a cache made while the site
+ * was being built (without them) never hides them.
+ */
+export async function getSiteConfig(): Promise<SiteConfig> {
+  const c = await cached();
+  const env = defaultConfig();
+  return {
+    ...c,
+    contactEmail: c.contactEmailFromDb ? c.contactEmail : env.contactEmail,
+    links: c.linksFromDb ? c.links : env.links,
+  };
+}
 
 export function refreshSiteConfig() {
   revalidateTag(TAG);

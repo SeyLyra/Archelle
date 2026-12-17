@@ -19,7 +19,7 @@ export const PLANS: Record<PlanKey, PlanInfo> = {
     includes: [
       "Your undertone and colour season",
       "Your colour drape: your own photo in your best and worst colours",
-      "Your face shape, eyes, lips, brows and contrast",
+      "Your face shape and features: eyes, brows, cheekbones, nose, lips, jaw and contrast",
       "Your 12-colour palette",
       "Your makeover in 3 looks, on your own photo: skin, brows, liner, lashes and lips, with your own hair kept",
       "Every step of each look, so you can do it yourself",

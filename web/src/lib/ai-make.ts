@@ -8,7 +8,7 @@ export type AiKind = "glam" | "outfit";
 export type MakeState = { making: boolean; error?: string; record?: AiPhotoRecord };
 
 const MESSAGES: Record<string, string> = {
-  invite_only: "These pictures are invite-only during our early preview.",
+  invite_only: "These pictures can't be made from this link right now. Please write to us from the Contact page.",
   busy: "Lots of pictures are being made right now. Please try again in a few minutes.",
   not_configured: "These pictures aren't switched on yet. Please check back soon.",
   no_image: "This photo didn't work. Try making your report again with a clear, front-facing selfie.",

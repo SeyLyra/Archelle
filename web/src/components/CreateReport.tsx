@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clearAiPhotos } from "@/lib/ai-photos";
 import { previewHeaders } from "@/lib/preview";
+import { usePreviewTester } from "@/lib/use-preview-tester";
 import { PLAN_KEYS, isPlan, type PlanKey } from "@/lib/plans";
 import { useSiteConfig } from "@/components/SiteConfig";
 import { useEffect, useId, useRef, useState } from "react";
@@ -69,7 +70,7 @@ const ISSUE_TEXT: Record<string, string> = {
 
 const ERROR_TEXT: Record<string, string> = {
   not_configured: "Photo analysis isn't switched on yet. Please try again later.",
-  invite_only: "Reports are invite-only during our early preview. Please use the link you were sent.",
+  invite_only: "Reports can't be made from this link right now. Please write to us from the Contact page and we'll help.",
   busy: "We're a little busy right now. Please try again in a few minutes.",
   failed: "Something went wrong while reading your photos. Please try again.",
   network: "We couldn't reach Archelle. Check your connection and try again.",
@@ -131,6 +132,7 @@ export function CreateReport() {
   const [archetype, setArchetype] = useState<Archetype | null | undefined>(undefined);
   const [step, setStep] = useState<Step>("intro");
   const [plan, setPlan] = useState<PlanKey>("signature");
+  const tester = usePreviewTester();
   /** A discount code she applied (shown on the prices; charged once payments exist). */
   const [discount, setDiscount] = useState<AppliedCode | null>(null);
   const [email, setEmail] = useState("");
@@ -318,7 +320,7 @@ export function CreateReport() {
           </ul>
           <fieldset className="mt-10">
             <legend className="font-serif text-[26px] font-medium leading-snug">Choose your report</legend>
-            <p className="mt-1 text-[15px] text-taupe">Early preview: both are free while we test. Prices start at launch.</p>
+            {tester && <p className="mt-1 text-[15px] text-taupe">Test link: no payment is taken.</p>}
             <SaleNote className="mt-3" />
             <DiscountCodeBox onChange={setDiscount} />
             <div className="mt-4 grid gap-3 sm:grid-cols-2">

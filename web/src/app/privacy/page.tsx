@@ -1,14 +1,19 @@
 import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
+import { getBusiness } from "@/lib/business";
 import { ContactLine, LegalPage } from "@/components/LegalPage";
 
 // Plain-English draft. Have a lawyer check it for the countries you sell in before launch.
 
+// Reads the business details from the server settings on each visit.
+export const dynamic = "force-dynamic";
+
 export const metadata = pageMeta({ title: "Privacy", description: "How Archelle handles your photos and answers.", path: "/privacy" });
 
 export default function PrivacyPage() {
+  const { paymentPartner } = getBusiness();
   return (
-    <LegalPage title="Privacy" updated="14 December 2026">
+    <LegalPage title="Privacy" updated="17 December 2026">
       <p>
         Archelle asks for photos of your face, so we want to be clear about what happens to them. The short version: your
         photos are used to make your report, we do not keep them on our servers, and your photos and AI pictures stay on your
@@ -42,13 +47,12 @@ export default function PrivacyPage() {
       <h2>How your photos are used</h2>
       <p>
         When you create a report, your photos and answers are sent over an encrypted connection to our server. Our server
-        passes them to AI services that read your colouring and features and, in the Signature report, make the AI
-        pictures of you:
+        passes them to AI services that read your colouring and features and make the AI pictures of you:
       </p>
       <ul>
         <li>OpenRouter, which routes the request to the AI provider,</li>
         <li>Anthropic (Claude), which writes your analysis,</li>
-        <li>OpenAI, which makes the AI pictures in the Signature report,</li>
+        <li>OpenAI, which makes your AI pictures,</li>
         <li>Resend, which sends the email with your report link.</li>
       </ul>
       <p>
@@ -59,6 +63,22 @@ export default function PrivacyPage() {
       <p>
         Our server does not save your photos. Once your report is made, they are gone from our side. We never sell your
         photos or data, and we never use them for advertising.
+      </p>
+
+      <h2>No facial recognition</h2>
+      <p>
+        Archelle never tries to find out who you are, and never compares your face with anyone else&apos;s. To place
+        makeup on your photo, your browser marks points such as the corners of your eyes and lips. This happens on your
+        own device, only for your own photo, and those points are not used to identify you. You upload your photos
+        yourself and agree to this use before your report is made, and you can delete everything at any time.
+      </p>
+
+      <h2>Payments</h2>
+      <p>
+        When you buy a report, the checkout is run by our payment partner{paymentPartner ? `, ${paymentPartner}` : ""},
+        which acts as the merchant of record. It receives your payment details and billing address; we never see or store
+        your card number. It handles your payment under its own privacy policy, and tells us only what we need to deliver
+        your report, such as your email and order number.
       </p>
 
       <h2>Where your report is kept</h2>
@@ -86,7 +106,7 @@ export default function PrivacyPage() {
       <h2>Technical data and security</h2>
       <p>
         To stop people from overusing the service, our server remembers your IP address for up to an hour to count how many
-        reports it has made. Our host, Vercel, keeps standard server logs for security and to keep the site running.
+        reports it has made. Our hosting provider, Hetzner, keeps standard server logs for security and to keep the site running.
       </p>
 
       <h2>Age</h2>

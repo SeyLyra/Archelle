@@ -2,10 +2,12 @@
 
 import { useSiteConfig } from "@/components/SiteConfig";
 import { priceNow } from "@/lib/site-config";
+import { usePreviewTester } from "@/lib/use-preview-tester";
 
 /** Shown in an Essential report where a Signature extra would be. */
 export function UpgradeCard({ title, body, onUpgrade }: { title: string; body: string; onUpgrade?: () => void }) {
   const c = useSiteConfig();
+  const tester = usePreviewTester();
   const p = c.plans.signature;
   const extra = Math.max(0, priceNow(c, "signature") - priceNow(c, "essential"));
   return (
@@ -22,7 +24,7 @@ export function UpgradeCard({ title, body, onUpgrade }: { title: string; body: s
           >
             Upgrade to Signature · +${extra}
           </button>
-          <p className="mt-2 text-[14px] text-taupe">Early preview: upgrading is free while we test.</p>
+          {tester && <p className="mt-2 text-[14px] text-taupe">Test link: no payment is taken.</p>}
         </div>
       )}
     </div>

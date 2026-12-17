@@ -1,14 +1,19 @@
 import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
+import { getBusiness } from "@/lib/business";
 import { ContactLine, LegalPage } from "@/components/LegalPage";
 
 // Plain-English draft. Have a lawyer check it for the countries you sell in before launch.
 
+// Reads the business details from the server settings on each visit.
+export const dynamic = "force-dynamic";
+
 export const metadata = pageMeta({ title: "Terms", description: "The terms for using Archelle.", path: "/terms" });
 
 export default function TermsPage() {
+  const b = getBusiness();
   return (
-    <LegalPage title="Terms" updated="11 December 2026">
+    <LegalPage title="Terms" updated="17 December 2026">
       <p>
         These terms explain the rules for using Archelle. By using the site or creating a report, you agree to them. Please
         also read our{" "}
@@ -16,6 +21,12 @@ export default function TermsPage() {
           Privacy
         </Link>{" "}
         page.
+      </p>
+
+      <h2>Who we are</h2>
+      <p>
+        Archelle is run by {b.name ?? "the Archelle team"}
+        {b.address ? `, ${b.address.replace(/\n/g, ", ")}` : ""}. You can reach us at <ContactLine />.
       </p>
 
       <h2>Who can use Archelle</h2>
@@ -60,14 +71,32 @@ export default function TermsPage() {
         attempts to break or overload the site. We may block access if this happens.
       </p>
 
-      <h2>Paid reports</h2>
-      <p>
-        If you buy a report, the price and what is included are shown before you pay. Our{" "}
-        <Link href="/refunds" className="underline decoration-gold underline-offset-4">
-          Refunds
-        </Link>{" "}
-        page explains the free remake and when you can get your money back.
-      </p>
+      <h2>Buying a report</h2>
+      <ul>
+        <li>
+          The price and what each report includes are shown on our{" "}
+          <Link href="/pricing" className="underline decoration-gold underline-offset-4">
+            Pricing
+          </Link>{" "}
+          page and before you pay. Prices are in US dollars. It is a one-time payment, with no subscription.
+        </li>
+        <li>
+          Our order process is run by our payment partner{b.paymentPartner ? `, ${b.paymentPartner}` : ""}, which is the
+          merchant of record for your order: it sells the report to you, takes the payment, adds any sales tax due where
+          you live, and handles billing questions together with us.
+        </li>
+        <li>
+          Your report is digital. It is made automatically from your photos and answers straight after you pay, opens in
+          your browser, and its private link is emailed to you. Nothing is posted to you.
+        </li>
+        <li>
+          Our{" "}
+          <Link href="/refunds" className="underline decoration-gold underline-offset-4">
+            Refunds
+          </Link>{" "}
+          page explains the free remake and when you can get your money back.
+        </li>
+      </ul>
 
       <h2>Our content</h2>
       <p>
@@ -80,6 +109,12 @@ export default function TermsPage() {
         We work hard to make Archelle helpful, but it is provided as it is. We cannot promise that it will always be
         available or error-free, or that every suggestion will suit you. To the extent the law allows, we are not
         responsible for losses that come from using it, such as the cost of products you choose to buy.
+      </p>
+
+      <h2>Law</h2>
+      <p>
+        {b.country ? `These terms are governed by the laws of ${b.country}. ` : ""}This does not take away any rights you
+        have under the consumer laws of the country where you live.
       </p>
 
       <h2>Changes</h2>

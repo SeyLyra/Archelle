@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { getSiteConfig } from "@/lib/site-config-server";
 import { SiteFooter } from "./SiteFooter";
@@ -11,7 +12,9 @@ export async function ContactLine() {
       {email}
     </a>
   ) : (
-    <span>the contact address on this page (coming soon)</span>
+    <Link href="/contact" className="underline decoration-gold underline-offset-4">
+      our Contact page
+    </Link>
   );
 }
 

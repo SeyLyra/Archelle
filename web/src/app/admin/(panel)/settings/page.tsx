@@ -32,6 +32,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     { label: "Site address (SITE_URL)", ok: site.startsWith("https://"), yes: `Links and Google use ${site}.`, no: "Set it to your real address, like https://yoursite.com." },
     { label: "Email (RESEND_API_KEY and EMAIL_FROM)", ok: env("RESEND_API_KEY") && env("EMAIL_FROM"), yes: "Shoppers can email themselves their report link.", no: "The email box says email isn't switched on yet." },
     { label: "Contact email", ok: Boolean(c.contactEmail), yes: `Shown as ${c.contactEmail}.`, no: "Add it below, so shoppers can reach you." },
+    { label: "Who sells it (BUSINESS_NAME)", ok: env("BUSINESS_NAME"), yes: "Shown on Contact and Terms. Payment providers check it matches your account.", no: "Payment providers need the site to name the seller: your business, or your full name." },
+    { label: "Address (BUSINESS_ADDRESS, BUSINESS_COUNTRY)", ok: env("BUSINESS_ADDRESS") && env("BUSINESS_COUNTRY"), yes: "Shown on Contact and Terms.", no: "At least your city and country, as on your payment provider account." },
+    { label: "Payment partner (PAYMENT_PARTNER)", ok: env("PAYMENT_PARTNER"), yes: "Named on Pricing, Terms and Privacy as merchant of record.", no: "Set it to Dodo Payments once you apply, so the pages name it." },
     {
       label: "Who can make reports",
       ok: Boolean(env("PREVIEW_CODE")) || process.env.OPEN_TO_PUBLIC !== "1",

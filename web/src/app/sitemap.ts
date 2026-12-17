@@ -15,6 +15,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/archetypes", 0.9),
     ...ARCHETYPES.map((a) => page(`/result/${a.slug}`, 0.8)),
     page("/report/sample", 0.7),
+    page("/pricing", 0.6, "monthly"),
+    page("/contact", 0.2, "yearly"),
     page("/privacy", 0.2, "yearly"),
     page("/terms", 0.2, "yearly"),
     page("/refunds", 0.2, "yearly"),

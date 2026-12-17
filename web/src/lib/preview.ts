@@ -4,7 +4,8 @@
 // only set that once payment guards the AI, or anyone could spend your OpenRouter credit.
 
 export const PREVIEW_HEADER = "x-archelle-preview";
-const KEY = "archelle-preview";
+export const PREVIEW_KEY = "archelle-preview";
+const KEY = PREVIEW_KEY;
 
 /** Server: true when the request carries the right code, or the site is deliberately open. */
 export function previewAllowed(request: Request): boolean {

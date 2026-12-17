@@ -4,6 +4,9 @@ import { ContactLine, LegalPage } from "@/components/LegalPage";
 
 // Plain-English draft. Have a lawyer check it for the countries you sell in before launch.
 
+// Reads the contact email from the server settings on each visit.
+export const dynamic = "force-dynamic";
+
 export const metadata = pageMeta({ title: "Refunds", description: "The free remake, and when you can get your money back.", path: "/refunds" });
 
 export default function RefundsPage() {
@@ -45,7 +48,7 @@ export default function RefundsPage() {
       <h2>How to ask</h2>
       <p>
         Write to <ContactLine /> with the email you paid with and your order number from the receipt. Payments are handled
-        by our payment partner, which sends the money back to the card or account you paid with. How long it takes to
+        by our payment partner (the merchant of record), which sends the money back to the card or account you paid with. How long it takes to
         appear depends on your bank.
       </p>
       <p>
