@@ -1,13 +1,15 @@
-// Optional invite-only lock for the paid features until payment exists.
-// Set PREVIEW_CODE on Vercel; testers open the site once with ?preview=<code>.
+// Invite-only lock for everything that costs money (AI and emails) until payment exists.
+// Set PREVIEW_CODE on the server; testers open the site once with ?preview=<code>.
+// On the live site it is locked even when PREVIEW_CODE is empty, unless OPEN_TO_PUBLIC=1:
+// only set that once payment guards the AI, or anyone could spend your OpenRouter credit.
 
 export const PREVIEW_HEADER = "x-archelle-preview";
 const KEY = "archelle-preview";
 
-/** Server: true when no code is set, or the request carries the right one. */
+/** Server: true when the request carries the right code, or the site is deliberately open. */
 export function previewAllowed(request: Request): boolean {
-  const code = process.env.PREVIEW_CODE;
-  if (!code) return true;
+  const code = process.env.PREVIEW_CODE?.trim();
+  if (!code) return process.env.NODE_ENV !== "production" || process.env.OPEN_TO_PUBLIC === "1";
   return request.headers.get(PREVIEW_HEADER) === code;
 }
 

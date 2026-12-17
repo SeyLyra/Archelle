@@ -74,7 +74,9 @@ if you like). After changing any of them, **redeploy** (Deployments → ⋯ → 
 
 | Name | What it does |
 |---|---|
-| `PREVIEW_CODE` | Invite-only mode: only people who open `yoursite.com/?preview=YOURCODE` can make reports. **Leave empty to launch to everyone.** |
+| `PREVIEW_CODE` | Invite-only mode: only people who open `yoursite.com/?preview=YOURCODE` can make reports. Keep it set until payments exist. With it empty the live site is locked, unless `OPEN_TO_PUBLIC=1`. |
+| `OPEN_TO_PUBLIC` | Set to `1` only once payments guard the reports: it lets anyone make reports without a code. |
+| `AI_DAILY_ANALYSES`, `AI_DAILY_IMAGES` | The whole site's AI budget per 24 hours (default 30 and 100). |
 | `GLAM_MODEL`, `OUTFIT_MODEL` | Change the AI picture model (see `web/.env.example`) |
 
 🔑 = secret. Never share these.
@@ -194,9 +196,9 @@ Use your phone, in a normal (not private) browser tab.
 
 ## Step 10. Launch 🎉
 
-- Make sure `PREVIEW_CODE` is **empty** (Setup check shows "Open to everyone").
+- Only once payments are built: empty `PREVIEW_CODE` and set `OPEN_TO_PUBLIC=1` (Setup check shows "Open to everyone").
 - Keep an eye on **Overview → AI use** and your **OpenRouter credit** for the first days.
-- Consider setting a monthly spending limit on OpenRouter.
+- Set a credit limit on your OpenRouter key (OpenRouter → Keys).
 
 ---
 
@@ -223,7 +225,8 @@ Payments are not switched on yet. The plan (see `docs/ideas-for-later.md`):
 | Emails go to spam | Finish all of Resend's DNS records for your domain (including DMARC if it suggests one). |
 | Shared links show the wrong address or no picture | `SITE_URL` is missing or wrong. Fix it and redeploy. |
 | A setting change didn't show | You must **redeploy** after changing Environment Variables. Admin changes (prices, codes, links) show within a minute, no redeploy needed. |
-| Only some people can make reports | `PREVIEW_CODE` is set. Clear it and redeploy. |
+| Only some people can make reports | `PREVIEW_CODE` is set (the right choice until payments exist). |
+| No one can make reports | `PREVIEW_CODE` is empty and `OPEN_TO_PUBLIC` is not `1`: the site is locked to protect your AI credit. |
 
 ## Running it on your own computer (optional)
 

@@ -26,6 +26,11 @@ www.archelle.beauty {
 	@admin path /admin /admin/*
 	redir @admin https://admin.archelle.beauty{uri}
 
+	# Up to 3 selfies per request; anything bigger is refused before it reaches the site.
+	request_body {
+		max_size 10MB
+	}
+
 	reverse_proxy web:3000
 }
 

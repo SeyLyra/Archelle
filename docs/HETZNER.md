@@ -95,7 +95,13 @@ Fill in at least these, then save (Ctrl+O, Enter, Ctrl+X):
 | `RESEND_API_KEY` | Your Resend key 🔑 |
 | `EMAIL_FROM` | `Archelle <hello@archelle.beauty>` |
 | `ARCHELLE_FAKE_SERVICES` | `0` |
-| `PREVIEW_CODE` | A secret word while you test with friends; empty when you launch |
+| `PREVIEW_CODE` | A secret word for your testers (they open `https://www.archelle.beauty/?preview=THEWORD` once). **Keep it set until payments exist.** |
+
+🛡️ **Your AI credit is protected.** Without payments, the live site never lets strangers use the AI:
+- With `PREVIEW_CODE` set, only people with your secret link can make reports.
+- With `PREVIEW_CODE` empty, no one can (the site stays locked unless you add `OPEN_TO_PUBLIC=1`, which you should only do once payments are built).
+- On top of that: 6 analyses and 10 pictures per visitor per hour, and a daily budget for the whole site: `AI_DAILY_ANALYSES` (default 30) and `AI_DAILY_IMAGES` (default 100). Add them to `.env` to change them.
+- Last safety net: in OpenRouter → **Keys**, give your key a **credit limit** (for example $20). Then even a bug can never spend more than that.
 
 Leave `DATABASE_URL` empty (Docker connects the database for you).
 

@@ -32,7 +32,14 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     { label: "Site address (SITE_URL)", ok: site.startsWith("https://"), yes: `Links and Google use ${site}.`, no: "Set it to your real address, like https://yoursite.com." },
     { label: "Email (RESEND_API_KEY and EMAIL_FROM)", ok: env("RESEND_API_KEY") && env("EMAIL_FROM"), yes: "Shoppers can email themselves their report link.", no: "The email box says email isn't switched on yet." },
     { label: "Contact email", ok: Boolean(c.contactEmail), yes: `Shown as ${c.contactEmail}.`, no: "Add it below, so shoppers can reach you." },
-    { label: "Open to everyone (PREVIEW_CODE empty)", ok: !env("PREVIEW_CODE"), yes: "Anyone can make a report.", no: "Invite-only: only people with your ?preview= link can make reports. Clear it to launch." },
+    {
+      label: "Who can make reports",
+      ok: Boolean(env("PREVIEW_CODE")) || process.env.OPEN_TO_PUBLIC !== "1",
+      yes: env("PREVIEW_CODE")
+        ? "Invite-only: only people with your ?preview= link can make reports. Your AI credit is safe."
+        : "Locked: no one can make reports yet. Set PREVIEW_CODE to invite testers.",
+      no: "Open to everyone (OPEN_TO_PUBLIC=1). Only do this once payment guards the reports, or anyone can spend your AI credit.",
+    },
   ];
 
   return (

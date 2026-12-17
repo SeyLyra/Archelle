@@ -4,6 +4,7 @@ import { CONTRAST_KEYS, EYE_SHAPE_KEYS } from "@/lib/report-features";
 import { CONTRAST_MAKEUP } from "@/lib/contrast-makeup";
 import { OpenRouterError, editImage, explainOpenRouterError } from "@/lib/openrouter";
 import { logUsage } from "@/lib/usage";
+import { clientIp, fakeMode, isLive, overDailyBudget, rateLimiter } from "@/lib/guard";
 import { OUTFITS } from "@/lib/outfits";
 
 export const runtime = "nodejs";
@@ -73,17 +74,8 @@ const Outfit = z.object({
 
 const Body = z.discriminatedUnion("kind", [Glam, Outfit]);
 
-const fakeMode = () => process.env.ARCHELLE_FAKE_SERVICES === "1" && !process.env.VERCEL;
-
-// Image calls cost money: 10 per visitor per hour (a Signature report makes 4) until payment gates this route.
-const hits = new Map<string, number[]>();
-function tooMany(ip: string) {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 3_600_000);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > 10;
-}
+// Image calls cost money: 10 per visitor per hour (a Signature report makes 4), plus the site's daily budget.
+const tooMany = rateLimiter(10, 3_600_000);
 
 const LINER: Record<z.infer<typeof Glam>["liner"], string> = {
   wing: "a defined winged eyeliner that follows the natural lift of her outer eye",
@@ -184,9 +176,7 @@ const fail = (status: number, error: string) => Response.json({ error }, { statu
 
 export async function POST(request: Request) {
   if (!previewAllowed(request)) return fail(403, "invite_only");
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  // The visitor limit only applies on the live site, not while you test on your own computer.
-  if (process.env.VERCEL && tooMany(ip)) return fail(429, "busy");
+  if (tooMany(clientIp(request))) return fail(429, "busy");
 
   let body: z.infer<typeof Body>;
   try {
@@ -200,13 +190,14 @@ export async function POST(request: Request) {
     return Response.json({ ok: true, image: body.photo });
   }
 
+  if (await overDailyBudget(body.kind)) return fail(503, "busy");
+  await logUsage(body.kind);
   try {
     const prompt = body.kind === "glam" ? glamPrompt(body) : outfitPrompt(body);
     const model = body.kind === "glam" ? MAKEUP_MODEL : OUTFIT_MODEL;
     const aspectRatio = body.kind === "outfit" && body.fullBody ? "2:3" : portrait(model);
     const extra = body.kind === "outfit" && body.makeover ? [body.makeover] : [];
     const image = await editImage({ model, prompt, photoDataUrl: body.photo, references: extra, aspectRatio });
-    logUsage(body.kind);
     if (!image) return fail(422, "no_image");
     return Response.json({ ok: true, image });
   } catch (error) {
@@ -214,7 +205,7 @@ export async function POST(request: Request) {
       const detail = explainOpenRouterError(error);
       console.error(`AI picture failed. ${detail}`);
       // On your own computer, show the reason on the page too (never on the live site).
-      const local = process.env.VERCEL ? {} : { detail };
+      const local = isLive() ? {} : { detail };
       if (error.status === 401 || error.status === 402 || error.status === 403) return Response.json({ error: "not_configured", ...local }, { status: 503 });
       if (error.status === 429 || error.status >= 500) return Response.json({ error: "busy", ...local }, { status: 503 });
       return Response.json({ error: "failed", ...local }, { status: 502 });

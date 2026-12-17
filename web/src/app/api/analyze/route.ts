@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { previewAllowed } from "@/lib/preview";
 import { logUsage } from "@/lib/usage";
+import { clientIp, fakeMode, isLive, overDailyBudget, rateLimiter } from "@/lib/guard";
 import { OpenRouterError, explainOpenRouterError } from "@/lib/openrouter";
 import { AnalysisRefused, QuickAnswers, analysePhotos, fakeAnalysis } from "@/lib/analyze";
 
@@ -13,26 +14,14 @@ const Body = z.object({
   answers: QuickAnswers,
 });
 
-/** Local testing without a real API call. Never active on Vercel. */
-const fakeMode = () => process.env.ARCHELLE_FAKE_SERVICES === "1" && !process.env.VERCEL;
-
-// Small safety net until payment gates this route: 6 analyses per visitor per hour.
-const hits = new Map<string, number[]>();
-function tooMany(ip: string) {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 3_600_000);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > 6;
-}
+// A visitor can make 6 analyses an hour; the whole site has a daily budget too (see guard.ts).
+const tooMany = rateLimiter(6, 3_600_000);
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 
 export async function POST(request: Request) {
   if (!previewAllowed(request)) return fail(403, "invite_only");
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  // The visitor limit only applies on the live site, not while you test on your own computer.
-  if (process.env.VERCEL && tooMany(ip)) return fail(429, "busy");
+  if (tooMany(clientIp(request))) return fail(429, "busy");
 
   let body: z.infer<typeof Body>;
   try {
@@ -42,8 +31,11 @@ export async function POST(request: Request) {
   }
 
   try {
+    if (!fakeMode()) {
+      if (await overDailyBudget("analysis")) return fail(503, "busy");
+      await logUsage("analysis");
+    }
     const result = fakeMode() ? fakeAnalysis(process.env.ARCHELLE_FAKE_CAUTIONS) : await analysePhotos(body.photos, body.answers);
-    if (!fakeMode()) logUsage("analysis");
     if (!result.photo_ok) return Response.json({ ok: false, issues: result.issues });
     return Response.json({
       ok: true,
@@ -86,7 +78,7 @@ export async function POST(request: Request) {
       const detail = explainOpenRouterError(error);
       console.error(`Analysis failed. ${detail}`);
       // On your own computer, show the reason on the page too (never on the live site).
-      const local = process.env.VERCEL ? {} : { detail };
+      const local = isLive() ? {} : { detail };
       if (error.status === 401 || error.status === 402 || error.status === 403) return Response.json({ error: "not_configured", ...local }, { status: 503 });
       if (error.status === 429 || error.status >= 500) return Response.json({ error: "busy", ...local }, { status: 503 });
       return Response.json({ error: "failed", ...local }, { status: 502 });

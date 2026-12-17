@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ReportView } from "@/components/ReportView";
 import { loadMyReport, saveMyReport, type SavedReport } from "@/lib/my-report";
+import { previewHeaders } from "@/lib/preview";
 import { buildReport } from "@/lib/report";
 import { useSiteConfig } from "@/components/SiteConfig";
 import type { StoredReport } from "@/lib/report-store";
@@ -13,7 +14,7 @@ import type { StoredReport } from "@/lib/report-store";
 async function linkReport(r: SavedReport): Promise<SavedReport | null> {
   const res = await fetch("/api/reports", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...previewHeaders() },
     body: JSON.stringify({ archetype: r.archetype, plan: r.plan, analysis: r.analysis, email: r.email }),
   }).catch(() => null);
   if (!res?.ok) return null;

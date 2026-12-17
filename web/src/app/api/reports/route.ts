@@ -2,25 +2,20 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { sendReportEmail, siteOrigin } from "@/lib/report-email";
 import { createReport } from "@/lib/report-store";
+import { clientIp, rateLimiter } from "@/lib/guard";
+import { previewAllowed } from "@/lib/preview";
 
 const Email = z.string().trim().toLowerCase().email().max(120);
 
 export const runtime = "nodejs";
 
-// A small safety net: 20 saved reports per visitor per hour on the live site.
-const hits = new Map<string, number[]>();
-function tooMany(ip: string) {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 3_600_000);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > 20;
-}
+// Saving a report can send an email: 20 per visitor per hour, and invite-only until payment exists.
+const tooMany = rateLimiter(20, 3_600_000);
 
 /** Saves a report's text (never photos) and returns its private link and the secret for this device. */
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  if (process.env.VERCEL && tooMany(ip)) return Response.json({ error: "busy" }, { status: 429 });
+  if (!previewAllowed(request)) return Response.json({ error: "invite_only" }, { status: 403 });
+  if (tooMany(clientIp(request))) return Response.json({ error: "busy" }, { status: 429 });
   const raw = await request.text();
   if (raw.length > 20_000) return Response.json({ error: "bad_request" }, { status: 400 });
   try {
