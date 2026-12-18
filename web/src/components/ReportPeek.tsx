@@ -80,7 +80,7 @@ export function ReportPeek() {
         <h2 id="peek" className="mt-3 max-w-[18ch] font-serif text-[36px] font-medium leading-[1.1] sm:text-[44px]">
           Then go deeper, with your own photo.
         </h2>
-        <ul className="mt-10 grid gap-6 md:grid-cols-3">
+        <ul className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
           {tiles.map((t) => (
             <li key={t.title} className="flex flex-col rounded-card border border-line bg-ivory p-6">
               <div className="flex min-h-[220px] items-center justify-center">{t.art}</div>
